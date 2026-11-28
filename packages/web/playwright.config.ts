@@ -1,0 +1,36 @@
+import { defineConfig } from '@playwright/test';
+
+// Chrome do sistema (sem baixar browsers do Playwright). Configurável por env:
+//   E2E_CHROME_PATH  → executablePath (padrão /usr/bin/google-chrome)
+//   E2E_CHROME_CHANNEL → se definido (ex.: "chrome"), usa o channel em vez do caminho
+const channel = process.env.E2E_CHROME_CHANNEL;
+const executablePath = process.env.E2E_CHROME_PATH || '/usr/bin/google-chrome';
+const PORT = Number(process.env.E2E_PORT || 4173);
+
+export default defineConfig({
+  testDir: './tests/e2e',
+  testMatch: /.*\.e2e\.ts/,
+  timeout: 60_000,
+  fullyParallel: false,
+  retries: 0,
+  reporter: [['list']],
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    locale: 'pt-BR',
+    timezoneId: 'America/Sao_Paulo',
+    // service workers bloqueados: o teste não depende de cache do PWA
+    serviceWorkers: 'block',
+    launchOptions: channel ? { channel, args: ['--no-sandbox'] } : { executablePath, args: ['--no-sandbox'] },
+  },
+  webServer: {
+    // Exige `vite build` prévio (script test:e2e faz isso)
+    command: `npx vite preview --port ${PORT} --strictPort`,
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+  },
+});

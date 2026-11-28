@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "pwa:icons": "pwa-assets-generator",
     "lint": "eslint src tests",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "vite build && playwright test"
   },
   "dependencies": {
     "@correcao/core": "*",
@@ -45,6 +46,7 @@
     "zod": "^3.22.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/react": "^18.2.55",
     "@types/react-dom": "^18.2.19",
     "@vite-pwa/assets-generator": "^1.0.4",
