@@ -16,6 +16,7 @@ import {
   Accordion, AccordionItem, AccordionTrigger, AccordionContent,
 } from '@/components/ui/accordion';
 import { DateInputBR } from '@/components/ui/date-input-br';
+import { ActionBar } from '@/components/ui/action-bar';
 import { FuturePremisesModal, FuturePremise } from './FuturePremisesModal';
 import { FlowsEditor, FlowRow, linhasVazias } from '@/components/ui/flows-editor';
 import {
@@ -444,7 +445,13 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
     if (thesis === 'VALOR_PRESENTE') setDcfTentouEnviar(true);
     if (thesis !== 'VALOR_PRESENTE' && thesis !== 'FLUXO_COMPLETO') setAmortTentouEnviar(true);
     const validationError = validate();
-    if (validationError) { setError(validationError); return; }
+    if (validationError) {
+      setError(validationError);
+      // leva o primeiro campo com erro à vista (a barra fixa mostra a mensagem)
+      window.requestAnimationFrame(() =>
+        document.querySelector('[aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+      return;
+    }
 
     setLoading(true);
     setError(null);
@@ -1104,8 +1111,8 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
             </div>
           )}
 
-          {/* Botões de ação */}
-          <div className="flex gap-2 mt-4">
+          {/* Barra de ação: fixa no celular (mockup 02), em linha no desktop */}
+          <ActionBar erro={error}>
             <Button
               variant="outline"
               className="h-12 px-4 text-sm gap-1.5 text-muted-foreground hover:text-foreground"
@@ -1119,6 +1126,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
               className="flex-1 h-12 text-base font-semibold gap-2"
               onClick={() => submit()}
               disabled={loading}
+              aria-busy={loading}
             >
               {loading ? (
                 <><Loader2 className="h-4 w-4 animate-spin" /> Calculando...</>
@@ -1126,7 +1134,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                 <><Calculator className="h-4 w-4" /> Calcular</>
               )}
             </Button>
-          </div>
+          </ActionBar>
         </CardContent>
       </Card>
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { NAV_ITEMS, PRIMARY_TABS } from '@/lib/navItems';
+import { useTecladoVirtual } from '@/hooks/useTecladoVirtual';
 
 /** Altura da barra (sem a área segura inferior). Usada também no espaçador da HomePage. */
 export const BOTTOM_NAV_HEIGHT = 56;
@@ -15,6 +16,9 @@ interface MobileBottomNavProps {
 /** Barra de abas fixa no rodapé — só no celular (`md:hidden`). */
 export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNavProps) {
   const items = NAV_ITEMS.filter(i => PRIMARY_TABS.includes(i.key));
+  const { aberto: teclado } = useTecladoVirtual();
+  // Teclado aberto: a barra de abas sai de cena (libera a área útil; a barra de ação ocupa a base)
+  if (teclado) return null;
   const moreActive = !PRIMARY_TABS.includes(activeTab);
 
   const itemClass = (active: boolean) =>
