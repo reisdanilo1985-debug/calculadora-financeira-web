@@ -183,7 +183,7 @@ export function QuickCalcWidget({ onNavigate }: QuickCalcWidgetProps) {
       )}
 
       {error && (
-        <div className="mt-5 rounded-lg border border-yellow-500/20 bg-yellow-500/5 px-4 py-3 text-sm text-yellow-200/80 animate-fade-in">
+        <div className="mt-5 rounded-lg border border-yellow-500/20 bg-yellow-500/5 px-4 py-3 text-sm text-yellow-200 animate-fade-in">
           {error}
         </div>
       )}

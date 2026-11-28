@@ -67,7 +67,7 @@ export function FullFlowTable({ result }: FullFlowTableProps) {
                   </div>
                 </td>
                 <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(row.saldoInicial)}</td>
-                <td className="px-3 py-1.5 text-right font-mono text-orange-400/80">{formatCurrency(row.juros)}</td>
+                <td className="px-3 py-1.5 text-right font-mono text-orange-400">{formatCurrency(row.juros)}</td>
                 <td className="px-3 py-1.5 text-right font-mono text-emerald-400">{formatCurrency(row.amortizacao)}</td>
                 <td className="px-3 py-1.5 text-right font-mono font-semibold">{formatCurrency(row.parcela)}</td>
                 <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(row.saldoFinal)}</td>

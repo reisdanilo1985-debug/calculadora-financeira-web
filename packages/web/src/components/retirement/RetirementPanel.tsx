@@ -85,7 +85,7 @@ export function RetirementPanel() {
                 <span className="text-primary font-medium">Simular Aposentadoria</span>.
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 mt-4 opacity-60">
+            <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
               <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Monte Carlo</span>
               <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">INSS (EC 103/2019)</span>
               <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Inflação Médica</span>

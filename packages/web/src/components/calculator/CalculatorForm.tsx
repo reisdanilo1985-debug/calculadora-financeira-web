@@ -538,7 +538,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                         >
                           <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
                           <span className={`text-xs font-medium leading-tight ${active ? 'text-foreground' : ''}`}>{opt.label}</span>
-                          <span className="text-xs text-muted-foreground leading-tight">{opt.desc}</span>
+                          <span className={`text-xs leading-tight ${active ? "text-foreground/85" : "text-muted-foreground"}`}>{opt.desc}</span>
                         </button>
                       );
                     })}
@@ -547,7 +547,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
 
                 {/* Grupo: Análise Avançada */}
                 <div className="space-y-1.5">
-                  <span className="text-xs font-semibold uppercase tracking-widest text-cyan-400/60">Análise Avançada</span>
+                  <span className="text-xs font-semibold uppercase tracking-widest text-cyan-400">Análise Avançada</span>
                   <div className="grid grid-cols-2 gap-1.5">
                     {ADVANCED_GROUP.map(opt => {
                       const Icon = opt.icon;
@@ -564,7 +564,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                         >
                           <Icon className={`h-4 w-4 ${active ? 'text-cyan-400' : 'text-muted-foreground'}`} />
                           <span className={`text-xs font-medium leading-tight ${active ? 'text-foreground' : ''}`}>{opt.label}</span>
-                          <span className="text-xs text-muted-foreground leading-tight">{opt.desc}</span>
+                          <span className={`text-xs leading-tight ${active ? "text-foreground/85" : "text-muted-foreground"}`}>{opt.desc}</span>
                         </button>
                       );
                     })}

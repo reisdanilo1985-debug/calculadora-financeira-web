@@ -439,7 +439,7 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
           <Calculator className="h-4 w-4" />
           {loading ? 'Calculando...' : 'Calcular WACC / CMPC'}
         </Button>
-        <p className="text-xs text-center text-muted-foreground mt-3 uppercase tracking-tighter opacity-60">
+        <p className="text-xs text-center text-muted-foreground mt-3 uppercase tracking-tighter">
           Fundamentação: Metodologia Aswath Damodaran (NYU Stern){referenciaAtual?.dataBase ? ` · Dados ${datasNoTextoBR(referenciaAtual.dataBase)}` : ''}
         </p>
       </div>

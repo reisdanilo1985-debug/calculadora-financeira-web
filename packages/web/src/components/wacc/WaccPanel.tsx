@@ -106,7 +106,7 @@ export function WaccPanel() {
                 Preencha os parâmetros e clique em <span className="text-primary font-medium">Calcular WACC</span>.
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 mt-4 opacity-60">
+            <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
                <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">β Hamada</span>
                <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">CAPM + CRP</span>
                <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Tax Shield</span>

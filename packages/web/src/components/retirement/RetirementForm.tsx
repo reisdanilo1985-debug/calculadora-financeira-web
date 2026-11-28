@@ -295,7 +295,7 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
           <Calculator className="h-4 w-4" />
           {loading ? 'Simulando...' : 'Simular Aposentadoria'}
         </Button>
-        <p className="text-xs text-center text-muted-foreground mt-3 uppercase tracking-tighter opacity-60">
+        <p className="text-xs text-center text-muted-foreground mt-3 uppercase tracking-tighter">
           Monte Carlo com semente · EC 103/2019 · Portaria MPS/MF 13/2026
         </p>
       </div>

@@ -167,7 +167,7 @@ function RankingTable({ result }: { result: CompareResult }) {
                       <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: color }} />
                       <span className="font-medium">{scenario.label}</span>
                       {scenario.hasProjections && (
-                        <span className="text-xs px-1 py-0 rounded border border-yellow-500/40 text-yellow-400/80">premissa</span>
+                        <span className="text-xs px-1 py-0 rounded border border-yellow-500/40 text-yellow-400">premissa</span>
                       )}
                     </div>
                   </td>
@@ -202,7 +202,7 @@ function RankingTable({ result }: { result: CompareResult }) {
 
       {/* Cenários com erro */}
       {errors.map(s => (
-        <div key={s.label} className="flex items-start gap-2 text-xs text-yellow-400/80 bg-yellow-500/5 border border-yellow-500/20 rounded-lg px-3 py-2">
+        <div key={s.label} className="flex items-start gap-2 text-xs text-yellow-400 bg-yellow-500/5 border border-yellow-500/20 rounded-lg px-3 py-2">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
           <span><strong>{s.label}</strong>: {s.error}</span>
         </div>

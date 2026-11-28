@@ -155,6 +155,8 @@ export function DateInputBR({ value, onChange, placeholder, min, max, className 
         onChange={handleNativeDateChange}
         className="sr-only"
         tabIndex={-1}
+        aria-hidden="true"
+        aria-label="Seletor de data do calendário"
       />
     </div>
   );

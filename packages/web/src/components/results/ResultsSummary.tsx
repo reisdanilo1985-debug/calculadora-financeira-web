@@ -285,7 +285,7 @@ function FluxoCompletoSummary({ result }: { result: CalculationResult }) {
                       </td>
                       <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(c.firstPayment)}</td>
                       <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(c.lastPayment)}</td>
-                      <td className="px-3 py-1.5 text-right font-mono text-orange-400/80">{formatCurrency(c.totalInterest)}</td>
+                      <td className="px-3 py-1.5 text-right font-mono text-orange-400">{formatCurrency(c.totalInterest)}</td>
                       <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(c.totalPayments)}</td>
                       <td className="px-3 py-1.5 text-right font-mono text-muted-foreground">
                         {atual ? '—' : `${dif >= 0 ? '+' : '−'}${formatCurrency(Math.abs(dif))}`}
@@ -411,7 +411,7 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
 
       {/* Grace period info */}
       {result.gracePeriodInfo && (
-        <div className="flex flex-wrap gap-4 px-1 text-xs text-orange-400/70">
+        <div className="flex flex-wrap gap-4 px-1 text-xs text-orange-400">
           {result.gracePeriodInfo.deferredInterest > 0 && (
             <span>Juros diferidos na carência: <strong>{formatCurrency(result.gracePeriodInfo.deferredInterest)}</strong></span>
           )}

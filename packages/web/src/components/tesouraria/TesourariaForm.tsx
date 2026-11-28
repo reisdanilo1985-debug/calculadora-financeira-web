@@ -140,7 +140,7 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
           <div className="flex items-center justify-between">
             <Label htmlFor={`tes-${f.key}`} className="text-xs text-muted-foreground">
               {f.label}
-              {f.optional && <span className="ml-1 text-xs opacity-60">(opcional)</span>}
+              {f.optional && <span className="ml-1 text-xs">(opcional)</span>}
             </Label>
             {f.premise && (
               <button
