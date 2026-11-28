@@ -18,13 +18,14 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
   const moreActive = !PRIMARY_TABS.includes(activeTab);
 
   const itemClass = (active: boolean) =>
-    `w-full h-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium leading-none transition-colors active:scale-95 ${
+    `w-full h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium leading-none transition-colors active:scale-95 ${
       active ? 'text-primary' : 'text-muted-foreground'
     }`;
 
   return (
     <nav
       aria-label="Navegação principal"
+      data-bottom-nav
       className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-background/95 backdrop-blur-xl"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
@@ -36,12 +37,13 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
               <button
                 type="button"
                 onClick={() => onSelect(key)}
-                aria-label={label}
                 aria-current={active ? 'page' : undefined}
                 className={itemClass(active)}
               >
-                <Icon className={`h-5 w-5 ${active ? 'stroke-[2.25]' : ''}`} />
-                <span className="truncate max-w-full px-1">{short}</span>
+                <Icon aria-hidden className={`h-5 w-5 ${active ? 'stroke-[2.25]' : ''}`} />
+                {/* texto visível abreviado; leitores de tela recebem o nome completo */}
+                <span aria-hidden className="truncate max-w-full px-1">{short}</span>
+                <span className="sr-only">{label}</span>
               </button>
             </li>
           );
@@ -50,12 +52,12 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
           <button
             type="button"
             onClick={onMore}
-            aria-label="Mais seções"
-            aria-haspopup="menu"
+            aria-haspopup="dialog"
             className={itemClass(moreActive)}
           >
-            <MoreHorizontal className={`h-5 w-5 ${moreActive ? 'stroke-[2.25]' : ''}`} />
-            <span className="truncate max-w-full px-1">Mais</span>
+            <MoreHorizontal aria-hidden className={`h-5 w-5 ${moreActive ? 'stroke-[2.25]' : ''}`} />
+            <span aria-hidden className="truncate max-w-full px-1">Mais</span>
+            <span className="sr-only">Mais seções</span>
           </button>
         </li>
       </ul>

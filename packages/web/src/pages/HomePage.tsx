@@ -41,11 +41,24 @@ const INDEX_REFS = [
   { label: 'SOFR', desc: 'FRED · ACT/360', color: 'text-rose-400' },
 ];
 
+/** Título (h1 e document.title) de cada aba do terminal. */
+const TITULOS_ABA: Record<string, string> = {
+  calculadora: 'Calculadora de correção',
+  comparador: 'Comparador de cenários',
+  cambio: 'Câmbio e conversor',
+  ptax: 'PTAX oficial do BCB',
+  tesouraria: 'Tesouraria',
+  opcoes: 'Opções e estratégias',
+  wacc: 'WACC',
+  aposentadoria: 'Aposentadoria',
+  indices: 'Índices e administração',
+};
+
 function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {
   return (
     <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
       <div className="rounded-full bg-primary/10 border border-primary/20 p-5">
-        <BarChart2 className="h-10 w-10 text-primary/60" />
+        <BarChart2 className="h-10 w-10 text-primary" />
       </div>
       <div>
         <p className="text-base font-medium text-foreground/80">Nenhum cálculo realizado</p>
@@ -58,13 +71,13 @@ function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {
         {INDEX_REFS.map(idx => (
           <div key={idx.label} className="rounded border border-border bg-card/60 px-3 py-2 card-hover cursor-default">
             <div className={`font-semibold text-sm tabular-nums ${idx.color}`}>{idx.label}</div>
-            <div className="text-[11px] text-muted-foreground mt-0.5">{idx.desc}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">{idx.desc}</div>
           </div>
         ))}
       </div>
       <button
         onClick={onHelp}
-        className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors"
+        className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors min-h-11 px-3"
       >
         <HelpCircle className="h-3.5 w-3.5" />
         Ver instruções de uso
@@ -75,17 +88,17 @@ function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {
 
 function HelpPopover({ onClose }: { onClose: () => void }) {
   return (
-    <div className="absolute top-12 right-4 z-50 w-[calc(100vw-2rem)] max-w-xs rounded-lg border border-border bg-popover shadow-xl animate-fade-in">
+    <div role="dialog" aria-label="Como usar" className="absolute top-12 right-4 z-50 w-[calc(100vw-2rem)] max-w-xs rounded-lg border border-border bg-popover shadow-xl animate-fade-in">
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <span className="text-sm font-semibold text-foreground">Como usar</span>
-        <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+        <button onClick={onClose} aria-label="Fechar instruções" className="text-muted-foreground hover:text-foreground h-11 w-11 -m-3 flex items-center justify-center">
           <X className="h-4 w-4" />
         </button>
       </div>
       <div className="p-4 space-y-2.5">
         {HELP_STEPS.map(({ step, text }) => (
           <div key={step} className="flex gap-3 text-sm">
-            <span className="shrink-0 h-5 w-5 rounded-full bg-primary/15 text-primary text-[11px] font-bold flex items-center justify-center">
+            <span className="shrink-0 h-5 w-5 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center">
               {step}
             </span>
             <span className="text-muted-foreground">{text}</span>
@@ -127,6 +140,10 @@ export function HomePage({ initialTab }: HomePageProps) {
     }
   }, [activeTab]);
 
+  React.useEffect(() => {
+    document.title = `${TITULOS_ABA[activeTab] ?? 'Terminal'} · Correção Financeira`;
+  }, [activeTab]);
+
   const goTab = (key: string) => {
     setActiveTab(key);
     setMobileMenuOpen(false);
@@ -155,6 +172,13 @@ export function HomePage({ initialTab }: HomePageProps) {
   return (
     <div className="min-h-screen bg-background flex flex-col relative">
       {/* ── Background Decorativo ── */}
+      <a
+        href="#conteudo"
+        onClick={e => { e.preventDefault(); document.getElementById('conteudo')?.focus(); }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded-md focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground"
+      >
+        Ir para o conteúdo
+      </a>
       <div className="fixed top-0 right-1/4 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[120px] pointer-events-none mix-blend-screen" />
       <div className="fixed bottom-[-10%] left-[-10%] w-[600px] h-[600px] bg-secondary/20 rounded-full blur-[120px] pointer-events-none mix-blend-screen" />
 
@@ -166,18 +190,19 @@ export function HomePage({ initialTab }: HomePageProps) {
       
         {/* ── Navbar Global ── */}
         <header className="border-b border-white/5 bg-background/80 backdrop-blur-xl">
-        <div className="max-w-[1600px] mx-auto h-16 flex items-center justify-between px-4 sm:px-6">
-          <a href="#/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0">
+        <div className="max-w-[1600px] mx-auto h-12 md:h-16 flex items-center justify-between px-4 sm:px-6">
+          <a href="#/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11">
             <TrendingUp className="h-5 w-5 text-primary shrink-0" />
             <span className="font-bold text-base sm:text-lg text-foreground tracking-tight truncate">Correção Financeira</span>
           </a>
 
           {/* Navbar desktop (data-driven) */}
-          <nav className="hidden md:flex items-center gap-5 lg:gap-7">
+          <nav aria-label="Seções" className="hidden md:flex items-center gap-5 lg:gap-7">
             {NAV_ITEMS.map(item => (
               <button
                 key={item.key}
                 onClick={() => setActiveTab(item.key)}
+                aria-current={activeTab === item.key ? 'page' : undefined}
                 className={`text-sm font-medium transition-colors whitespace-nowrap ${activeTab === item.key ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 {item.label}
@@ -187,11 +212,12 @@ export function HomePage({ initialTab }: HomePageProps) {
 
           {/* Mobile: seção atual + botão de menu */}
           <div className="flex items-center gap-2 md:hidden">
-            <span className="text-xs font-semibold text-primary/90 max-w-[110px] truncate">{activeLabel}</span>
+            <span className="text-xs font-semibold text-primary max-w-[140px] truncate">{activeLabel}</span>
             <button
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Abrir menu"
-              className="h-10 w-10 flex items-center justify-center rounded-lg border border-white/10 bg-white/5 text-foreground active:scale-95 transition-transform"
+              aria-haspopup="dialog"
+              className="h-11 w-11 flex items-center justify-center rounded-lg border border-white/10 bg-white/5 text-foreground active:scale-95 transition-transform"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -202,12 +228,13 @@ export function HomePage({ initialTab }: HomePageProps) {
 
       {/* ── Drawer de navegação mobile ── */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-[60] md:hidden">
+        <div className="fixed inset-0 z-[60] md:hidden" role="dialog" aria-modal="true" aria-label="Menu de seções" onKeyDown={e => { if (e.key === 'Escape') setMobileMenuOpen(false); }}>
           <div
             className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in"
             onClick={() => setMobileMenuOpen(false)}
           />
           <nav
+            aria-label="Todas as seções"
             className="absolute right-0 top-0 bottom-0 w-[78%] max-w-xs bg-card border-l border-white/10 shadow-2xl flex flex-col animate-slide-in-right"
             style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
           >
@@ -218,7 +245,8 @@ export function HomePage({ initialTab }: HomePageProps) {
               <button
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Fechar menu"
-                className="h-10 w-10 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+                autoFocus
+                className="h-11 w-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -231,6 +259,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                   <button
                     key={item.key}
                     onClick={() => goTab(item.key)}
+                    aria-current={active ? 'page' : undefined}
                     className={`w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors ${
                       active ? 'text-primary bg-primary/10 border-l-2 border-primary' : 'text-foreground/80 hover:bg-white/5 border-l-2 border-transparent'
                     }`}
@@ -246,12 +275,13 @@ export function HomePage({ initialTab }: HomePageProps) {
       )}
 
       {/* ── Espaçador do cabeçalho fixo (ticker 32px + navbar 64px + safe-area) ── */}
-      <div className="shrink-0" style={{ height: 'calc(96px + env(safe-area-inset-top))' }} />
+      <div className="shrink-0 h-[calc(80px+env(safe-area-inset-top))] md:h-[calc(96px+env(safe-area-inset-top))]" />
 
       {/* ── Convite de instalação (só celular, fora do modo instalado) ── */}
       <InstallBanner />
 
-      <div className="flex-1 flex flex-col relative z-10 bg-black/20">
+      <main id="conteudo" tabIndex={-1} className="flex-1 flex flex-col relative z-10 bg-black/20 outline-none">
+          <h1 className="sr-only">{TITULOS_ABA[activeTab] ?? activeLabel}</h1>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
             
             {/* Tab: Calculadora */}
@@ -263,7 +293,9 @@ export function HomePage({ initialTab }: HomePageProps) {
                       <button
                         onClick={() => setShowHelp(v => !v)}
                         title="Como usar"
-                        className="text-muted-foreground hover:text-primary p-1 rounded transition-colors"
+                        aria-label="Como usar"
+                        aria-expanded={showHelp}
+                        className="text-muted-foreground hover:text-primary h-11 w-11 -m-2 flex items-center justify-center rounded transition-colors"
                       >
                         <HelpCircle className="h-4 w-4" />
                       </button>
@@ -353,7 +385,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                   ) : (
                     <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
                       <div className="rounded-full bg-primary/10 border border-primary/20 p-5">
-                        <GitCompare className="h-10 w-10 text-primary/60" />
+                        <GitCompare className="h-10 w-10 text-primary" />
                       </div>
                       <div>
                         <p className="text-base font-medium text-foreground/80">Nenhuma comparação realizada</p>
@@ -404,10 +436,10 @@ export function HomePage({ initialTab }: HomePageProps) {
             </TabsContent>
 
           </Tabs>
-        </div>
+        </main>
 
       <footer className="border-t border-white/5 py-4 text-center bg-card/20 backdrop-blur-md relative z-10">
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           CDI · Selic · IPCA · IGP-M · INCC via{' '}
           <span className="text-primary font-medium">BCB SGS</span>
           {' · '}SOFR via <span className="text-primary font-medium">FRED</span>

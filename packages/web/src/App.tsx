@@ -44,6 +44,10 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  useEffect(() => {
+    if (route.page === 'landing') document.title = 'Correção Financeira | Plataforma Profissional';
+  }, [route.page]);
+
   const navigateToApp = (view: string) => {
     window.location.hash = `#/app/${VALID_TABS.has(view) ? view : 'calculadora'}`;
   };

@@ -33,16 +33,13 @@ export function InstallBanner() {
 
   return (
     <>
-      <div className="md:hidden mx-4 mt-3 rounded-lg border border-primary/25 bg-primary/10 px-3 py-2.5 flex items-center gap-3 animate-fade-in">
-        <Smartphone className="h-5 w-5 text-primary shrink-0" />
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-foreground leading-tight">Instalar o aplicativo</p>
-          <p className="text-[11px] text-muted-foreground">Acesso rápido na tela inicial, em tela cheia.</p>
-        </div>
+      <div role="region" aria-label="Instalar o aplicativo" data-install-banner className="md:hidden mx-3 mt-2 h-12 rounded-lg border border-primary/25 bg-primary/10 pl-3 pr-1 flex items-center gap-2 animate-fade-in">
+        <Smartphone aria-hidden className="h-5 w-5 text-primary shrink-0" />
+        <p className="flex-1 min-w-0 text-sm font-semibold text-foreground leading-tight">Instalar o aplicativo</p>
         <button
           type="button"
           onClick={onInstall}
-          className="shrink-0 flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground active:scale-95 transition-transform"
+          className="shrink-0 flex items-center gap-1.5 rounded-md bg-primary px-3 h-11 text-xs font-semibold text-primary-foreground active:scale-95 transition-transform"
         >
           <Download className="h-3.5 w-3.5" />
           Instalar
@@ -51,7 +48,7 @@ export function InstallBanner() {
           type="button"
           onClick={dismiss}
           aria-label="Dispensar convite de instalação"
-          className="shrink-0 h-8 w-8 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+          className="shrink-0 h-11 w-11 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
         >
           <X className="h-4 w-4" />
         </button>
