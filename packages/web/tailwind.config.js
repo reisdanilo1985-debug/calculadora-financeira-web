@@ -32,6 +32,10 @@ export default {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
         },
+        erro: {
+          DEFAULT: "hsl(var(--erro))",
+          borda: "hsl(var(--erro-borda))",
+        },
         muted: {
           DEFAULT: "hsl(var(--muted))",
           foreground: "hsl(var(--muted-foreground))",

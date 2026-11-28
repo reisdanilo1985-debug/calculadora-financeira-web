@@ -25,6 +25,8 @@
     --accent-foreground: 213 31% 80%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
+    --erro: 0 91% 76%;                  /* texto de erro: ≥ 4,5:1 sobre #0b1326 e sobre cards */
+    --erro-borda: 0 84% 60%;
     --border: 220 25% 22%;
     --input: 220 30% 19%;
     --ring: 158 64% 52%;
