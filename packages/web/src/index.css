@@ -53,20 +53,6 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* ── Mobile: inputs sem zoom no iOS (≥16px) e alvo de toque confortável ── */
-  @media (max-width: 767px) {
-    input,
-    select,
-    textarea {
-      font-size: 16px;
-    }
-    input:not([type='checkbox']):not([type='radio']):not(.h-8),
-    select:not(.h-8),
-    textarea {
-      min-height: 44px;
-    }
-  }
-
   /* ── Modo app (instalado na tela inicial): toque longo não seleciona o layout ── */
   @media (display-mode: standalone) {
     html {
@@ -295,5 +281,61 @@ button, [role="button"] {
   }
   .shine-on-hover:hover::after {
     animation: none;
+  }
+}
+
+/* ── Mobile (P1-2/P1-3) ──────────────────────────────────────────────────────
+   Fora de @layer de propósito: precisa vencer utilitários do Tailwind (text-sm, h-8, h-9…)
+   aplicados nos campos e botões de todas as telas.
+   - campos: fonte 16 px (iOS não dá zoom ao focar) e alvo ≥ 44 px
+   - botões/abas/links: alvo ≥ 44 px (meta WCAG 2.5.5/2.5.8). Exceção documentada: links
+     dentro de texto corrido (`p a`, `li a`) e `[data-alvo-inline]`. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea,
+  [role='combobox'] {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  button,
+  [role='button'],
+  [role='tab'],
+  [role='combobox'],
+  summary,
+  a[href]:not(p a):not(li a):not([data-alvo-inline]) {
+    min-height: 44px;
+  }
+  button:not([data-alvo-inline]),
+  [role='button'],
+  [role='tab'] {
+    min-width: 44px;
+  }
+  /* checkbox/radio: caixa visual de 22 px dentro de um alvo de 44 px */
+  input[type='checkbox'],
+  input[type='radio'] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    flex-shrink: 0;
+    background: center / 22px 22px no-repeat;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='1' y='1' width='20' height='20' rx='4' fill='none' stroke='%238a94a8' stroke-width='2'/%3E%3C/svg%3E");
+  }
+  input[type='radio'] {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Ccircle cx='11' cy='11' r='10' fill='none' stroke='%238a94a8' stroke-width='2'/%3E%3C/svg%3E");
+  }
+  input[type='checkbox']:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='1' y='1' width='20' height='20' rx='4' fill='%2310b981' stroke='%2310b981' stroke-width='2'/%3E%3Cpath d='M6 11.5l3.5 3.5L16 8' fill='none' stroke='%23052e1f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  input[type='radio']:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Ccircle cx='11' cy='11' r='10' fill='none' stroke='%2310b981' stroke-width='2'/%3E%3Ccircle cx='11' cy='11' r='5' fill='%2310b981'/%3E%3C/svg%3E");
+  }
+  input[type='checkbox']:focus-visible,
+  input[type='radio']:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: -4px;
+    border-radius: 8px;
   }
 }

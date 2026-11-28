@@ -18,7 +18,7 @@ export function DataSourcesSection() {
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
           Fontes de Dados Integradas
         </p>
-        <p className="text-sm text-muted-foreground/70 mb-10">
+        <p className="text-sm text-muted-foreground mb-10">
           Consulta direta às APIs oficiais — sem intermediários
         </p>
 
@@ -30,10 +30,10 @@ export function DataSourcesSection() {
                 key={s.name}
                 className="flex items-center gap-3 px-5 py-3 rounded-lg border border-white/10 bg-white/[0.02] opacity-70 hover:opacity-100 hover:border-primary/30 transition-all"
               >
-                <Icon className="h-5 w-5 text-primary/70" />
+                <Icon className="h-5 w-5 text-primary" />
                 <div className="text-left">
                   <p className="text-sm font-semibold text-foreground leading-tight">{s.name}</p>
-                  <p className="text-[11px] text-muted-foreground">{s.detail}</p>
+                  <p className="text-xs text-muted-foreground">{s.detail}</p>
                 </div>
               </div>
             );

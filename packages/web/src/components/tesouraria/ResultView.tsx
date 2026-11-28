@@ -56,7 +56,7 @@ function Table({ rows }: { rows: Record<string, any>[] }) {
         </tbody>
       </table>
       {rows.length > 400 && (
-        <div className="px-3 py-2 text-[11px] text-muted-foreground">… {rows.length - 400} linhas omitidas.</div>
+        <div className="px-3 py-2 text-xs text-muted-foreground">… {rows.length - 400} linhas omitidas.</div>
       )}
     </div>
   );
@@ -103,7 +103,7 @@ export function ResultView({ result }: { result: any }) {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {scalars.map(([k, v]) => (
             <div key={k} className="rounded-md border border-white/5 bg-white/5 px-3 py-2">
-              <div className="text-[11px] text-muted-foreground">{humanize(k)}</div>
+              <div className="text-xs text-muted-foreground">{humanize(k)}</div>
               <div className="text-sm font-semibold tabular-nums text-foreground mt-0.5">
                 {typeof v === 'number' ? fmt(v) : exibirSeData(String(v))}
               </div>
@@ -113,8 +113,8 @@ export function ResultView({ result }: { result: any }) {
       )}
       {notas.map(([k, v]) => (
         <div key={k} className="rounded-md border border-white/5 bg-white/5 p-3">
-          <div className="text-[10px] uppercase tracking-wide text-muted-foreground/70">{humanize(k)}</div>
-          <p className="text-[11px] text-foreground/80 mt-1 leading-relaxed break-words">{v}</p>
+          <div className="text-xs uppercase tracking-wide text-muted-foreground">{humanize(k)}</div>
+          <p className="text-xs text-foreground/80 mt-1 leading-relaxed break-words">{v}</p>
         </div>
       ))}
       {blocks}

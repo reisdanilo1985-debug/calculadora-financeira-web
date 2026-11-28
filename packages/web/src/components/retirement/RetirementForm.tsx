@@ -81,7 +81,7 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
               Gênero
-              <span title="Usado nas regras do INSS (EC 103/2019): idade mínima 65 (H) / 62 (M) e tempo mínimo 20 (H) / 15 (M) anos. Não há tábua de mortalidade: o horizonte é a expectativa de vida informada."><HelpCircle className="h-3 w-3 text-muted-foreground/60" /></span>
+              <span title="Usado nas regras do INSS (EC 103/2019): idade mínima 65 (H) / 62 (M) e tempo mínimo 20 (H) / 15 (M) anos. Não há tábua de mortalidade: o horizonte é a expectativa de vida informada."><HelpCircle className="h-3 w-3 text-muted-foreground" /></span>
             </Label>
             <select
               className="w-full h-9 rounded-md border border-input bg-background/50 px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -107,7 +107,7 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
               Patrimônio Investido
-              <span title="Total investido hoje: CDB, Tesouro Direto, ações, FIIs, fundos, LCI/LCA etc."><HelpCircle className="h-3 w-3 text-muted-foreground/60" /></span>
+              <span title="Total investido hoje: CDB, Tesouro Direto, ações, FIIs, fundos, LCI/LCA etc."><HelpCircle className="h-3 w-3 text-muted-foreground" /></span>
             </Label>
             <NumberField tipo="monetario" aria-label="Patrimônio investido" value={form.patrimonioTributavel || ''}
               onValueChange={v => set({ patrimonioTributavel: v ?? 0 })}
@@ -116,7 +116,7 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
               Renda de Aluguel (R$/mês)
-              <span title="Renda mensal de imóveis — entra corrigida pela inflação até e durante a aposentadoria."><HelpCircle className="h-3 w-3 text-muted-foreground/60" /></span>
+              <span title="Renda mensal de imóveis — entra corrigida pela inflação até e durante a aposentadoria."><HelpCircle className="h-3 w-3 text-muted-foreground" /></span>
             </Label>
             <NumberField tipo="monetario" aria-label="Renda de aluguel" value={form.rendaAluguel || ''}
               onValueChange={v => set({ rendaAluguel: v ?? 0 })}
@@ -136,12 +136,12 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
         <div className="space-y-1.5">
           <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
             Aporte Mensal
-            <span title="Quanto você investe por mês, somando todos os destinos. É o principal motor do resultado."><HelpCircle className="h-3 w-3 text-muted-foreground/60" /></span>
+            <span title="Quanto você investe por mês, somando todos os destinos. É o principal motor do resultado."><HelpCircle className="h-3 w-3 text-muted-foreground" /></span>
           </Label>
           <NumberField tipo="monetario" aria-label="Aporte mensal" value={form.aporteMensal || ''}
             onValueChange={v => set({ aporteMensal: v ?? 0 })}
             placeholder="ex: 2.000" />
-          <p className="text-[10px] text-muted-foreground/60">
+          <p className="text-xs text-muted-foreground">
             Dica: aporte constante e tempo pesam mais que a rentabilidade — cada ano a mais de aporte encurta anos de
             trabalho lá na frente.
           </p>
@@ -178,7 +178,7 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
                 Tempo de Contribuição (anos)
-                <span title="Anos já contribuídos. O motor soma os anos restantes até a aposentadoria (sem contribuições depois dela). O benefício só entra na projeção a partir dos 65 (H) / 62 (M) anos, com teto e salário mínimo de 2026."><HelpCircle className="h-3 w-3 text-muted-foreground/60" /></span>
+                <span title="Anos já contribuídos. O motor soma os anos restantes até a aposentadoria (sem contribuições depois dela). O benefício só entra na projeção a partir dos 65 (H) / 62 (M) anos, com teto e salário mínimo de 2026."><HelpCircle className="h-3 w-3 text-muted-foreground" /></span>
               </Label>
               <NumberField tipo="inteiro" aria-label="Tempo de contribuição" value={form.tempoContribuicaoAnos || ''}
                 onValueChange={v => set({ tempoContribuicaoAnos: v ?? 0 })}
@@ -200,7 +200,7 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
               Gasto Mensal Desejado (R$ de hoje)
-              <span title="Valor em R$ de hoje. O motor trabalha em termos reais (descontada a inflação): gastos, rendas e patrimônio ficam em poder de compra atual."><HelpCircle className="h-3 w-3 text-muted-foreground/60" /></span>
+              <span title="Valor em R$ de hoje. O motor trabalha em termos reais (descontada a inflação): gastos, rendas e patrimônio ficam em poder de compra atual."><HelpCircle className="h-3 w-3 text-muted-foreground" /></span>
             </Label>
             <NumberField tipo="monetario" aria-label="Gasto mensal desejado" value={form.gastoMensalDesejado || ''}
               onValueChange={v => set({ gastoMensalDesejado: v ?? 0 })}
@@ -209,7 +209,7 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
               Gasto Saúde (R$/mês)
-              <span title="Plano de saúde e despesas médicas. Cresce IPCA + 3% a.a."><HelpCircle className="h-3 w-3 text-muted-foreground/60" /></span>
+              <span title="Plano de saúde e despesas médicas. Cresce IPCA + 3% a.a."><HelpCircle className="h-3 w-3 text-muted-foreground" /></span>
             </Label>
             <div className="flex items-center gap-2">
               <NumberField tipo="monetario" aria-label="Gasto mensal com saúde" value={form.gastoMensalSaude || ''}
@@ -223,7 +223,7 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
                   onChange={e => set({ incluirInflacaoMedica: e.target.checked })}
                   className="h-4 w-4 rounded border-input"
                 />
-                <span className="text-[10px] text-muted-foreground">+3% a.a.</span>
+                <span className="text-xs text-muted-foreground">+3% a.a.</span>
               </label>
             </div>
           </div>
@@ -254,20 +254,20 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
               Meta IPCA (% a.a.)
-              <span title="O cálculo é em R$ de hoje (termos reais); a Meta IPCA converte o patrimônio na aposentadoria para R$ nominais. Meta contínua do CMN: 3,0% a.a. (Resolução CMN 5.141/2024)."><HelpCircle className="h-3 w-3 text-muted-foreground/60" /></span>
+              <span title="O cálculo é em R$ de hoje (termos reais); a Meta IPCA converte o patrimônio na aposentadoria para R$ nominais. Meta contínua do CMN: 3,0% a.a. (Resolução CMN 5.141/2024)."><HelpCircle className="h-3 w-3 text-muted-foreground" /></span>
             </Label>
             <div className="relative">
               <NumberField tipo="taxa" min={0} aria-label="Meta IPCA" value={form.ipcaMeta || ''}
                 onValueChange={v => set({ ipcaMeta: v ?? 3.5 })}
                 placeholder="ex: 3,5"
                 className="pr-12" />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">% a.a.</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">% a.a.</span>
             </div>
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
               Simulações Monte Carlo
-              <span title="Quanto mais simulações, mais preciso. Máximo: 5.000."><HelpCircle className="h-3 w-3 text-muted-foreground/60" /></span>
+              <span title="Quanto mais simulações, mais preciso. Máximo: 5.000."><HelpCircle className="h-3 w-3 text-muted-foreground" /></span>
             </Label>
             <select
               className="w-full h-9 rounded-md border border-input bg-background/50 px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -288,7 +288,7 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
           <Calculator className="h-4 w-4" />
           {loading ? 'Simulando...' : 'Simular Aposentadoria'}
         </Button>
-        <p className="text-[10px] text-center text-muted-foreground mt-3 uppercase tracking-tighter opacity-60">
+        <p className="text-xs text-center text-muted-foreground mt-3 uppercase tracking-tighter opacity-60">
           Monte Carlo com semente · EC 103/2019 · Portaria MPS/MF 13/2026
         </p>
       </div>

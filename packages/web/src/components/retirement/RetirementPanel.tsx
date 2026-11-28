@@ -59,8 +59,8 @@ export function RetirementPanel() {
                 </TabsList>
                 <div className="flex items-center gap-4 px-2">
                   <div className="text-right">
-                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest leading-none">Sucesso</p>
-                    <p className={`text-[11px] font-semibold ${result.probabilidadeSucesso >= 85 ? 'text-emerald-400' : result.probabilidadeSucesso >= 70 ? 'text-yellow-400' : 'text-red-400'}`}>
+                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest leading-none">Sucesso</p>
+                    <p className={`text-xs font-semibold ${result.probabilidadeSucesso >= 85 ? 'text-emerald-400' : result.probabilidadeSucesso >= 70 ? 'text-yellow-400' : 'text-red-400'}`}>
                       {fmtPct(result.probabilidadeSucesso, 0)} das simulações
                     </p>
                   </div>
@@ -75,7 +75,7 @@ export function RetirementPanel() {
         ) : (
           <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
             <div className="rounded-full bg-primary/10 border border-primary/20 p-6">
-              <BrainCircuit className="h-12 w-12 text-primary/60" />
+              <BrainCircuit className="h-12 w-12 text-primary" />
             </div>
             <div>
               <p className="text-base font-medium text-foreground/80 tracking-tight">Planejamento de Aposentadoria</p>
@@ -86,10 +86,10 @@ export function RetirementPanel() {
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 mt-4 opacity-60">
-              <span className="text-[10px] bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Monte Carlo</span>
-              <span className="text-[10px] bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">INSS (EC 103/2019)</span>
-              <span className="text-[10px] bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Inflação Médica</span>
-              <span className="text-[10px] bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Perfis de Risco</span>
+              <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Monte Carlo</span>
+              <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">INSS (EC 103/2019)</span>
+              <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Inflação Médica</span>
+              <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Perfis de Risco</span>
             </div>
           </div>
         )}

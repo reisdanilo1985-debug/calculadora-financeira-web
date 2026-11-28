@@ -29,7 +29,7 @@ export function FullFlowTable({ result }: FullFlowTableProps) {
           { label: 'Sistema', value: SYSTEM_LABELS[result.amortizationSystem] ?? result.amortizationSystem },
         ].map(({ label, value }) => (
           <div key={label} data-kpi className="rounded-lg border p-3 bg-card/50 min-w-0">
-            <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">{label}</div>
+            <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">{label}</div>
             <div className="text-sm font-semibold font-mono tabular-nums [overflow-wrap:anywhere]">{value}</div>
           </div>
         ))}
@@ -39,7 +39,7 @@ export function FullFlowTable({ result }: FullFlowTableProps) {
       <div data-scroll-x tabIndex={0} role="region" aria-label="Cronograma de amortização (role para o lado)" className="overflow-x-auto rounded-lg border border-border/60">
         <table className="w-full text-xs">
           <thead>
-            <tr className="bg-muted/60 text-muted-foreground uppercase tracking-wide text-[10px]">
+            <tr className="bg-muted/60 text-muted-foreground uppercase tracking-wide text-xs">
               <th className="px-3 py-2 text-left font-semibold">#</th>
               <th className="px-3 py-2 text-left font-semibold">Data</th>
               <th className="px-3 py-2 text-right font-semibold">Saldo Devedor</th>
@@ -62,13 +62,13 @@ export function FullFlowTable({ result }: FullFlowTableProps) {
                   <div className="flex items-center gap-1.5">
                     {formatDate(new Date(row.data))}
                     {row.carencia && (
-                      <Badge variant="projected" className="text-[9px] px-1 py-0">carência</Badge>
+                      <Badge variant="projected" className="text-xs px-1 py-0">carência</Badge>
                     )}
                   </div>
                 </td>
                 <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(row.saldoInicial)}</td>
                 <td className="px-3 py-1.5 text-right font-mono text-orange-400/80">{formatCurrency(row.juros)}</td>
-                <td className="px-3 py-1.5 text-right font-mono text-emerald-400/80">{formatCurrency(row.amortizacao)}</td>
+                <td className="px-3 py-1.5 text-right font-mono text-emerald-400">{formatCurrency(row.amortizacao)}</td>
                 <td className="px-3 py-1.5 text-right font-mono font-semibold">{formatCurrency(row.parcela)}</td>
                 <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(row.saldoFinal)}</td>
               </tr>

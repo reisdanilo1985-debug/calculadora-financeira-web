@@ -287,7 +287,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
 
         {/* Parâmetros base */}
         <div className="space-y-3 pb-4 border-b border-white/5">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             Parâmetros Base
           </p>
 
@@ -326,7 +326,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
                 key={label}
                 type="button"
                 onClick={() => { setStartDate(start); setEndDate(end); }}
-                className={`text-[10px] font-mono px-2 py-0.5 rounded border transition-colors ${
+                className={`text-xs font-mono px-2 py-0.5 rounded border transition-colors ${
                   startDate === start && endDate === end
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-border/50 text-muted-foreground hover:border-border hover:text-foreground'
@@ -341,14 +341,14 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
         {/* Cenários */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               Cenários ({scenarios.length}/6)
             </p>
             {scenarios.length < 6 && (
               <button
                 type="button"
                 onClick={addScenario}
-                className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors"
+                className="flex items-center gap-1 text-xs text-primary hover:text-primary transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Adicionar
@@ -386,7 +386,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-[10px]">Indexador</Label>
+                  <Label className="text-xs">Indexador</Label>
                   <Select value={scenario.indexType} onValueChange={v => handleIndexChange(idx, v)}>
                     <SelectTrigger className="h-8 text-xs">
                       <SelectValue />
@@ -401,7 +401,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
 
                 {scenario.indexType === 'PREFIXADA' ? (
                   <div className="space-y-1">
-                    <Label className="text-[10px]">Taxa (% a.a.)</Label>
+                    <Label className="text-xs">Taxa (% a.a.)</Label>
                     <NumberField
                       tipo="taxa" min={0} aria-label={`Taxa pré-fixada do cenário ${idx + 1}`}
                       placeholder="ex: 10,5"
@@ -412,9 +412,9 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
                 ) : (
                   <div className="space-y-1">
                     {scenario.composition === 'percentage' ? (
-                      <Label className="text-[10px]" title="Percentual aplicado sobre o índice ANTES da capitalização diária (ex.: 110 = 110% do CDI). Diferente de somar um spread: 110% do CDI fica mais caro quando o CDI sobe.">% do índice ⓘ</Label>
+                      <Label className="text-xs" title="Percentual aplicado sobre o índice ANTES da capitalização diária (ex.: 110 = 110% do CDI). Diferente de somar um spread: 110% do CDI fica mais caro quando o CDI sobe.">% do índice ⓘ</Label>
                     ) : (
-                      <Label className="text-[10px]" title={spreadTooltip(scenario.indexType)}>
+                      <Label className="text-xs" title={spreadTooltip(scenario.indexType)}>
                         Spread ({spreadUnit(scenario)}) ⓘ
                       </Label>
                     )}
@@ -442,7 +442,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
                             updateScenario(idx, { composition: opt.value, compositionValue: undefined });
                           }
                         }}
-                        className={`text-[10px] px-2 py-0.5 rounded border transition-colors ${
+                        className={`text-xs px-2 py-0.5 rounded border transition-colors ${
                           scenario.composition === opt.value
                             ? 'border-primary bg-primary/10 text-primary'
                             : 'border-border/50 text-muted-foreground hover:border-border hover:text-foreground'
@@ -460,7 +460,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
                           type="button"
                           aria-pressed={scenario.spreadRateMode === m}
                           onClick={() => updateScenario(idx, { spreadRateMode: m })}
-                          className={`text-[10px] px-2 py-0.5 transition-colors ${
+                          className={`text-xs px-2 py-0.5 transition-colors ${
                             scenario.spreadRateMode === m
                               ? 'bg-primary/10 text-primary'
                               : 'text-muted-foreground hover:text-foreground'

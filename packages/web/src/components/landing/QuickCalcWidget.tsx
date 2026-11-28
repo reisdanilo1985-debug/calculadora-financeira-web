@@ -94,12 +94,12 @@ export function QuickCalcWidget({ onNavigate }: QuickCalcWidgetProps) {
       <div className="flex items-center gap-2 mb-4">
         <Sparkles className="h-4 w-4 text-primary" />
         <span className="text-sm font-semibold text-foreground">Experimente agora</span>
-        <span className="text-[11px] text-muted-foreground">— cálculo real, dados oficiais</span>
+        <span className="text-xs text-muted-foreground">— cálculo real, dados oficiais</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto_auto] gap-3 items-end">
         <div>
-          <label className="text-[11px] text-muted-foreground block mb-1.5">Montante (R$)</label>
+          <label className="text-xs text-muted-foreground block mb-1.5">Montante (R$)</label>
           <div className="flex items-center rounded-lg border border-border bg-input px-3 input-glow">
             <span className="text-sm text-muted-foreground mr-1.5">R$</span>
             <input
@@ -113,7 +113,7 @@ export function QuickCalcWidget({ onNavigate }: QuickCalcWidgetProps) {
         </div>
 
         <div>
-          <label className="text-[11px] text-muted-foreground block mb-1.5">Indexador</label>
+          <label className="text-xs text-muted-foreground block mb-1.5">Indexador</label>
           <div className="flex rounded-lg border border-border overflow-hidden">
             {INDEX_OPTIONS.map(o => (
               <button
@@ -132,7 +132,7 @@ export function QuickCalcWidget({ onNavigate }: QuickCalcWidgetProps) {
         </div>
 
         <div>
-          <label className="text-[11px] text-muted-foreground block mb-1.5">Período</label>
+          <label className="text-xs text-muted-foreground block mb-1.5">Período</label>
           <div className="flex rounded-lg border border-border overflow-hidden">
             {PERIOD_OPTIONS.map(p => (
               <button
@@ -163,7 +163,7 @@ export function QuickCalcWidget({ onNavigate }: QuickCalcWidgetProps) {
       {result && (
         <div className="mt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 animate-fade-in">
           <div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {formatBRL(result.initialAmount)} corrigidos por {INDEX_OPTIONS.find(o => o.value === indexType)?.label} em {months} meses
             </p>
             <p className="text-2xl font-bold font-mono tabular-nums text-emerald-400">

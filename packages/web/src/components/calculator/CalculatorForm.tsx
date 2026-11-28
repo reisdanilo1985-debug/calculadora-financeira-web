@@ -514,7 +514,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
               <AccordionContent id="tese" className="px-3 pb-3 space-y-3">
                 {/* Grupo: Correções */}
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-widest text-primary/60">Correções</span>
+                  <span className="text-xs font-semibold uppercase tracking-widest text-primary">Correções</span>
                   <div className="grid grid-cols-3 gap-1.5">
                     {CORRECTIONS_GROUP.map(opt => {
                       const Icon = opt.icon;
@@ -529,9 +529,9 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                               : 'border-white/5 hover:bg-white/5 hover:border-white/10 text-muted-foreground'
                           }`}
                         >
-                          <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground/40'}`} />
+                          <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
                           <span className={`text-xs font-medium leading-tight ${active ? 'text-foreground' : ''}`}>{opt.label}</span>
-                          <span className="text-[9px] text-muted-foreground/50 leading-tight">{opt.desc}</span>
+                          <span className="text-xs text-muted-foreground leading-tight">{opt.desc}</span>
                         </button>
                       );
                     })}
@@ -540,7 +540,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
 
                 {/* Grupo: Análise Avançada */}
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-widest text-cyan-400/60">Análise Avançada</span>
+                  <span className="text-xs font-semibold uppercase tracking-widest text-cyan-400/60">Análise Avançada</span>
                   <div className="grid grid-cols-2 gap-1.5">
                     {ADVANCED_GROUP.map(opt => {
                       const Icon = opt.icon;
@@ -555,9 +555,9 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                               : 'border-white/5 hover:bg-white/5 hover:border-white/10 text-muted-foreground'
                           }`}
                         >
-                          <Icon className={`h-4 w-4 ${active ? 'text-cyan-400' : 'text-muted-foreground/40'}`} />
+                          <Icon className={`h-4 w-4 ${active ? 'text-cyan-400' : 'text-muted-foreground'}`} />
                           <span className={`text-xs font-medium leading-tight ${active ? 'text-foreground' : ''}`}>{opt.label}</span>
-                          <span className="text-[9px] text-muted-foreground/50 leading-tight">{opt.desc}</span>
+                          <span className="text-xs text-muted-foreground leading-tight">{opt.desc}</span>
                         </button>
                       );
                     })}
@@ -605,7 +605,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                       <Label className="flex items-center gap-1">
                         Base de Cálculo
                         <span className="inline-flex" title="Define como os dias do período são contados para cálculo de juros.">
-                          <Info className="h-3 w-3 text-muted-foreground/40" />
+                          <Info className="h-3 w-3 text-muted-foreground" />
                         </span>
                       </Label>
                       <div className="flex gap-2 flex-wrap">
@@ -842,7 +842,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                       <Label className="flex items-center gap-1">
                         Base de Cálculo
                         <span className="inline-flex" title="Define como os dias do período são contados para cálculo de juros.">
-                          <Info className="h-3 w-3 text-muted-foreground/40" />
+                          <Info className="h-3 w-3 text-muted-foreground" />
                         </span>
                       </Label>
                       <div className="flex gap-2 flex-wrap">
@@ -878,7 +878,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                                 setStartDate(start);
                                 setEndDate(end);
                               }}
-                              className="px-2 py-0.5 text-[11px] font-medium rounded border border-white/10 bg-white/5 hover:border-primary/60 hover:text-primary transition-colors"
+                              className="px-2 py-0.5 text-xs font-medium rounded border border-white/10 bg-white/5 hover:border-primary/60 hover:text-primary transition-colors"
                             >
                               {r.label}
                             </button>

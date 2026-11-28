@@ -46,7 +46,7 @@ export function StatCard({
   icon: React.ElementType; label: string; value: string;
   sub?: string; size?: 'normal' | 'large' | 'small'; valueColor?: string;
 }) {
-  const cor = size === 'small' ? 'text-foreground/70' : size === 'normal' ? valueColor || 'text-foreground' : 'text-foreground';
+  const cor = size === 'small' ? 'text-foreground/85' : size === 'normal' ? valueColor || 'text-foreground' : 'text-foreground';
   const peso = size === 'small' ? 'font-semibold' : 'font-bold';
   const valueClass = `${tamanhoValor(value, size)} ${peso} font-mono tabular-nums leading-tight ${cor}`;
 
@@ -57,11 +57,11 @@ export function StatCard({
     >
       <div className="absolute -top-10 right-0 w-32 h-32 bg-primary/20 blur-[40px] rounded-full pointer-events-none mix-blend-screen" />
       <div className="flex items-center gap-1.5 mb-2 relative z-10">
-        <Icon className={`h-3.5 w-3.5 shrink-0 ${size === 'large' ? 'text-primary' : 'text-muted-foreground/60'}`} />
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
+        <Icon className={`h-3.5 w-3.5 shrink-0 ${size === 'large' ? 'text-primary' : 'text-muted-foreground'}`} />
+        <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
       </div>
       <div className={`${valueClass} [overflow-wrap:anywhere] relative z-10`}>{value}</div>
-      {sub && <div className="text-[11px] text-muted-foreground mt-1 font-mono [overflow-wrap:anywhere] relative z-10">{sub}</div>}
+      {sub && <div className="text-xs text-muted-foreground mt-1 font-mono [overflow-wrap:anywhere] relative z-10">{sub}</div>}
     </div>
   );
 }
@@ -139,7 +139,7 @@ function DCFSummary({ result }: { result: CalculationResult }) {
       {(dcf.irrWarning || temSaida) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 mt-3">
           {temSaida && (
-            <span className={`text-xs ${vplZero ? 'text-muted-foreground' : dcf.totalPV > 0 ? 'text-emerald-400/80' : 'text-red-400/80'}`}>
+            <span className={`text-xs ${vplZero ? 'text-muted-foreground' : dcf.totalPV > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
               {vplZero
                 ? `VPL zero a ${taxa}: o fluxo rende exatamente a taxa de desconto.`
                 : dcf.totalPV > 0
@@ -160,7 +160,7 @@ function DCFSummary({ result }: { result: CalculationResult }) {
       <div data-scroll-x tabIndex={0} role="region" aria-label="Fluxos descontados (role para o lado)" className="rounded-lg border border-white/5 overflow-x-auto glass-panel mt-4">
         <table className="w-full text-xs">
           <thead>
-            <tr className="bg-white/5 text-muted-foreground text-[10px] uppercase tracking-wide border-b border-white/5">
+            <tr className="bg-white/5 text-muted-foreground text-xs uppercase tracking-wide border-b border-white/5">
               <th className="px-3 py-2 text-left">Data</th>
               <th className="px-3 py-2 text-right">Nominal</th>
               <th className="px-3 py-2 text-right">Fator Desc.</th>
@@ -182,7 +182,7 @@ function DCFSummary({ result }: { result: CalculationResult }) {
               <tr className="border-t border-white/5 hover:bg-white/5 transition-colors">
                 <td className="px-3 py-1.5">
                   <span className="font-mono">{formatDate(new Date(tv.date))}</span>
-                  <span className="block text-[10px] text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     Perpetuidade {PERIODICITY_LABELS[tv.periodicity] ?? ''} · base {formatCurrency(tv.baseCashFlow)} · g {fmtTaxa(tv.growthRate)} a.a.
                   </span>
                 </td>
@@ -257,13 +257,13 @@ function FluxoCompletoSummary({ result }: { result: CalculationResult }) {
 
       {ff.comparison && escolhido && (
         <div className="rounded-lg border border-white/5 overflow-hidden glass-panel mt-4">
-          <div className="px-3 py-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground border-b border-white/5">
+          <div className="px-3 py-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground border-b border-white/5">
             Comparação entre sistemas (mesmo principal, taxa, prazo e carência)
           </div>
           <div data-scroll-x tabIndex={0} role="region" aria-label="Comparação entre sistemas (role para o lado)" className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="bg-white/5 text-muted-foreground text-[10px] uppercase tracking-wide border-b border-white/5">
+                <tr className="bg-white/5 text-muted-foreground text-xs uppercase tracking-wide border-b border-white/5">
                   <th className="px-3 py-2 text-left">Sistema</th>
                   <th className="px-3 py-2 text-right">1ª parcela</th>
                   <th className="px-3 py-2 text-right">Última parcela</th>
@@ -281,7 +281,7 @@ function FluxoCompletoSummary({ result }: { result: CalculationResult }) {
                     <tr key={c.system} className={`border-t border-white/5 ${atual ? 'bg-primary/5 font-semibold' : 'hover:bg-white/5'} transition-colors`}>
                       <td className="px-3 py-1.5">
                         {SYSTEM_NAMES[c.system]}
-                        {atual && <span className="ml-1.5 text-[10px] font-normal text-primary">escolhido</span>}
+                        {atual && <span className="ml-1.5 text-xs font-normal text-primary">escolhido</span>}
                       </td>
                       <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(c.firstPayment)}</td>
                       <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(c.lastPayment)}</td>
@@ -363,7 +363,7 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
           {/* Hero impact block */}
           <div className="glass-card rounded-xl p-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
                 Valor Corrigido
               </p>
               <p

@@ -31,9 +31,9 @@ export function WaccMemory({ steps }: WaccMemoryProps) {
         <Table>
           <TableHeader className="bg-white/5">
             <TableRow className="hover:bg-transparent border-white/10">
-              <TableHead className="w-[200px] text-[10px] uppercase font-bold tracking-widest">Etapa / Título</TableHead>
-              <TableHead className="text-[10px] uppercase font-bold tracking-widest text-center">Fórmula Aplicada</TableHead>
-              <TableHead className="text-[10px] uppercase font-bold tracking-widest text-right">Resultado</TableHead>
+              <TableHead className="w-[200px] text-xs uppercase font-bold tracking-widest">Etapa / Título</TableHead>
+              <TableHead className="text-xs uppercase font-bold tracking-widest text-center">Fórmula Aplicada</TableHead>
+              <TableHead className="text-xs uppercase font-bold tracking-widest text-right">Resultado</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -43,17 +43,17 @@ export function WaccMemory({ steps }: WaccMemoryProps) {
                   <TableCell className="py-4">
                     <div className="flex flex-col gap-1">
                       <span className="text-xs font-bold text-foreground">{step.titulo}</span>
-                      <p className="text-[10px] text-muted-foreground leading-relaxed max-w-[250px] opacity-0 group-hover:opacity-100 transition-opacity">
+                      <p className="text-xs text-muted-foreground leading-relaxed max-w-[250px] opacity-0 group-hover:opacity-100 transition-opacity">
                         {step.descricao}
                       </p>
                     </div>
                   </TableCell>
                   <TableCell className="py-4 text-center">
                     <div className="flex flex-col gap-1.5">
-                      <code className="text-[11px] text-primary font-mono bg-primary/5 px-2 py-0.5 rounded border border-primary/20">
+                      <code className="text-xs text-primary font-mono bg-primary/5 px-2 py-0.5 rounded border border-primary/20">
                         {step.formula}
                       </code>
-                      <code className="text-[10px] text-muted-foreground font-mono italic">
+                      <code className="text-xs text-muted-foreground font-mono italic">
                         {step.formulaComValores}
                       </code>
                     </div>
@@ -72,7 +72,7 @@ export function WaccMemory({ steps }: WaccMemoryProps) {
 
       <div className="flex items-start gap-2 p-3 bg-blue-500/5 rounded-lg border border-blue-500/10">
         <Info className="h-4 w-4 text-blue-400 mt-0.5 shrink-0" />
-        <p className="text-[10px] text-blue-400/80 leading-relaxed uppercase tracking-tighter">
+        <p className="text-xs text-blue-400 leading-relaxed uppercase tracking-tighter">
           Este memorial detalha o processo de cálculo conforme a metodologia de Damodaran. Valores de pesos (We, Wd) e custos (Ke, Kd) são fundamentais para auditoria do valuation.
         </p>
       </div>

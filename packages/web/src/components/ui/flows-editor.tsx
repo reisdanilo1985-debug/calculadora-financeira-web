@@ -89,15 +89,15 @@ function GeradorPeriodicos({
       <p className="text-xs font-medium text-foreground">Gerar fluxos periódicos</p>
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground">Primeira data</label>
+          <label className="text-xs text-muted-foreground">Primeira data</label>
           <DateInputBR value={inicio} onChange={setInicio} placeholder="dd/mm/aaaa" />
         </div>
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground">Última data</label>
+          <label className="text-xs text-muted-foreground">Última data</label>
           <DateInputBR value={fim} onChange={setFim} placeholder="dd/mm/aaaa" />
         </div>
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground">Periodicidade</label>
+          <label className="text-xs text-muted-foreground">Periodicidade</label>
           <Select value={periodicidade} onValueChange={v => setPeriodicidade(v as PeriodicidadeFluxo)}>
             <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -106,7 +106,7 @@ function GeradorPeriodicos({
           </Select>
         </div>
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground">Valor de cada fluxo (±)</label>
+          <label className="text-xs text-muted-foreground">Valor de cada fluxo (±)</label>
           <div className="flex gap-1.5">
             <Input
               type="text" inputMode="decimal" autoComplete="off"
@@ -119,7 +119,7 @@ function GeradorPeriodicos({
           </div>
         </div>
       </div>
-      <p className={`text-xs ${erro ? 'text-erro' : 'text-muted-foreground/80'}`}>
+      <p className={`text-xs ${erro ? 'text-erro' : 'text-muted-foreground'}`}>
         {erro
           ?? (datas.length
             ? `${datas.length} fluxo${datas.length > 1 ? 's' : ''} de ${dataBr(datas[0])} a ${dataBr(datas[datas.length - 1])}, no mesmo dia de cada período (ajustado ao fim do mês quando preciso).`
@@ -242,7 +242,7 @@ export function FlowsEditor({
           </Button>
         )}
       </div>
-      <p className="text-[10px] text-muted-foreground/70">
+      <p className="text-xs text-muted-foreground">
         {modelo?.regraSinal ?? 'Saídas negativas, entradas positivas.'}
         {modelo?.comUnidade && ' % = percentual do saldo na data.'}
       </p>

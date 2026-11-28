@@ -198,7 +198,7 @@ export function ComparadorPremisesModal({
                 />
                 {s.label}
                 {s.premises.length > 0 && (
-                  <span className="text-emerald-400 text-[10px] font-bold ml-0.5">✓</span>
+                  <span className="text-emerald-400 text-xs font-bold ml-0.5">✓</span>
                 )}
               </button>
             ))}

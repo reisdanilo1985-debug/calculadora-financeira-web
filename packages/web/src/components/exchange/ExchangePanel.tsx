@@ -139,19 +139,19 @@ function CurrencyConverter() {
       {/* Result */}
       {converted !== null && amount > 0 ? (
         <div className="rounded-xl bg-black/30 border border-primary/20 p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1 text-center">
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1 text-center">
             Resultado
           </p>
           <p className="font-display font-bold text-primary tabular-nums text-center leading-none"
              style={{ fontSize: 'clamp(1.5rem, 2.5vw, 2rem)' }}>
             {fmt(converted, to)}
-            <span className="ml-2 text-lg font-semibold text-foreground/70">{to}</span>
+            <span className="ml-2 text-lg font-semibold text-foreground/85">{to}</span>
           </p>
           {rateLabel && (
-            <p className="text-[11px] text-muted-foreground mt-2 text-center">{rateLabel}</p>
+            <p className="text-xs text-muted-foreground mt-2 text-center">{rateLabel}</p>
           )}
           {rateDate && (
-            <p className="text-[10px] text-muted-foreground/50 mt-0.5 text-center">
+            <p className="text-xs text-muted-foreground mt-0.5 text-center">
               BCB · {rateDate.split('-').reverse().join('/')}
             </p>
           )}
@@ -335,7 +335,7 @@ export function ExchangePanel() {
         {!summaries ? (
           <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
             <div className="rounded-full bg-primary/10 border border-primary/20 p-5">
-              <BarChart3 className="h-10 w-10 text-primary/60" />
+              <BarChart3 className="h-10 w-10 text-primary" />
             </div>
             <div>
               <p className="text-base font-medium text-foreground/80">Nenhum câmbio consultado</p>
@@ -367,13 +367,13 @@ export function ExchangePanel() {
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between mb-3">
                         <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                             {s.currency} / BRL
                           </p>
-                          <p className="text-xs text-muted-foreground/60">{CURRENCY_NAMES[s.currency]}</p>
+                          <p className="text-xs text-muted-foreground">{CURRENCY_NAMES[s.currency]}</p>
                         </div>
                         <span
-                          className="text-[11px] font-bold px-2 py-0.5 rounded-full font-mono"
+                          className="text-xs font-bold px-2 py-0.5 rounded-full font-mono"
                           style={{ backgroundColor: `${currencyColor}22`, color: currencyColor }}
                         >
                           ±{fmtPct(variation, 1)}
@@ -387,26 +387,26 @@ export function ExchangePanel() {
                       >
                         R$ {fmtNum(s.averageRate, 4)}
                       </p>
-                      <p className="text-[10px] text-muted-foreground/60 -mt-2 mb-3">Média do período</p>
+                      <p className="text-xs text-muted-foreground -mt-2 mb-3">Média do período</p>
 
                       {/* Min / Max row */}
                       <div className="grid grid-cols-2 gap-2">
                         <div className="rounded-md bg-emerald-500/10 px-2 py-1.5">
-                          <p className="text-[9px] uppercase tracking-wider text-emerald-400/70 font-semibold">Mín</p>
+                          <p className="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Mín</p>
                           <p className="text-xs font-mono font-semibold text-emerald-400">R$ {fmtNum(s.minRate, 4)}</p>
-                          <p className="text-[9px] text-muted-foreground/50 font-mono">{s.minRateDate.split('-').reverse().join('/')}</p>
+                          <p className="text-xs text-muted-foreground font-mono">{s.minRateDate.split('-').reverse().join('/')}</p>
                         </div>
                         <div className="rounded-md bg-rose-500/10 px-2 py-1.5">
-                          <p className="text-[9px] uppercase tracking-wider text-rose-400/70 font-semibold">Máx</p>
+                          <p className="text-xs uppercase tracking-wider text-rose-400 font-semibold">Máx</p>
                           <p className="text-xs font-mono font-semibold text-rose-400">R$ {fmtNum(s.maxRate, 4)}</p>
-                          <p className="text-[9px] text-muted-foreground/50 font-mono">{s.maxRateDate.split('-').reverse().join('/')}</p>
+                          <p className="text-xs text-muted-foreground font-mono">{s.maxRateDate.split('-').reverse().join('/')}</p>
                         </div>
                       </div>
 
                       {s.crossRateUSD && s.currency !== 'USD' && (
-                        <div className="flex justify-between text-[11px] pt-2.5 mt-2.5 border-t border-white/5">
+                        <div className="flex justify-between text-xs pt-2.5 mt-2.5 border-t border-white/5">
                           <span className="text-muted-foreground">{s.currency}/USD cross</span>
-                          <span className="font-mono text-foreground/70">{fmtNum(s.crossRateUSD, 4)}</span>
+                          <span className="font-mono text-foreground/85">{fmtNum(s.crossRateUSD, 4)}</span>
                         </div>
                       )}
                     </CardContent>
@@ -422,7 +422,7 @@ export function ExchangePanel() {
                   <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                     Evolução Histórica
                   </CardTitle>
-                  <p className="text-[10px] text-muted-foreground/60 font-normal normal-case tracking-normal">
+                  <p className="text-xs text-muted-foreground font-normal normal-case tracking-normal">
                     Cotações oficiais PTAX do Banco Central (fechamento, 1×/dia útil). CNY via AwesomeAPI. A PTAX é a
                     referência de contratos e NDFs — pode diferir do câmbio comercial em tempo real do ticker.
                   </p>

@@ -79,7 +79,7 @@ export function TerminalPreview() {
                 <circle cx="400" cy="12" r="3.5" fill="hsl(158 64% 52%)" />
               </svg>
               <div className="flex items-baseline justify-between mt-3">
-                <span className="text-[11px] text-muted-foreground font-mono">R$ 1.000.000,00</span>
+                <span className="text-xs text-muted-foreground font-mono">R$ 1.000.000,00</span>
                 <span className="text-sm font-bold text-emerald-400 font-mono tabular-nums">R$ 1.149.033,17</span>
               </div>
             </div>
@@ -89,9 +89,9 @@ export function TerminalPreview() {
               <span className="text-xs font-semibold text-muted-foreground tracking-wide uppercase">
                 Memória de Cálculo
               </span>
-              <table className="w-full mt-3 text-[11px] font-mono tabular-nums">
+              <table className="w-full mt-3 text-xs font-mono tabular-nums">
                 <thead>
-                  <tr className="text-muted-foreground/70 text-left">
+                  <tr className="text-muted-foreground text-left">
                     <th className="font-medium pb-1.5">Data</th>
                     <th className="font-medium pb-1.5">Taxa</th>
                     <th className="font-medium pb-1.5 text-right">Saldo</th>
@@ -102,12 +102,12 @@ export function TerminalPreview() {
                     <tr key={r.date} className="border-t border-white/5">
                       <td className="py-1.5 text-muted-foreground">{r.date}</td>
                       <td className="py-1.5 text-foreground/80">{r.rate}%</td>
-                      <td className="py-1.5 text-right text-emerald-400/90">{r.balance}</td>
+                      <td className="py-1.5 text-right text-emerald-400">{r.balance}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <p className="text-[10px] text-muted-foreground/60 mt-3">
+              <p className="text-xs text-muted-foreground mt-3">
                 Fator diário BACEN · exportável em Excel e PDF
               </p>
             </div>

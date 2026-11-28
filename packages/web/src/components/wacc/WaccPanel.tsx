@@ -79,8 +79,8 @@ export function WaccPanel() {
                 
                 <div className="flex items-center gap-4 px-2">
                    <div className="text-right">
-                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest leading-none">Status</p>
-                    <p className="text-[11px] font-semibold text-emerald-400">Padrão Damodaran OK</p>
+                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest leading-none">Status</p>
+                    <p className="text-xs font-semibold text-emerald-400">Padrão Damodaran OK</p>
                    </div>
                 </div>
               </div>
@@ -97,7 +97,7 @@ export function WaccPanel() {
         ) : (
           <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
             <div className="rounded-full bg-primary/10 border border-primary/20 p-6">
-              <Calculator className="h-12 w-12 text-primary/60" />
+              <Calculator className="h-12 w-12 text-primary" />
             </div>
             <div>
               <p className="text-base font-medium text-foreground/80 tracking-tight">Módulo WACC (CMPC)</p>
@@ -107,10 +107,10 @@ export function WaccPanel() {
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 mt-4 opacity-60">
-               <span className="text-[10px] bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">β Hamada</span>
-               <span className="text-[10px] bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">CAPM + CRP</span>
-               <span className="text-[10px] bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Tax Shield</span>
-               <span className="text-[10px] bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Market Values</span>
+               <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">β Hamada</span>
+               <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">CAPM + CRP</span>
+               <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Tax Shield</span>
+               <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Market Values</span>
             </div>
           </div>
         )}

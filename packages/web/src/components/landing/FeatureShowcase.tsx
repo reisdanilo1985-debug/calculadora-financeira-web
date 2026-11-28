@@ -149,7 +149,7 @@ function BigCard({ icon: Icon, color, title, desc, chips, onClick }: {
         {chips.map(chip => (
           <span
             key={chip}
-            className="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/10 text-[11px] font-mono text-foreground/70"
+            className="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/10 text-xs font-mono text-foreground/85"
           >
             {chip}
           </span>

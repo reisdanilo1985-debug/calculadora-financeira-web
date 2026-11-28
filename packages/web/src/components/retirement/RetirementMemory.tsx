@@ -23,9 +23,9 @@ export function RetirementMemory({ steps }: RetirementMemoryProps) {
         <table className="w-full text-sm">
           <thead className="bg-white/5">
             <tr className="border-b border-white/10">
-              <th className="w-[200px] text-[10px] uppercase font-bold tracking-widest text-left px-4 py-3 text-muted-foreground">Etapa</th>
-              <th className="text-[10px] uppercase font-bold tracking-widest text-center px-4 py-3 text-muted-foreground">Fórmula Aplicada</th>
-              <th className="text-[10px] uppercase font-bold tracking-widest text-right px-4 py-3 text-muted-foreground">Resultado</th>
+              <th className="w-[200px] text-xs uppercase font-bold tracking-widest text-left px-4 py-3 text-muted-foreground">Etapa</th>
+              <th className="text-xs uppercase font-bold tracking-widest text-center px-4 py-3 text-muted-foreground">Fórmula Aplicada</th>
+              <th className="text-xs uppercase font-bold tracking-widest text-right px-4 py-3 text-muted-foreground">Resultado</th>
             </tr>
           </thead>
           <tbody>
@@ -34,17 +34,17 @@ export function RetirementMemory({ steps }: RetirementMemoryProps) {
                 <td className="py-4 px-4">
                   <div className="flex flex-col gap-1">
                     <span className="text-xs font-bold text-foreground">{step.titulo}</span>
-                    <p className="text-[10px] text-muted-foreground leading-relaxed max-w-[250px] opacity-0 group-hover:opacity-100 transition-opacity">
+                    <p className="text-xs text-muted-foreground leading-relaxed max-w-[250px] opacity-0 group-hover:opacity-100 transition-opacity">
                       {step.descricao}
                     </p>
                   </div>
                 </td>
                 <td className="py-4 px-4 text-center">
                   <div className="flex flex-col gap-1.5">
-                    <code className="text-[11px] text-primary font-mono bg-primary/5 px-2 py-0.5 rounded border border-primary/20">
+                    <code className="text-xs text-primary font-mono bg-primary/5 px-2 py-0.5 rounded border border-primary/20">
                       {step.formula}
                     </code>
-                    <code className="text-[10px] text-muted-foreground font-mono italic">
+                    <code className="text-xs text-muted-foreground font-mono italic">
                       {step.formulaComValores}
                     </code>
                   </div>

@@ -54,9 +54,9 @@ function ProbabilidadeGauge({ value }: { value: number }) {
 function MetricCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="bg-white/5 rounded-lg p-4 space-y-1 border border-white/5">
-      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="text-xs uppercase tracking-wider text-muted-foreground">{label}</p>
       <p className="text-lg font-bold tabular-nums text-foreground">{value}</p>
-      {sub && <p className="text-[10px] text-muted-foreground">{sub}</p>}
+      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
     </div>
   );
 }
@@ -107,7 +107,7 @@ export function RetirementResult({ result }: RetirementResultProps) {
               ? 'bg-yellow-500/10 border-yellow-500/20 text-yellow-400'
               : 'bg-blue-500/10 border-blue-500/20 text-blue-400';
             return (
-              <div key={idx} className={`flex items-start gap-2 p-3 rounded-lg border text-[11px] ${style}`}>
+              <div key={idx} className={`flex items-start gap-2 p-3 rounded-lg border text-xs ${style}`}>
                 <Icon className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                 <span className="leading-relaxed">{alerta.mensagem}</span>
               </div>
@@ -120,7 +120,7 @@ export function RetirementResult({ result }: RetirementResultProps) {
       <div className="bg-white/5 rounded-xl border border-white/10 p-6 space-y-3">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground text-center">Probabilidade de Sucesso (Monte Carlo)</p>
         <ProbabilidadeGauge value={result.probabilidadeSucesso} />
-        <p className="text-[10px] text-center text-muted-foreground">
+        <p className="text-xs text-center text-muted-foreground">
           O plano sustenta os gastos até os {idadeFinal ?? '?'} anos em{' '}
           <strong className="text-foreground">{fmtPct(result.probabilidadeSucesso, 0)}</strong> das simulações
         </p>
@@ -155,19 +155,19 @@ export function RetirementResult({ result }: RetirementResultProps) {
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Saldo Final (distribuição)</p>
         <div className="grid grid-cols-3 gap-4 text-center">
           <div>
-            <p className="text-[10px] text-muted-foreground mb-1">Pessimista (P5)</p>
+            <p className="text-xs text-muted-foreground mb-1">Pessimista (P5)</p>
             <p className="text-base font-bold text-red-400 tabular-nums">{formatBRL(result.saldoFinalP5)}</p>
           </div>
           <div>
-            <p className="text-[10px] text-muted-foreground mb-1">Mediano (P50)</p>
+            <p className="text-xs text-muted-foreground mb-1">Mediano (P50)</p>
             <p className="text-base font-bold text-primary tabular-nums">{formatBRL(result.saldoFinalP50)}</p>
           </div>
           <div>
-            <p className="text-[10px] text-muted-foreground mb-1">Otimista (P95)</p>
+            <p className="text-xs text-muted-foreground mb-1">Otimista (P95)</p>
             <p className="text-base font-bold text-green-400 tabular-nums">{formatBRL(result.saldoFinalP95)}</p>
           </div>
         </div>
-        <p className="text-[10px] text-muted-foreground/60 text-center">
+        <p className="text-xs text-muted-foreground text-center">
           Como ler: em 5% dos cenários simulados o saldo termina abaixo do P5; o P50 é o meio do caminho (mediana); só
           5% terminam acima do P95. Planeje pelo P5–P50, não pelo otimista.
           {result.semente !== undefined && (
@@ -205,13 +205,13 @@ export function RetirementResult({ result }: RetirementResultProps) {
             <table className="w-full text-xs">
               <thead className="bg-white/5 sticky top-0">
                 <tr className="border-b border-white/10">
-                  <th className="text-left px-3 py-2 text-[10px] uppercase font-bold text-muted-foreground">Ano</th>
-                  <th className="text-center px-3 py-2 text-[10px] uppercase font-bold text-muted-foreground">Idade</th>
-                  <th className="text-right px-3 py-2 text-[10px] uppercase font-bold text-muted-foreground">Patrimônio Início</th>
-                  <th className="text-right px-3 py-2 text-[10px] uppercase font-bold text-muted-foreground">Rendimento</th>
-                  <th className="text-right px-3 py-2 text-[10px] uppercase font-bold text-muted-foreground">Gasto Total</th>
-                  <th className="text-right px-3 py-2 text-[10px] uppercase font-bold text-muted-foreground">Patrimônio Fim</th>
-                  <th className="text-right px-3 py-2 text-[10px] uppercase font-bold text-muted-foreground">Taxa Ret.</th>
+                  <th className="text-left px-3 py-2 text-xs uppercase font-bold text-muted-foreground">Ano</th>
+                  <th className="text-center px-3 py-2 text-xs uppercase font-bold text-muted-foreground">Idade</th>
+                  <th className="text-right px-3 py-2 text-xs uppercase font-bold text-muted-foreground">Patrimônio Início</th>
+                  <th className="text-right px-3 py-2 text-xs uppercase font-bold text-muted-foreground">Rendimento</th>
+                  <th className="text-right px-3 py-2 text-xs uppercase font-bold text-muted-foreground">Gasto Total</th>
+                  <th className="text-right px-3 py-2 text-xs uppercase font-bold text-muted-foreground">Patrimônio Fim</th>
+                  <th className="text-right px-3 py-2 text-xs uppercase font-bold text-muted-foreground">Taxa Ret.</th>
                 </tr>
               </thead>
               <tbody>
