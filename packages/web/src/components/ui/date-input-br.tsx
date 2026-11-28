@@ -26,7 +26,7 @@ function isoToDisplay(iso: string): string {
  */
 function displayToIso(display: string): string {
   // Aceita dd/mm/aaaa, dd.mm.aaaa, dd-mm-aaaa
-  const cleaned = display.replace(/[.\-]/g, '/');
+  const cleaned = display.replace(/[.-]/g, '/');
   const match = cleaned.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (!match) return '';
   const [, d, m, y] = match;

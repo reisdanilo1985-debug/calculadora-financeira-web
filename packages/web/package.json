@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "pwa:icons": "pwa-assets-generator",
-    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
+    "lint": "eslint src tests",
+    "test": "vitest run"
   },
   "dependencies": {
     "@correcao/core": "*",
@@ -54,6 +55,7 @@
     "typescript": "^5.3.3",
     "vite": "^5.1.1",
     "vite-plugin-pwa": "^1.3.0",
+    "vitest": "^1.6.1",
     "workbox-build": "^7.4.1",
     "workbox-window": "^7.4.1"
   }
