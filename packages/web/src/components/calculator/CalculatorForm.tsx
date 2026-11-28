@@ -30,9 +30,12 @@ import { INDEX_LABELS, BASIS_LABELS, formatCurrency } from '@/lib/utils';
 import { toAnnual, RateMode } from '@/lib/rateConversion';
 import { hojeISO, somarMesesISO } from '@/lib/datas';
 import axios from 'axios';
+import { mensagemErro } from '@/lib/erros';
 
 interface CalculatorFormProps {
   onResult: (result: CalculationResult) => void;
+  /** Chamado ao trocar de tese: o pai descarta o resultado da tese anterior. */
+  onClear?: () => void;
 }
 
 function RateModeToggle({
@@ -155,7 +158,11 @@ const BASIS_TOOLTIPS: Record<number, string> = {
   365: 'Dias corridos com ano de 365 dias (calendário real). Padrão para índices de preço.',
 };
 
-export function CalculatorForm({ onResult }: CalculatorFormProps) {
+export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
+  // Controle de respostas atrasadas: só a requisição mais recente (e da tese atual) pode publicar resultado
+  const requisicaoId = React.useRef(0);
+  const abortRef = React.useRef<AbortController | null>(null);
+  React.useEffect(() => () => abortRef.current?.abort(), []);
   // Thesis
   const [thesis, setThesis] = useState<ThesisType>('CORRECAO_SIMPLES');
 
@@ -229,8 +236,14 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
   };
 
   const handleThesisChange = (t: ThesisType) => {
+    if (t === thesis) return;
+    // invalida qualquer cálculo em andamento e limpa o resultado da tese anterior
+    requisicaoId.current += 1;
+    abortRef.current?.abort();
+    setLoading(false);
     setThesis(t);
     setError(null);
+    onClear?.();
   };
 
   const resetForm = () => {
@@ -435,11 +448,18 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
 
     setLoading(true);
     setError(null);
+    abortRef.current?.abort();
+    const controle = new AbortController();
+    abortRef.current = controle;
+    const meuId = ++requisicaoId.current;
+    const atual = () => meuId === requisicaoId.current;
 
     try {
-      const result = await runCalculation(buildRequest(withPremises));
+      const result = await runCalculation(buildRequest(withPremises), controle.signal);
+      if (!atual()) return; // resposta atrasada (tese trocada ou novo cálculo): ignora
       onResult(result);
     } catch (err: any) {
+      if (!atual()) return;
       if (axios.isAxiosError(err) && err.response?.status === 422 && err.response.data?.premisesRequiredFrom) {
         const data = err.response.data;
         setPremisesModal({
@@ -449,10 +469,10 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
           lastAvailableDate: data.lastAvailableDate ?? null,
         });
       } else {
-        setError(err.response?.data?.error || err.message || 'Erro ao calcular.');
+        setError(mensagemErro(err, 'Erro ao calcular.') || null);
       }
     } finally {
-      setLoading(false);
+      if (atual()) setLoading(false);
     }
   };
 
@@ -1078,7 +1098,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
 
           {/* Erro */}
           {error && (
-            <div className="flex items-start gap-2 text-sm text-destructive bg-destructive/10 border border-destructive/30 rounded-md p-3 mt-3">
+            <div role="alert" className="flex items-start gap-2 text-sm text-erro bg-destructive/10 border border-destructive/30 rounded-md p-3 mt-3">
               <Info className="h-4 w-4 mt-0.5 shrink-0" />
               {error}
             </div>

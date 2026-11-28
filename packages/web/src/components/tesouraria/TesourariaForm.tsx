@@ -198,7 +198,7 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
             />
           )}
           {f.kind !== 'flows' && erroVisivel(f.key) && (
-            <p className="text-[10px] text-destructive">{erroVisivel(f.key)}</p>
+            <p className="text-xs text-erro">{erroVisivel(f.key)}</p>
           )}
           {f.help && f.kind !== 'numlist' && (
             <p className="text-[10px] text-muted-foreground/70">{f.help}</p>

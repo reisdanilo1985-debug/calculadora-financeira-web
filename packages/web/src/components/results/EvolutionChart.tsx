@@ -26,7 +26,7 @@ function CustomTooltip({ active, payload, label, result }: any) {
         {fmtPct(variation, 4, { sinal: true })}
       </p>
       {data?.amortizationAmount > 0 && (
-        <p className="text-destructive border-t border-border/40 pt-1 mt-1">
+        <p className="text-erro border-t border-border/40 pt-1 mt-1">
           Amortização: {formatCurrency(data.amortizationAmount)}
         </p>
       )}

@@ -119,7 +119,7 @@ function GeradorPeriodicos({
           </div>
         </div>
       </div>
-      <p className={`text-[10px] ${erro ? 'text-destructive' : 'text-muted-foreground/80'}`}>
+      <p className={`text-xs ${erro ? 'text-erro' : 'text-muted-foreground/80'}`}>
         {erro
           ?? (datas.length
             ? `${datas.length} fluxo${datas.length > 1 ? 's' : ''} de ${dataBr(datas[0])} a ${dataBr(datas[datas.length - 1])}, no mesmo dia de cada período (ajustado ao fim do mês quando preciso).`
@@ -220,7 +220,7 @@ export function FlowsEditor({
               <Trash2 className="h-4 w-4" />
             </button>
           </div>
-          {erroLinha(i) && <p className="mt-1 text-[10px] text-destructive">{erroLinha(i)}</p>}
+          {erroLinha(i) && <p className="mt-1 text-xs text-erro">{erroLinha(i)}</p>}
         </div>
       ))}
 

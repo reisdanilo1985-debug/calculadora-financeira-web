@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Plus, Trash2, BarChart3, RefreshCw } from 'lucide-react';
 import { CompareRequest, CompareScenarioInput, runComparison, CompareResult } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { mensagemErro } from '@/lib/erros';
 import { Input } from '@/components/ui/input';
 import { NumberField } from '@/components/ui/number-field';
 import { DateInputBR } from '@/components/ui/date-input-br';
@@ -236,7 +237,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
 
       onResult(result);
     } catch (err: any) {
-      setError(err.response?.data?.error ?? 'Erro na comparação. Tente novamente.');
+      setError(mensagemErro(err, 'Erro na comparação. Tente novamente.') || null);
     } finally {
       setLoading(false);
     }
@@ -268,7 +269,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
       setPremisesModal(false);
       onResult(result);
     } catch (err: any) {
-      setError(err.response?.data?.error ?? 'Erro na comparação. Tente novamente.');
+      setError(mensagemErro(err, 'Erro na comparação. Tente novamente.') || null);
     } finally {
       setLoading(false);
     }
@@ -478,7 +479,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
 
         {/* Erro */}
         {error && (
-          <p className="text-xs text-destructive bg-destructive/10 rounded px-3 py-2">{error}</p>
+          <p role="alert" className="text-sm text-erro bg-destructive/10 rounded px-3 py-2">{error}</p>
         )}
 
         {/* Botão */}

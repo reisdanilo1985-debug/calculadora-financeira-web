@@ -228,7 +228,7 @@ export function TesourariaPanel() {
           </CardHeader>
           <CardContent className="pt-4">
             {error && (
-              <div className="mb-4 text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded px-3 py-2">
+              <div role="alert" className="mb-4 text-sm text-erro bg-destructive/10 border border-destructive/20 rounded px-3 py-2">
                 {error}
               </div>
             )}

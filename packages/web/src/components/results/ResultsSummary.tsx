@@ -432,7 +432,7 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
             </span>
           )}
           {result.warning && (
-            <span className="flex items-center gap-1 text-xs text-destructive/70">
+            <span className="flex items-center gap-1 text-xs text-erro">
               <WifiOff className="h-3 w-3 shrink-0" />
               {result.warning}
             </span>

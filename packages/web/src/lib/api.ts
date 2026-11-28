@@ -215,8 +215,8 @@ export interface CacheStatusItem {
 }
 
 /** Executa um cálculo de correção financeira */
-export async function runCalculation(request: CalculationRequest): Promise<CalculationResult> {
-  const { data } = await api.post<CalculationResult>('/calcular', request);
+export async function runCalculation(request: CalculationRequest, signal?: AbortSignal): Promise<CalculationResult> {
+  const { data } = await api.post<CalculationResult>('/calcular', request, { signal });
   return data;
 }
 

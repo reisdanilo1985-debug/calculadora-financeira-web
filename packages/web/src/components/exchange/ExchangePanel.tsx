@@ -318,7 +318,7 @@ export function ExchangePanel() {
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 p-3 rounded border border-destructive/20">
+            <div role="alert" className="flex items-center gap-2 text-sm text-erro bg-destructive/10 p-3 rounded border border-destructive/20">
               <AlertCircle className="h-4 w-4" />
               {error}
             </div>
@@ -340,7 +340,7 @@ export function ExchangePanel() {
             <div>
               <p className="text-base font-medium text-foreground/80">Nenhum câmbio consultado</p>
               <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-                Selecione as moedas e o período ao lado para visualizar os gráficos de evolução e sumários de mercado.
+                Selecione as moedas e o período para visualizar os gráficos de evolução e sumários de mercado.
               </p>
             </div>
           </div>

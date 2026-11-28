@@ -336,7 +336,7 @@ export function PtaxPanel() {
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 p-3 rounded border border-destructive/20">
+            <div role="alert" className="flex items-center gap-2 text-sm text-erro bg-destructive/10 p-3 rounded border border-destructive/20">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>

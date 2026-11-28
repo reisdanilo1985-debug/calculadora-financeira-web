@@ -273,7 +273,7 @@ export function ComparadorResult({ result }: ComparadorResultProps) {
   const hasSuccess = result.scenarios.some(s => !s.error);
   if (!hasSuccess) {
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+      <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-erro">
         Nenhum cenário retornou resultado. Verifique os parâmetros e tente novamente.
       </div>
     );

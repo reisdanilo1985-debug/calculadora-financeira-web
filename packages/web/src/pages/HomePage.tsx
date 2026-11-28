@@ -50,7 +50,7 @@ function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {
       <div>
         <p className="text-base font-medium text-foreground/80">Nenhum cálculo realizado</p>
         <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-          Preencha os parâmetros ao lado e clique em{' '}
+          Preencha os parâmetros e clique em{' '}
           <span className="text-primary font-medium">Calcular Correção</span> para ver os resultados aqui.
         </p>
       </div>
@@ -136,6 +136,21 @@ export function HomePage({ initialTab }: HomePageProps) {
   const handleResult = (r: CalculationResult) => {
     setResult(r);
   };
+  const resultadoRef = React.useRef<HTMLDivElement | null>(null);
+
+  // Depois de calcular, leva o resultado à vista (e o foco, p/ leitores de tela).
+  // Respeita prefers-reduced-motion; scroll-mt abre espaço para o cabeçalho fixo.
+  React.useEffect(() => {
+    if (!result) return;
+    const el = resultadoRef.current;
+    if (!el) return;
+    const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const id = window.requestAnimationFrame(() => {
+      el.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'start' });
+      el.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [result]);
 
   return (
     <div className="min-h-screen bg-background flex flex-col relative">
@@ -254,13 +269,19 @@ export function HomePage({ initialTab }: HomePageProps) {
                       </button>
                       {showHelp && <HelpPopover onClose={() => setShowHelp(false)} />}
                     </div>
-                    <CalculatorForm onResult={handleResult} />
+                    <CalculatorForm onResult={handleResult} onClear={() => setResult(null)} />
                   </div>
                 </aside>
 
                 <section className="overflow-y-auto bg-transparent relative">
                   {result ? (
-                    <div className="p-6 space-y-6 animate-slide-in-right">
+                    <div
+                      ref={resultadoRef}
+                      tabIndex={-1}
+                      data-resultado
+                      aria-label="Resultado do cálculo"
+                      className="p-6 space-y-6 animate-slide-in-right scroll-mt-44 outline-none"
+                    >
                       <ResultsSummary result={result} />
                       <Card className="glass-card">
                         <CardHeader className="pb-3 border-b border-white/5">
@@ -337,7 +358,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                       <div>
                         <p className="text-base font-medium text-foreground/80">Nenhuma comparação realizada</p>
                         <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-                          Configure os cenários ao lado e clique em{' '}
+                          Configure os cenários e clique em{' '}
                           <span className="text-primary font-medium">Comparar Cenários</span>.
                         </p>
                       </div>
