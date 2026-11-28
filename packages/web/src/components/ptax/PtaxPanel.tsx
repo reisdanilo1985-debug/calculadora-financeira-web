@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { fmtNum } from '@/lib/formatacao';
 import { Download, Landmark, AlertCircle, HelpCircle, X, FileSpreadsheet, BookOpen } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -189,7 +190,7 @@ export function PtaxPanel() {
 
   const handleDownloadAccountingCSV = () => {
     if (!summary) return;
-    const fmt = (n: number) => n.toFixed(4).replace('.', ',');
+    const fmt = (n: number) => fmtNum(n, 4);
     const periodLabel = `${dataBR(summary.periodStart)} a ${dataBR(summary.periodEnd)}`;
     const rows = [
       ['Conversão de Demonstrações Contábeis - PTAX BCB'],
@@ -404,11 +405,11 @@ export function PtaxPanel() {
                     <div className="space-y-0.5">
                       <div className="flex justify-between items-baseline">
                         <span className="text-xs text-muted-foreground">Compra:</span>
-                        <span className="font-mono text-sm">R$ {summary.averageBuyRate.toFixed(4)}</span>
+                        <span className="font-mono text-sm">R$ {fmtNum(summary.averageBuyRate, 4)}</span>
                       </div>
                       <div className="flex justify-between items-baseline">
                         <span className="text-xs text-muted-foreground">Venda:</span>
-                        <span className="font-mono text-xl font-semibold text-blue-400">R$ {summary.averageSellRate.toFixed(4)}</span>
+                        <span className="font-mono text-xl font-semibold text-blue-400">R$ {fmtNum(summary.averageSellRate, 4)}</span>
                       </div>
                     </div>
                     <p className="text-[10px] text-muted-foreground/70 pt-1 border-t border-blue-500/10">
@@ -424,11 +425,11 @@ export function PtaxPanel() {
                     <div className="space-y-0.5">
                       <div className="flex justify-between items-baseline">
                         <span className="text-xs text-muted-foreground">Compra:</span>
-                        <span className="font-mono text-sm">R$ {summary.lastQuoteBuy.toFixed(4)}</span>
+                        <span className="font-mono text-sm">R$ {fmtNum(summary.lastQuoteBuy, 4)}</span>
                       </div>
                       <div className="flex justify-between items-baseline">
                         <span className="text-xs text-muted-foreground">Venda:</span>
-                        <span className="font-mono text-xl font-semibold text-emerald-400">R$ {summary.lastQuoteSell.toFixed(4)}</span>
+                        <span className="font-mono text-xl font-semibold text-emerald-400">R$ {fmtNum(summary.lastQuoteSell, 4)}</span>
                       </div>
                     </div>
                     <p className="text-[10px] text-muted-foreground/70 pt-1 border-t border-emerald-500/10">
@@ -489,11 +490,11 @@ export function PtaxPanel() {
                     <p className="text-xs text-muted-foreground">{dataBR(summary.lastQuoteDate)}</p>
                     <div className="flex justify-between items-baseline pt-1">
                       <span className="text-xs text-muted-foreground">Compra:</span>
-                      <span className="font-mono text-base font-medium">R$ {summary.lastQuoteBuy.toFixed(4)}</span>
+                      <span className="font-mono text-base font-medium">R$ {fmtNum(summary.lastQuoteBuy, 4)}</span>
                     </div>
                     <div className="flex justify-between items-baseline">
                       <span className="text-xs text-muted-foreground">Venda:</span>
-                      <span className="font-mono text-base font-medium text-primary">R$ {summary.lastQuoteSell.toFixed(4)}</span>
+                      <span className="font-mono text-base font-medium text-primary">R$ {fmtNum(summary.lastQuoteSell, 4)}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -507,11 +508,11 @@ export function PtaxPanel() {
                   <div className="space-y-1 pt-4">
                     <div className="flex justify-between items-baseline pt-1">
                       <span className="text-xs text-muted-foreground">Média Compra:</span>
-                      <span className="font-mono text-sm">R$ {summary.averageBuyRate.toFixed(4)}</span>
+                      <span className="font-mono text-sm">R$ {fmtNum(summary.averageBuyRate, 4)}</span>
                     </div>
                     <div className="flex justify-between items-baseline">
                       <span className="text-xs text-muted-foreground">Média Venda:</span>
-                      <span className="font-mono text-sm">R$ {summary.averageSellRate.toFixed(4)}</span>
+                      <span className="font-mono text-sm">R$ {fmtNum(summary.averageSellRate, 4)}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -525,11 +526,11 @@ export function PtaxPanel() {
                   <div className="space-y-1 pt-4">
                     <div className="flex justify-between items-baseline pt-1 group" title={dataBR(summary.minSellDate)}>
                       <span className="text-xs text-muted-foreground">Mínima (V):</span>
-                      <span className="font-mono text-sm">R$ {summary.minSellRate.toFixed(4)}</span>
+                      <span className="font-mono text-sm">R$ {fmtNum(summary.minSellRate, 4)}</span>
                     </div>
                     <div className="flex justify-between items-baseline group" title={dataBR(summary.maxSellDate)}>
                       <span className="text-xs text-muted-foreground">Máxima (V):</span>
-                      <span className="font-mono text-sm text-rose-500">R$ {summary.maxSellRate.toFixed(4)}</span>
+                      <span className="font-mono text-sm text-rose-500">R$ {fmtNum(summary.maxSellRate, 4)}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -579,12 +580,12 @@ export function PtaxPanel() {
                           className="text-muted-foreground text-xs" 
                           tickLine={false} 
                           axisLine={false}
-                          tickFormatter={(val) => `R$ ${val.toFixed(2)}`}
+                          tickFormatter={(val) => `R$ ${fmtNum(val, 2)}`}
                           domain={['auto', 'auto']}
                         />
                         <Tooltip 
                           contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
-                          formatter={(value: number, name: string) => [`R$ ${value.toFixed(4)}`, name.toLowerCase() === 'compra' ? 'Compra' : 'Venda']}
+                          formatter={(value: number, name: string) => [`R$ ${fmtNum(value, 4)}`, name.toLowerCase() === 'compra' ? 'Compra' : 'Venda']}
                           labelFormatter={(label: string, payload: ReadonlyArray<{ payload?: { fullDate?: string } }>) => {
                             const bruto = payload?.[0]?.payload?.fullDate;
                             return bruto ? dataBR(bruto) : label;

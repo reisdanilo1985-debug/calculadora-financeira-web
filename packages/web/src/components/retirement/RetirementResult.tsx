@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { RetirementResultData, RetirementYearRow } from '@/lib/api';
 import { RetirementMemory } from './RetirementMemory';
+import { fmtPct } from '@/lib/formatacao';
 
 /**
  * Campos acrescentados pelo motor na versão aposentadoria-mc 2.x (opcionais para tolerar API antiga).
@@ -38,7 +39,7 @@ function ProbabilidadeGauge({ value }: { value: number }) {
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className={`text-4xl font-black tabular-nums ${color}`}>{value.toFixed(0)}%</div>
+      <div className={`text-4xl font-black tabular-nums ${color}`}>{fmtPct(value, 0)}</div>
       <div className="w-full bg-white/10 rounded-full h-2">
         <div
           className={`h-2 rounded-full transition-all duration-700 ${bgColor}`}
@@ -121,7 +122,7 @@ export function RetirementResult({ result }: RetirementResultProps) {
         <ProbabilidadeGauge value={result.probabilidadeSucesso} />
         <p className="text-[10px] text-center text-muted-foreground">
           O plano sustenta os gastos até os {idadeFinal ?? '?'} anos em{' '}
-          <strong className="text-foreground">{result.probabilidadeSucesso.toFixed(0)}%</strong> das simulações
+          <strong className="text-foreground">{fmtPct(result.probabilidadeSucesso, 0)}</strong> das simulações
         </p>
       </div>
 
@@ -134,7 +135,7 @@ export function RetirementResult({ result }: RetirementResultProps) {
         />
         <MetricCard
           label="Taxa de Retirada Inicial"
-          value={`${result.taxaRetiradaInicial.toFixed(1)}%`}
+          value={fmtPct(result.taxaRetiradaInicial, 1)}
           sub="Quanto do patrimônio você saca por ano. Ref: até ~4% tende a durar 30+ anos"
         />
         <MetricCard
@@ -227,7 +228,7 @@ export function RetirementResult({ result }: RetirementResultProps) {
                     <td className={`px-3 py-2 text-right tabular-nums font-bold ${row.esgotado ? 'text-red-500' : 'text-foreground'}`}>
                       {formatBRL(row.patrimonioFim)}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{row.taxaRetirada.toFixed(1)}%</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{fmtPct(row.taxaRetirada, 1)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -5,6 +5,7 @@ import {
 } from 'recharts';
 import { CalculationResult, CalculationMemoryRow } from '@/lib/api';
 import { formatCurrency, formatDate, formatDateShort } from '@/lib/utils';
+import { fmtPct, fmtNum } from '@/lib/formatacao';
 
 interface EvolutionChartProps {
   result: CalculationResult;
@@ -22,7 +23,7 @@ function CustomTooltip({ active, payload, label, result }: any) {
       <p className="text-muted-foreground font-medium">{formatDate(new Date(label))}</p>
       <p className="text-primary font-mono text-sm font-bold">{formatCurrency(value)}</p>
       <p className={`font-mono ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
-        {isPositive ? '+' : ''}{variation.toFixed(4)}%
+        {fmtPct(variation, 4, { sinal: true })}
       </p>
       {data?.amortizationAmount > 0 && (
         <p className="text-destructive border-t border-border/40 pt-1 mt-1">
@@ -61,9 +62,9 @@ export function EvolutionChart({ result }: EvolutionChartProps) {
   const projectionStart = result.projectionStartDate;
 
   const formatYAxis = (value: number) => {
-    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-    if (value >= 1_000) return `${(value / 1_000).toFixed(0)}k`;
-    return value.toFixed(0);
+    if (value >= 1_000_000) return `${fmtNum(value / 1_000_000, 1)} mi`;
+    if (value >= 1_000) return `${fmtNum(value / 1_000, 0)} mil`;
+    return fmtNum(value, 0);
   };
 
   const uniqueMonthTicks = useMemo(() => {

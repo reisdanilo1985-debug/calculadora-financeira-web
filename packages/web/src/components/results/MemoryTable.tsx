@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-r
 import { CalculationMemoryRow } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, formatDate, formatFactor, cn } from '@/lib/utils';
+import { fmtTaxa } from '@/lib/formatacao';
 
 interface MemoryTableProps {
   rows: CalculationMemoryRow[];
@@ -35,7 +36,7 @@ export function MemoryTable({ rows, indexType }: MemoryTableProps) {
       header: monthly ? 'Taxa Mensal (%)' : 'Taxa Anual (% a.a.)',
       cell: ({ getValue }) => (
         <span className="font-mono text-xs text-right block">
-          {(getValue() as number).toFixed(4)}%
+          {fmtTaxa(getValue() as number)}
         </span>
       ),
       size: 110,

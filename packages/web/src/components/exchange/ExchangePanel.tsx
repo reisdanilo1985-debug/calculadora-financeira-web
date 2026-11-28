@@ -19,6 +19,7 @@ import {
   ResponsiveContainer,
   Legend
 } from 'recharts';
+import { fmtPct, fmtNum } from '@/lib/formatacao';
 
 const AVAILABLE_CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CNY'];
 
@@ -379,7 +380,7 @@ export function ExchangePanel() {
                           className="text-[11px] font-bold px-2 py-0.5 rounded-full font-mono"
                           style={{ backgroundColor: `${currencyColor}22`, color: currencyColor }}
                         >
-                          ±{variation.toFixed(1)}%
+                          ±{fmtPct(variation, 1)}
                         </span>
                       </div>
 
@@ -388,7 +389,7 @@ export function ExchangePanel() {
                         className="font-display font-bold tabular-nums leading-none mb-3"
                         style={{ fontSize: '1.5rem', color: currencyColor }}
                       >
-                        R$ {s.averageRate.toFixed(4)}
+                        R$ {fmtNum(s.averageRate, 4)}
                       </p>
                       <p className="text-[10px] text-muted-foreground/60 -mt-2 mb-3">Média do período</p>
 
@@ -396,12 +397,12 @@ export function ExchangePanel() {
                       <div className="grid grid-cols-2 gap-2">
                         <div className="rounded-md bg-emerald-500/10 px-2 py-1.5">
                           <p className="text-[9px] uppercase tracking-wider text-emerald-400/70 font-semibold">Mín</p>
-                          <p className="text-xs font-mono font-semibold text-emerald-400">R$ {s.minRate.toFixed(4)}</p>
+                          <p className="text-xs font-mono font-semibold text-emerald-400">R$ {fmtNum(s.minRate, 4)}</p>
                           <p className="text-[9px] text-muted-foreground/50 font-mono">{s.minRateDate.split('-').reverse().join('/')}</p>
                         </div>
                         <div className="rounded-md bg-rose-500/10 px-2 py-1.5">
                           <p className="text-[9px] uppercase tracking-wider text-rose-400/70 font-semibold">Máx</p>
-                          <p className="text-xs font-mono font-semibold text-rose-400">R$ {s.maxRate.toFixed(4)}</p>
+                          <p className="text-xs font-mono font-semibold text-rose-400">R$ {fmtNum(s.maxRate, 4)}</p>
                           <p className="text-[9px] text-muted-foreground/50 font-mono">{s.maxRateDate.split('-').reverse().join('/')}</p>
                         </div>
                       </div>
@@ -409,7 +410,7 @@ export function ExchangePanel() {
                       {s.crossRateUSD && s.currency !== 'USD' && (
                         <div className="flex justify-between text-[11px] pt-2.5 mt-2.5 border-t border-white/5">
                           <span className="text-muted-foreground">{s.currency}/USD cross</span>
-                          <span className="font-mono text-foreground/70">{s.crossRateUSD.toFixed(4)}</span>
+                          <span className="font-mono text-foreground/70">{fmtNum(s.crossRateUSD, 4)}</span>
                         </div>
                       )}
                     </CardContent>
@@ -448,12 +449,12 @@ export function ExchangePanel() {
                           className="text-muted-foreground text-xs" 
                           tickLine={false} 
                           axisLine={false}
-                          tickFormatter={(val) => `R$ ${val.toFixed(2)}`}
+                          tickFormatter={(val) => `R$ ${fmtNum(val, 2)}`}
                           domain={['auto', 'auto']}
                         />
                         <Tooltip 
                           contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
-                          formatter={(value: number) => [`R$ ${value.toFixed(4)}`, undefined]}
+                          formatter={(value: number) => [`R$ ${fmtNum(value, 4)}`, undefined]}
                           labelFormatter={(label, payload) => {
                             const iso = payload?.[0]?.payload?.fullDate;
                             return iso ? formatDate(iso) : label;

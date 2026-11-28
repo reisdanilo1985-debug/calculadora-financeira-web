@@ -7,6 +7,7 @@ import { CompareResult, CompareScenarioResult } from '@/lib/api';
 import { formatCurrency, formatDate, formatDateShort } from '@/lib/utils';
 import { SCENARIO_COLORS_EXPORT } from './ComparadorForm';
 import { TrendingUp, TrendingDown, Minus, AlertTriangle } from 'lucide-react';
+import { fmtPct, fmtFator } from '@/lib/formatacao';
 
 const COLORS = SCENARIO_COLORS_EXPORT;
 
@@ -26,7 +27,7 @@ function CustomTooltip({ active, payload, label }: any) {
             <span className="text-muted-foreground truncate max-w-[100px]">{entry.name}</span>
           </div>
           <span className="font-mono font-semibold" style={{ color: entry.color }}>
-            {entry.value >= 0 ? '+' : ''}{(entry.value as number).toFixed(2)}%
+            {fmtPct(entry.value as number, 2, { sinal: true })}
           </span>
         </div>
       ))}
@@ -74,7 +75,7 @@ function ComparadorChart({ result }: { result: CompareResult }) {
 
   if (!chartData.length) return null;
 
-  const formatYAxis = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
+  const formatYAxis = (v: number) => fmtPct(v, 1, { sinal: true });
 
   return (
     <div className="w-full h-72">
@@ -175,11 +176,11 @@ function RankingTable({ result }: { result: CompareResult }) {
                   </td>
                   <td className="px-3 py-2 text-right font-mono">
                     <span className={varPct >= 0 ? 'text-emerald-400' : 'text-red-400'}>
-                      {varPct >= 0 ? '+' : ''}{varPct.toFixed(4)}%
+                      {fmtPct(varPct, 4, { sinal: true })}
                     </span>
                   </td>
                   <td className="px-3 py-2 text-right font-mono text-muted-foreground">
-                    {(scenario.accumulatedFactor ?? 1).toFixed(6)}
+                    {fmtFator(scenario.accumulatedFactor ?? 1)}
                   </td>
                   <td className="px-3 py-2 text-right font-mono">
                     {rank === 0 ? (
@@ -188,7 +189,7 @@ function RankingTable({ result }: { result: CompareResult }) {
                       </span>
                     ) : (
                       <span className="text-muted-foreground">
-                        {diff.toFixed(2)}%
+                        {fmtPct(diff)}
                       </span>
                     )}
                   </td>
@@ -230,7 +231,7 @@ function HighlightCards({ result }: { result: CompareResult }) {
         {
           label: 'Melhor Cenário',
           value: best.label,
-          sub: `+${(best.variationPercent ?? 0).toFixed(2)}%`,
+          sub: fmtPct(best.variationPercent ?? 0, 2, { sinal: true }),
           color: COLORS[bestIdx] ?? COLORS[0],
           icon: TrendingUp,
           positive: true,
@@ -238,14 +239,14 @@ function HighlightCards({ result }: { result: CompareResult }) {
         {
           label: 'Pior Cenário',
           value: worst.label,
-          sub: `${(worst.variationPercent ?? 0) >= 0 ? '+' : ''}${(worst.variationPercent ?? 0).toFixed(2)}%`,
+          sub: fmtPct(worst.variationPercent ?? 0, 2, { sinal: true }),
           color: COLORS[worstIdx] ?? COLORS[0],
           icon: sorted.length > 1 ? TrendingDown : Minus,
           positive: (worst.variationPercent ?? 0) >= 0,
         },
         {
           label: 'Spread Máx.',
-          value: `${spread.toFixed(2)}%`,
+          value: fmtPct(spread),
           sub: `${formatCurrency(result.initialAmount * spread / 100)} de diferença`,
           color: '#94a3b8',
           icon: Minus,

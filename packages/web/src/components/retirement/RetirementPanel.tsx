@@ -4,6 +4,7 @@ import { RetirementResult } from './RetirementResult';
 import { runRetirementCalculation, RetirementRequest, RetirementResultData } from '@/lib/api';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart2, Calculator, BrainCircuit } from 'lucide-react';
+import { fmtPct } from '@/lib/formatacao';
 
 export function RetirementPanel() {
   const [loading, setLoading] = useState(false);
@@ -60,7 +61,7 @@ export function RetirementPanel() {
                   <div className="text-right">
                     <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest leading-none">Sucesso</p>
                     <p className={`text-[11px] font-semibold ${result.probabilidadeSucesso >= 85 ? 'text-emerald-400' : result.probabilidadeSucesso >= 70 ? 'text-yellow-400' : 'text-red-400'}`}>
-                      {result.probabilidadeSucesso.toFixed(0)}% das simulações
+                      {fmtPct(result.probabilidadeSucesso, 0)} das simulações
                     </p>
                   </div>
                 </div>

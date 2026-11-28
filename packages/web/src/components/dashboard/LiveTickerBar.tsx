@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getMarketPulse, MarketAsset } from '@/lib/api';
 import { ArrowUpRight, ArrowDownRight, Activity } from 'lucide-react';
+import { fmtPct } from '@/lib/formatacao';
 
 export function LiveTickerBar() {
   const [pulse, setPulse] = useState<MarketAsset[]>([]);
@@ -53,7 +54,7 @@ export function LiveTickerBar() {
               <span className="text-foreground">{formatValue(asset)}</span>
               <span className={`flex items-center ${isUp ? 'text-emerald-400' : 'text-rose-400'}`}>
                 {isUp ? <ArrowUpRight className="h-3 w-3 mr-0.5" /> : <ArrowDownRight className="h-3 w-3 mr-0.5" />}
-                {asset.changePercent > 0 ? '+' : ''}{asset.changePercent.toFixed(2)}%
+                {fmtPct(asset.changePercent, 2, { sinal: true })}
               </span>
             </div>
           );
@@ -65,7 +66,7 @@ export function LiveTickerBar() {
 
 function formatValue(asset: MarketAsset): string {
   const { price, currency, type } = asset;
-  if (type === 'yield') return `${price.toFixed(2)}%`;
+  if (type === 'yield') return fmtPct(price);
   if (type === 'index') return price.toLocaleString('en-US', { maximumFractionDigits: 2 });
   if (currency === 'BRL') {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: price >= 1000 ? 0 : 2 }).format(price);

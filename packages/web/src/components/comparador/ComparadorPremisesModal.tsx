@@ -1,3 +1,4 @@
+import { fmtTaxa } from '@/lib/formatacao';
 import React, { useState } from 'react';
 import { AlertTriangle, Plus, Trash2, Copy } from 'lucide-react';
 import {
@@ -131,7 +132,7 @@ function ScenarioPremisesSection({ info, calcEndDate, onUpdate }: ScenarioPremis
                 {formatDate(new Date(p.startDate))} → {formatDate(new Date(p.endDate))}
               </span>
               <span className="font-semibold text-projected">
-                {p.rate}%{isMonthly ? ' a.m.' : ' a.a.'}
+                {fmtTaxa(p.rate)}{isMonthly ? ' a.m.' : ' a.a.'}
               </span>
               <Button
                 variant="ghost"
