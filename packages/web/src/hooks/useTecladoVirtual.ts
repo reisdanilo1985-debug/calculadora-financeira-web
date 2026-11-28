@@ -36,8 +36,9 @@ export function useTecladoVirtual(): TecladoVirtual {
     };
     const onFocusOut = () => {
       focado = false;
-      // Troca de um campo para outro dispara focusout → focusin; espera o próximo quadro.
-      window.setTimeout(atualizar, 0);
+      // Troca de campo dispara focusout → focusin; e tocar num botão tira o foco do campo antes do
+      // clique: se a barra de ação se mexesse já, o toque se perderia. Por isso a espera.
+      window.setTimeout(atualizar, 250);
     };
 
     document.addEventListener('focusin', onFocusIn);

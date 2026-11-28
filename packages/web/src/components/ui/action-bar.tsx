@@ -37,6 +37,8 @@ export function ActionBar({ children, erro, className }: ActionBarProps) {
     <div
       ref={barraRef}
       data-action-bar
+      // tocar na barra não tira o foco do campo (o teclado não fecha e a barra não muda de lugar no meio do toque)
+      onMouseDown={e => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); }}
       data-erro={erro ? '' : undefined}
       data-teclado={aberto ? '' : undefined}
       className={cn(

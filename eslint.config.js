@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/dev-dist/**', '**/coverage/**', '**/test-results/**', '**/playwright-report/**', 'atualizar-indices.mjs'] },
+  { ignores: ['**/node_modules/**', '**/dist/**', '**/dev-dist/**', '**/coverage/**', '**/test-results/**', '**/playwright-report/**', 'atualizar-indices.mjs', 'packages/web/tests/e2e/{medidas,truncamento,fixos}.js' /* trechos avaliados no navegador (expressão de função) */] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

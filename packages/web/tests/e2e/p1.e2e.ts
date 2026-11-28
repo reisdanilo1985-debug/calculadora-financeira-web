@@ -80,6 +80,21 @@ test.describe('P1-1 barra fixa Calcular', () => {
     expect(box.y).toBeGreaterThan(300); // base da tela, não no meio do formulário
   });
 
+  test('regressão: tocar em Calcular com um campo focado dispara o cálculo (a barra não se move no meio do toque)', async ({ page }) => {
+    await abrir(page, 'calculadora');
+    await page.getByRole('button', { name: 'Fluxo Completo' }).first().click();
+    await page.getByLabel('Principal', { exact: true }).fill('100000');
+    await page.getByPlaceholder('dd/mm/aaaa').first().fill('01/01/2025');
+    await page.getByLabel('Taxa de remuneração').fill('10');
+    await page.getByLabel('Número de parcelas').fill('12');
+    await page.getByRole('button', { name: 'Price' }).last().click();
+    await page.getByLabel('Número de parcelas').focus();
+    const req = page.waitForRequest((r) => r.url().includes('/api/calcular'));
+    await page.getByRole('button', { name: 'Calcular', exact: true }).click();
+    await req;
+    await expect(page.locator('[data-resultado]')).toBeVisible();
+  });
+
   test('foco por teclado no botão tem anel visível', async ({ page }) => {
     await abrir(page, 'calculadora');
     const botao = page.getByRole('button', { name: 'Calcular', exact: true });
