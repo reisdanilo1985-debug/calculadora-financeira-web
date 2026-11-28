@@ -193,7 +193,7 @@ export interface ConfigCampo {
 
 export function lerCampo(entrada: unknown, cfg: ConfigCampo): LeituraNumero {
   const bruto = typeof entrada === 'string'
-    ? entrada.replace(/R\$|US\$|USD|%|[\s ]/gi, '')
+    ? entrada.replace(/R\$|US\$|USD|%|[\s\u00a0]/gi, '')
     : entrada;
   const r = parseNumeroPtBr(bruto);
   if (r.tipo !== 'ok') return r;

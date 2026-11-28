@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import { fmtNum, fmtInt, fmtBRL, fmtPct, fmtTaxa, fmtTaxaNum, fmtFator, fmtAnos, fmtQtd } from '@/lib/formatacao';
 import { formatCurrency, formatPercent, formatFactor } from '@/lib/utils';
 
-const nbsp = (s: string) => s.replace(/ /g, ' ');
+const nbsp = (s: string) => s.replace(/\u00a0/g, ' ');
 
 describe('formatação pt-BR central', () => {
   it('fmtNum / fmtInt', () => {
