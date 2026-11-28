@@ -2,3 +2,13 @@ node_modules/
 dist/
 dev-dist/
 status*.txt
+diff*.txt
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.tsbuildinfo
+test-results/
+playwright-report/
