@@ -245,7 +245,8 @@ calculateRouter.post('/', async (req: Request, res: Response) => {
       if (!body.cashFlows?.length) {
         return res.status(400).json({ error: 'cashFlows é obrigatório para Valor Presente.' });
       }
-      if (!body.discountRate) {
+      // taxa 0 é válida: só ausente/NaN é rejeitado
+      if (!Number.isFinite(body.discountRate)) {
         return res.status(400).json({ error: 'discountRate é obrigatório para Valor Presente.' });
       }
 
@@ -286,7 +287,7 @@ calculateRouter.post('/', async (req: Request, res: Response) => {
       if (!body.numberOfPeriods) {
         return res.status(400).json({ error: 'numberOfPeriods é obrigatório para Fluxo Completo.' });
       }
-      if (!body.remunerationRate) {
+      if (!Number.isFinite(body.remunerationRate)) {
         return res.status(400).json({ error: 'remunerationRate é obrigatório para Fluxo Completo.' });
       }
       if (!body.amortizationSystem) {
