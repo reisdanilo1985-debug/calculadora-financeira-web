@@ -188,7 +188,7 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
               type="text"
               inputMode={f.kind === 'numlist' ? 'text' : 'decimal'}
               autoComplete="off"
-              className="font-mono tabular-nums"
+              className="font-mono tabular-nums text-base"
               value={paraTexto(displayVal(f))}
               disabled={!!(f.premise && auto[f.key])}
               onChange={e => setVal(f.key, e.target.value)}

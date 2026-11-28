@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, BarChart3, RefreshCw } from 'lucide-react';
-import { NumericFormat } from 'react-number-format';
 import { CompareRequest, CompareScenarioInput, runComparison, CompareResult } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { NumberField } from '@/components/ui/number-field';
 import { DateInputBR } from '@/components/ui/date-input-br';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -292,17 +292,11 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
 
           <div className="space-y-1.5">
             <Label>Montante Inicial</Label>
-            <NumericFormat
-              customInput={Input}
-              thousandSeparator="."
-              decimalSeparator=","
-              prefix="R$ "
-              decimalScale={2}
-              fixedDecimalScale
-              allowNegative={false}
+            <NumberField
+              tipo="monetario" prefixo="R$ " aria-label="Montante inicial"
               placeholder="R$ 100.000,00"
               value={initialAmount || ''}
-              onValueChange={v => setInitialAmount(v.floatValue || 0)}
+              onValueChange={v => setInitialAmount(v ?? 0)}
               className="font-mono"
             />
           </div>
@@ -407,12 +401,11 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
                 {scenario.indexType === 'PREFIXADA' ? (
                   <div className="space-y-1">
                     <Label className="text-[10px]">Taxa (% a.a.)</Label>
-                    <Input
-                      type="number"
-                      className="h-8 text-xs"
-                      placeholder="ex: 10.5"
-                      value={scenario.prefixedRate ?? ''}
-                      onChange={e => updateScenario(idx, { prefixedRate: parseFloat(e.target.value) || undefined })}
+                    <NumberField
+                      tipo="taxa" min={0} aria-label={`Taxa pré-fixada do cenário ${idx + 1}`}
+                      placeholder="ex: 10,5"
+                      value={scenario.prefixedRate}
+                      onValueChange={v => updateScenario(idx, { prefixedRate: v })}
                     />
                   </div>
                 ) : (
@@ -424,15 +417,12 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
                         Spread ({spreadUnit(scenario)}) ⓘ
                       </Label>
                     )}
-                    <Input
-                      type="number"
-                      className="h-8 text-xs"
+                    <NumberField
+                      tipo="taxa" min={0}
+                      aria-label={scenario.composition === 'percentage' ? `% do índice do cenário ${idx + 1}` : `Spread do cenário ${idx + 1}`}
                       placeholder={scenario.composition === 'percentage' ? '100' : spreadUnit(scenario) === '% a.m.' ? 'ex: 1' : 'ex: 6'}
-                      value={scenario.compositionValue ?? ''}
-                      onChange={e => {
-                        const v = parseFloat(e.target.value);
-                        updateScenario(idx, { compositionValue: Number.isFinite(v) ? v : undefined });
-                      }}
+                      value={scenario.compositionValue}
+                      onValueChange={v => updateScenario(idx, { compositionValue: v })}
                     />
                   </div>
                 )}

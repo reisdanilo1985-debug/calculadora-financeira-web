@@ -3,9 +3,9 @@ import {
   Calculator, CalendarRange, Plus, Loader2, Info, Clock, TrendingDown,
   BarChart3, Percent, DollarSign, Sliders, RotateCcw,
 } from 'lucide-react';
-import { NumericFormat } from 'react-number-format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NumberField } from '@/components/ui/number-field';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -187,11 +187,11 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
   /** Linhas que já perderam o foco (o erro só aparece depois disso ou ao calcular) */
   const [dcfTocados, setDcfTocados] = useState<Record<number, boolean>>({});
   const [dcfTentouEnviar, setDcfTentouEnviar] = useState(false);
-  const [discountRate, setDiscountRate] = useState<number>(0);
+  const [discountRate, setDiscountRate] = useState<number | undefined>(undefined);
   const [discountRateMode, setDiscountRateMode] = useState<RateMode>('aa');
   const [referenceDate, setReferenceDate] = useState('');
   const [hasPerpetuity, setHasPerpetuity] = useState(false);
-  const [perpGrowth, setPerpGrowth] = useState('');
+  const [perpGrowth, setPerpGrowth] = useState<number | undefined>(undefined);
   const [perpGrowthMode, setPerpGrowthMode] = useState<RateMode>('aa');
   const [perpPeriodicity, setPerpPeriodicity] = useState<Periodicity>('ANNUAL');
   const [perpBase, setPerpBase] = useState('');
@@ -207,7 +207,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
 
   // T4 – Full flow
   const [amortizationSystem, setAmortizationSystem] = useState<AmortizationSystem>('SAC');
-  const [remunerationRate, setRemunerationRate] = useState<number>(0);
+  const [remunerationRate, setRemunerationRate] = useState<number | undefined>(undefined);
   const [remunerationRateMode, setRemunerationRateMode] = useState<RateMode>('aa');
   const [numberOfPeriods, setNumberOfPeriods] = useState<number>(12);
   const [installmentPeriodicity, setInstallmentPeriodicity] = useState<Periodicity>('MONTHLY');
@@ -251,11 +251,11 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
     setDcfRows(linhasVazias());
     setDcfTocados({});
     setDcfTentouEnviar(false);
-    setDiscountRate(0);
+    setDiscountRate(undefined);
     setDiscountRateMode('aa');
     setReferenceDate('');
     setHasPerpetuity(false);
-    setPerpGrowth('');
+    setPerpGrowth(undefined);
     setPerpGrowthMode('aa');
     setPerpPeriodicity('ANNUAL');
     setPerpBase('');
@@ -265,7 +265,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
     setInterestRateMode('aa');
     setInterestType('COMPOSTA');
     setAmortizationSystem('SAC');
-    setRemunerationRate(0);
+    setRemunerationRate(undefined);
     setRemunerationRateMode('aa');
     setNumberOfPeriods(12);
     setInstallmentPeriodicity('MONTHLY');
@@ -295,7 +295,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
   const lancamentosAmort = fluxosValidos(amortRows, MODELO_AMORTIZACOES);
 
   const leituraBasePerpetuidade = lerValorFluxo(perpBase);
-  const crescimentoPerpetuidade = parseFloat(perpGrowth);
+  const crescimentoPerpetuidade = perpGrowth ?? NaN;
 
   const calcT4GraceEndDate = (): string => {
     if (!startDate || ffGracePeriodMonths <= 0) return '';
@@ -322,7 +322,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
           date: f.date + 'T12:00:00',
           amount: f.amount,
         })),
-        discountRate: toAnnual(discountRate, discountRateMode),
+        discountRate: toAnnual(discountRate ?? 0, discountRateMode),
         referenceDate: referenceDate
           ? referenceDate + 'T12:00:00'
           : base.startDate,
@@ -343,7 +343,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
         ...base,
         initialAmount: amount,
         amortizationSystem,
-        remunerationRate: toAnnual(remunerationRate, remunerationRateMode),
+        remunerationRate: toAnnual(remunerationRate ?? 0, remunerationRateMode),
         numberOfPeriods,
         installmentPeriodicity,
         gracePeriod: hasGracePeriod && graceEnd
@@ -398,7 +398,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
     if (thesis === 'VALOR_PRESENTE') {
       if (dcfRows.some((_, i) => erroLinhaFluxo(i))) return 'Corrija os fluxos de caixa destacados.';
       if (!fluxosDcf().length) return 'Adicione ao menos um fluxo de caixa.';
-      if (!discountRate || discountRate <= 0) return 'Informe a taxa de desconto.';
+      if (discountRate === undefined) return 'Informe a taxa de desconto (pode ser 0).';
       if (!startDate) return 'Informe a data de referência.';
       if (hasPerpetuity) {
         if (!Number.isFinite(crescimentoPerpetuidade)) return 'Informe o crescimento da perpetuidade (pode ser 0).';
@@ -411,7 +411,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
     }
     if (thesis === 'FLUXO_COMPLETO') {
       if (!amount || amount <= 0) return 'Informe o valor do principal.';
-      if (!remunerationRate || remunerationRate <= 0) return 'Informe a taxa de remuneração.';
+      if (remunerationRate === undefined) return 'Informe a taxa de remuneração (pode ser 0).';
       if (!numberOfPeriods || numberOfPeriods <= 0) return 'Informe o número de períodos.';
       if (!startDate) return 'Informe a data de início.';
       return null;
@@ -571,12 +571,12 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                     <div className="space-y-1.5">
                       <Label>Taxa de Desconto ({discountRateMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                       <div className="flex gap-2">
-                        <Input
-                          type="number" step={0.01} min={0}
-                          value={discountRate || ''}
-                          onChange={e => setDiscountRate(parseFloat(e.target.value) || 0)}
-                          placeholder={discountRateMode === 'aa' ? 'ex: 12.5' : 'ex: 0.95'}
-                          className="font-mono flex-1"
+                        <NumberField
+                          tipo="taxa" min={0} aria-label="Taxa de desconto"
+                          value={discountRate}
+                          onValueChange={setDiscountRate}
+                          placeholder={discountRateMode === 'aa' ? 'ex: 12,5' : 'ex: 0,95'}
+                          className="font-mono" wrapperClassName="flex-1"
                         />
                         <RateModeToggle value={discountRateMode} onChange={setDiscountRateMode} />
                       </div>
@@ -638,12 +638,12 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                           <div className="space-y-1.5">
                             <Label className="text-sm">Crescimento na perpetuidade ({perpGrowthMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                             <div className="flex gap-2">
-                              <Input
-                                type="number" step={0.01}
+                              <NumberField
+                                tipo="taxa" negativo aria-label="Crescimento na perpetuidade"
                                 value={perpGrowth}
-                                onChange={e => setPerpGrowth(e.target.value)}
-                                placeholder={perpGrowthMode === 'aa' ? 'ex: 3' : 'ex: 0.25'}
-                                className="font-mono flex-1"
+                                onValueChange={setPerpGrowth}
+                                placeholder={perpGrowthMode === 'aa' ? 'ex: 3' : 'ex: 0,25'}
+                                className="font-mono" wrapperClassName="flex-1"
                               />
                               <RateModeToggle value={perpGrowthMode} onChange={setPerpGrowthMode} />
                             </div>
@@ -669,10 +669,10 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                               onChange={e => setPerpBase(e.target.value)}
                               aria-invalid={leituraBasePerpetuidade.tipo === 'erro' ? true : undefined}
                               placeholder="padrão: último fluxo"
-                              className="font-mono tabular-nums"
+                              className="font-mono tabular-nums text-base"
                             />
                             {leituraBasePerpetuidade.tipo === 'erro' && (
-                              <p className="text-[10px] text-destructive">{leituraBasePerpetuidade.mensagem}</p>
+                              <p className="text-xs text-erro">{leituraBasePerpetuidade.mensagem}</p>
                             )}
                           </div>
                           <p className="text-xs text-muted-foreground">
@@ -690,14 +690,12 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                   <>
                     <div className="space-y-1.5">
                       <Label>Principal</Label>
-                      <NumericFormat
-                        customInput={Input}
-                        thousandSeparator="." decimalSeparator="," prefix="R$ "
-                        decimalScale={2} fixedDecimalScale allowNegative={false}
+                      <NumberField
+                        tipo="monetario" prefixo="R$ " aria-label="Principal"
                         placeholder="R$ 100.000,00"
                         value={amount || ''}
-                        onValueChange={v => setAmount(v.floatValue || 0)}
-                        className="text-base font-mono"
+                        onValueChange={v => setAmount(v ?? 0)}
+                        className="font-mono"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -707,12 +705,12 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                     <div className="space-y-1.5">
                       <Label>Taxa de Remuneração ({remunerationRateMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                       <div className="flex gap-2">
-                        <Input
-                          type="number" step={0.01} min={0}
-                          value={remunerationRate || ''}
-                          onChange={e => setRemunerationRate(parseFloat(e.target.value) || 0)}
-                          placeholder={remunerationRateMode === 'aa' ? 'ex: 12.5' : 'ex: 0.95'}
-                          className="font-mono flex-1"
+                        <NumberField
+                          tipo="taxa" min={0} aria-label="Taxa de remuneração"
+                          value={remunerationRate}
+                          onValueChange={setRemunerationRate}
+                          placeholder={remunerationRateMode === 'aa' ? 'ex: 12,5' : 'ex: 0,95'}
+                          className="font-mono" wrapperClassName="flex-1"
                         />
                         <RateModeToggle value={remunerationRateMode} onChange={setRemunerationRateMode} />
                       </div>
@@ -731,10 +729,10 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                       </div>
                       <div className="space-y-1.5">
                         <Label>Nº de parcelas</Label>
-                        <Input
-                          type="number" min={1} max={600}
-                          value={numberOfPeriods}
-                          onChange={e => setNumberOfPeriods(parseInt(e.target.value) || 12)}
+                        <NumberField
+                          tipo="inteiro" min={1} max={600} aria-label="Número de parcelas"
+                          value={numberOfPeriods || ''}
+                          onValueChange={v => setNumberOfPeriods(v ?? 0)}
                           className="font-mono"
                         />
                       </div>
@@ -777,10 +775,10 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                         <div className="pl-6 space-y-3 border-l-2 border-orange-500/30">
                           <div className="space-y-1.5">
                             <Label className="text-sm">Duração da Carência ({PERIODO_PLURAL[installmentPeriodicity]})</Label>
-                            <Input
-                              type="number" min={0} max={numberOfPeriods - 1}
+                            <NumberField
+                              tipo="inteiro" min={0} max={Math.max(0, numberOfPeriods - 1)} aria-label="Duração da carência"
                               value={ffGracePeriodMonths}
-                              onChange={e => setFfGracePeriodMonths(parseInt(e.target.value) || 0)}
+                              onValueChange={v => setFfGracePeriodMonths(v ?? 0)}
                               className="font-mono"
                             />
                           </div>
@@ -884,12 +882,12 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                       <div className="space-y-1.5">
                         <Label>Taxa Pré-fixada ({prefixedRateMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                         <div className="flex gap-2">
-                          <Input
-                            type="number" step={0.01} min={0}
+                          <NumberField
+                            tipo="taxa" min={0} aria-label="Taxa pré-fixada"
                             value={prefixedRate || ''}
-                            onChange={e => setPrefixedRate(parseFloat(e.target.value) || 0)}
-                            placeholder={prefixedRateMode === 'aa' ? 'ex: 12.5' : 'ex: 0.95'}
-                            className="font-mono flex-1"
+                            onValueChange={v => setPrefixedRate(v ?? 0)}
+                            placeholder={prefixedRateMode === 'aa' ? 'ex: 12,5' : 'ex: 0,95'}
+                            className="font-mono" wrapperClassName="flex-1"
                           />
                           <RateModeToggle value={prefixedRateMode} onChange={setPrefixedRateMode} />
                         </div>
@@ -914,15 +912,13 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                   {/* Montante */}
                   <div className="space-y-1.5">
                     <Label>Montante Inicial</Label>
-                    <NumericFormat
-                      customInput={Input}
-                      thousandSeparator="." decimalSeparator=","
-                      prefix={indexType === 'SOFR' ? 'USD ' : 'R$ '}
-                      decimalScale={2} fixedDecimalScale allowNegative={false}
+                    <NumberField
+                      tipo="monetario" aria-label="Valor"
+                      prefixo={indexType === 'SOFR' ? 'USD ' : 'R$ '}
                       placeholder={indexType === 'SOFR' ? 'USD 1.000.000,00' : 'R$ 100.000,00'}
                       value={amount || ''}
-                      onValueChange={v => setAmount(v.floatValue || 0)}
-                      className="text-base font-mono"
+                      onValueChange={v => setAmount(v ?? 0)}
+                      className="font-mono"
                     />
                   </div>
 
@@ -954,12 +950,12 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                       </div>
                       {spreadMode !== 'none' && (
                         <div className="flex items-center gap-2">
-                          <Input
-                            type="number" step={0.01} min={0}
+                          <NumberField
+                            tipo="taxa" min={0} aria-label="Valor do spread"
                             value={spreadValue || ''}
-                            onChange={e => setSpreadValue(parseFloat(e.target.value) || 0)}
+                            onValueChange={v => setSpreadValue(v ?? 0)}
                             placeholder={spreadMode === 'percentage' ? 'ex: 110' : 'ex: 6'}
-                            className="font-mono max-w-32"
+                            className="font-mono" wrapperClassName="max-w-32"
                           />
                           <span className="text-sm text-muted-foreground">
                             {spreadMode === 'percentage'
@@ -1019,12 +1015,12 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                   <div className="space-y-1.5">
                     <Label className="text-sm">Taxa de Juros ({interestRateMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                     <div className="flex gap-2">
-                      <Input
-                        type="number" step="0.01" min="0"
-                        placeholder={interestRateMode === 'aa' ? 'ex: 6' : 'ex: 0.5'}
+                      <NumberField
+                        tipo="taxa" min={0} aria-label="Taxa de juros"
+                        placeholder={interestRateMode === 'aa' ? 'ex: 6' : 'ex: 0,5'}
                         value={interestRate || ''}
-                        onChange={e => setInterestRate(parseFloat(e.target.value) || 0)}
-                        className="flex-1"
+                        onValueChange={v => setInterestRate(v ?? 0)}
+                        wrapperClassName="flex-1"
                       />
                       <RateModeToggle value={interestRateMode} onChange={setInterestRateMode} />
                     </div>

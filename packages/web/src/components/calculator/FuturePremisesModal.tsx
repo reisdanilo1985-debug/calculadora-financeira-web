@@ -5,7 +5,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { NumberField } from '@/components/ui/number-field';
 import { DateInputBR } from '@/components/ui/date-input-br';
 import { Label } from '@/components/ui/label';
 import { formatDate } from '@/lib/utils';
@@ -45,7 +45,7 @@ export function FuturePremisesModal({
   const isSOFR = indexType === 'SOFR';
   // O motor da SOFR usa taxa anual ACT/360 (não diária)
   const rateLabel = isMonthly ? 'Taxa Mensal (% a.m.)' : isSOFR ? 'Taxa SOFR ACT/360 (% a.a.)' : 'Taxa Anual (% a.a.)';
-  const ratePlaceholder = isMonthly ? 'ex: 0.45' : isSOFR ? 'ex: 5.30' : 'ex: 10.5';
+  const ratePlaceholder = isMonthly ? 'ex: 0,45' : isSOFR ? 'ex: 5,30' : 'ex: 10,5';
   const rateUnit = isMonthly ? '% a.m.' : '% a.a.';
 
   // Índices podem ter variação zero ou negativa (ex.: IPCA em deflação)
@@ -131,14 +131,10 @@ export function FuturePremisesModal({
             </div>
             <div className="col-span-2 space-y-1.5">
               <Label>{rateLabel}</Label>
-              <Input
-                type="number"
-                step={0.01}
-                value={form.rate ?? ''}
-                onChange={e => {
-                  const v = parseFloat(e.target.value);
-                  setForm(f => ({ ...f, rate: Number.isFinite(v) ? v : null }));
-                }}
+              <NumberField
+                tipo="taxa" negativo aria-label={rateLabel}
+                value={form.rate}
+                onValueChange={v => setForm(f => ({ ...f, rate: v ?? null }))}
                 placeholder={ratePlaceholder}
               />
             </div>

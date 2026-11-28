@@ -110,7 +110,7 @@ function GeradorPeriodicos({
           <div className="flex gap-1.5">
             <Input
               type="text" inputMode="decimal" autoComplete="off"
-              className="flex-1 font-mono tabular-nums"
+              className="flex-1 font-mono tabular-nums text-base"
               value={valor}
               onChange={e => setValor(e.target.value)}
               placeholder="valor (± )"
@@ -201,7 +201,7 @@ export function FlowsEditor({
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              className="flex-1 font-mono tabular-nums"
+              className="flex-1 font-mono tabular-nums text-base"
               value={paraTexto(r.amount)}
               onChange={e => update(i, { amount: e.target.value })}
               onBlur={() => onBlurLinha(i)}

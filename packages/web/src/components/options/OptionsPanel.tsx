@@ -1,3 +1,4 @@
+import { NumberField } from '@/components/ui/number-field';
 import React, { useMemo, useRef, useState } from 'react';
 import { simulateOptions, getOptionsUnderlying } from '@/lib/api';
 import type { OptionLeg, OptionsSimulationInput, OptionsSimulationResult } from '@/lib/api';
@@ -18,6 +19,7 @@ import {
 const STORAGE_KEY = 'correcao-financeira:options-simulations:v1';
 const SCHEMA_VERSION = 1;
 const fieldClass = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-1 focus:ring-primary';
+const fieldNumClass = fieldClass.replace('text-sm', 'text-base');
 const labelClass = 'text-[11px] text-muted-foreground';
 
 interface SavedSimulation { id: string; name: string; schemaVersion: number; input: OptionsSimulationInput; }
@@ -28,8 +30,9 @@ function money(value: number | null) {
   if (value == null) return 'Ilimitado';
   return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 2 });
 }
-function pct(value: number | null | undefined) { return value == null ? '' : (value * 100).toString(); }
-function n(value: string) { return value === '' ? 0 : Number(value); }
+function pct(value: number | null | undefined) { return value == null ? undefined : Number((value * 100).toPrecision(12)); }
+/** Campo → número (vazio = 0); texto vem de importação (CSV/colar, ponto decimal). */
+function n(value: number | string | undefined) { return typeof value === 'string' ? (value === '' ? 0 : Number(value)) : value ?? 0; }
 function id() { return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`; }
 
 function defaultInput(): OptionsSimulationInput {
@@ -171,11 +174,11 @@ export function OptionsPanel() {
             <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Premissas de mercado</h3><button className="text-xs text-primary flex items-center gap-1" onClick={fetchQuote} disabled={quoteLoading}>{quoteLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />} Buscar spot</button></div>
             <div className="grid grid-cols-2 gap-2">
               <label className={labelClass}>Ativo<input className={fieldClass} value={input.market.symbol} onChange={e => updateMarket('symbol', e.target.value.toUpperCase())} /></label>
-              <label className={labelClass}>Spot (R$)<input className={fieldClass} type="number" step="0.01" value={input.market.spot} onChange={e => updateMarket('spot', n(e.target.value))} /></label>
+              <label className={labelClass}>Spot (R$)<NumberField className={fieldNumClass} tipo="monetario" aria-label="Spot (R$)" value={input.market.spot} onValueChange={v => updateMarket('spot', n(v))} /></label>
               <label className={labelClass}>Data-base<DateInputBR className="h-9 text-sm" value={input.market.valuationDate} onChange={iso => updateMarket('valuationDate', iso)} /></label>
-              <label className={labelClass}>Juros a.a. (%)<input className={fieldClass} type="number" step="0.01" value={pct(input.market.riskFreeRate)} onChange={e => updateMarket('riskFreeRate', n(e.target.value) / 100)} /></label>
-              <label className={labelClass}>Dividend yield (%)<input className={fieldClass} type="number" step="0.01" value={pct(input.market.dividendYield)} onChange={e => updateMarket('dividendYield', n(e.target.value) / 100)} /></label>
-              <label className={labelClass}>Choque de vol. (p.p.)<input className={fieldClass} type="number" step="1" value={input.grid.volatilityShift * 100} onChange={e => updateGrid('volatilityShift', n(e.target.value) / 100)} /></label>
+              <label className={labelClass}>Juros a.a. (%)<NumberField className={fieldNumClass} tipo="taxa" aria-label="Juros a.a. (%)" value={pct(input.market.riskFreeRate)} onValueChange={v => updateMarket('riskFreeRate', n(v) / 100)} /></label>
+              <label className={labelClass}>Dividend yield (%)<NumberField className={fieldNumClass} tipo="taxa" aria-label="Dividend yield (%)" value={pct(input.market.dividendYield)} onValueChange={v => updateMarket('dividendYield', n(v) / 100)} /></label>
+              <label className={labelClass}>Choque de vol. (p.p.)<NumberField className={fieldNumClass} tipo="taxa" negativo aria-label="Choque de vol. (p.p.)" value={pct(input.grid.volatilityShift)} onValueChange={v => updateGrid('volatilityShift', n(v) / 100)} /></label>
             </div>
           </section>
 
@@ -189,24 +192,24 @@ export function OptionsPanel() {
                 <label className={labelClass}>Lado<select className={fieldClass} value={leg.side} onChange={e => updateLeg(leg.id, { side: e.target.value as OptionLeg['side'] })}><option value="LONG">Compra</option><option value="SHORT">Venda</option></select></label>
                 {leg.instrument === 'OPTION' && <label className={labelClass}>Tipo<select className={fieldClass} value={leg.optionType} onChange={e => updateLeg(leg.id, { optionType: e.target.value as OptionLeg['optionType'] })}><option value="CALL">Call</option><option value="PUT">Put</option></select></label>}
                 <label className={labelClass}>Ticker<input className={fieldClass} value={leg.symbol} onChange={e => updateLeg(leg.id, { symbol: e.target.value.toUpperCase() })} /></label>
-                <label className={labelClass}>Quantidade<input className={fieldClass} type="number" min="0.01" step="1" value={leg.quantity} onChange={e => updateLeg(leg.id, { quantity: n(e.target.value) })} /></label>
-                <label className={labelClass}>Multiplicador<input className={fieldClass} type="number" min="1" value={leg.multiplier} onChange={e => updateLeg(leg.id, { multiplier: n(e.target.value) })} /></label>
-                {leg.instrument === 'OPTION' && <><label className={labelClass}>Strike<input className={fieldClass} type="number" step="0.01" value={leg.strike} onChange={e => updateLeg(leg.id, { strike: n(e.target.value) })} /></label><label className={labelClass}>Vencimento<DateInputBR className="h-9 text-sm" value={leg.expiry || ''} min={input.market.valuationDate} onChange={iso => updateLeg(leg.id, { expiry: iso })} /></label></>}
-                <label className={labelClass}>Prêmio/preço<input className={fieldClass} type="number" step="0.01" value={leg.premium} onChange={e => updateLeg(leg.id, { premium: n(e.target.value) })} /></label>
-                {leg.instrument === 'OPTION' && <label className={labelClass}>Vol. implícita (%)<input className={fieldClass} type="number" step="0.1" placeholder="Calcular do prêmio" value={pct(leg.impliedVolatility)} onChange={e => updateLeg(leg.id, { impliedVolatility: e.target.value === '' ? undefined : n(e.target.value) / 100 })} /></label>}
+                <label className={labelClass}>Quantidade<NumberField className={fieldNumClass} tipo="taxa" min={0.01} aria-label="Quantidade" value={leg.quantity} onValueChange={v => updateLeg(leg.id, { quantity: n(v) })} /></label>
+                <label className={labelClass}>Multiplicador<NumberField className={fieldNumClass} tipo="inteiro" min={1} aria-label="Multiplicador" value={leg.multiplier} onValueChange={v => updateLeg(leg.id, { multiplier: n(v) })} /></label>
+                {leg.instrument === 'OPTION' && <><label className={labelClass}>Strike<NumberField className={fieldNumClass} tipo="monetario" aria-label="Strike" value={leg.strike} onValueChange={v => updateLeg(leg.id, { strike: n(v) })} /></label><label className={labelClass}>Vencimento<DateInputBR className="h-9 text-sm" value={leg.expiry || ''} min={input.market.valuationDate} onChange={iso => updateLeg(leg.id, { expiry: iso })} /></label></>}
+                <label className={labelClass}>Prêmio/preço<NumberField className={fieldNumClass} tipo="taxa" aria-label="Prêmio/preço" value={leg.premium} onValueChange={v => updateLeg(leg.id, { premium: n(v) })} /></label>
+                {leg.instrument === 'OPTION' && <label className={labelClass}>Vol. implícita (%)<NumberField className={fieldNumClass} tipo="taxa" placeholder="Calcular do prêmio" aria-label="Vol. implícita (%)" value={pct(leg.impliedVolatility)} onValueChange={v => updateLeg(leg.id, { impliedVolatility: v === undefined ? undefined : v / 100 })} /></label>}
               </div>
             </div>)}
           </section>
 
           <details className="rounded-lg border border-white/10 p-3"><summary className="text-sm font-semibold cursor-pointer">Cenários e custos</summary><div className="grid grid-cols-2 gap-2 mt-3">
-            <label className={labelClass}>Spot mínimo<input className={fieldClass} type="number" value={input.grid.spotMin} onChange={e => updateGrid('spotMin', n(e.target.value))} /></label>
-            <label className={labelClass}>Spot máximo<input className={fieldClass} type="number" value={input.grid.spotMax} onChange={e => updateGrid('spotMax', n(e.target.value))} /></label>
-            <label className={labelClass}>Pontos de preço<input className={fieldClass} type="number" min="5" max="201" value={input.grid.spotSteps} onChange={e => updateGrid('spotSteps', n(e.target.value))} /></label>
-            <label className={labelClass}>Pontos de data<input className={fieldClass} type="number" min="2" max="60" value={input.grid.dateSteps} onChange={e => updateGrid('dateSteps', n(e.target.value))} /></label>
-            <label className={labelClass}>Entrada por ordem<input className={fieldClass} type="number" value={input.costs.entry.fixedPerOrder} onChange={e => setInput(v => ({ ...v, costs: { ...v.costs, entry: { ...v.costs.entry, fixedPerOrder: n(e.target.value) } } }))} /></label>
-            <label className={labelClass}>Entrada por contrato<input className={fieldClass} type="number" value={input.costs.entry.perContract} onChange={e => setInput(v => ({ ...v, costs: { ...v.costs, entry: { ...v.costs.entry, perContract: n(e.target.value) } } }))} /></label>
-            <label className={labelClass}>Entrada sobre notional (%)<input className={fieldClass} type="number" step="0.001" value={input.costs.entry.percentNotional * 100} onChange={e => setInput(v => ({ ...v, costs: { ...v.costs, entry: { ...v.costs.entry, percentNotional: n(e.target.value) / 100 } } }))} /></label>
-            <label className={labelClass}>Exercício por contrato<input className={fieldClass} type="number" value={input.costs.exercisePerContract} onChange={e => setInput(v => ({ ...v, costs: { ...v.costs, exercisePerContract: n(e.target.value) } }))} /></label>
+            <label className={labelClass}>Spot mínimo<NumberField className={fieldNumClass} tipo="monetario" aria-label="Spot mínimo" value={input.grid.spotMin} onValueChange={v => updateGrid('spotMin', n(v))} /></label>
+            <label className={labelClass}>Spot máximo<NumberField className={fieldNumClass} tipo="monetario" aria-label="Spot máximo" value={input.grid.spotMax} onValueChange={v => updateGrid('spotMax', n(v))} /></label>
+            <label className={labelClass}>Pontos de preço<NumberField className={fieldNumClass} tipo="inteiro" min={5} max={201} aria-label="Pontos de preço" value={input.grid.spotSteps} onValueChange={v => updateGrid('spotSteps', n(v))} /></label>
+            <label className={labelClass}>Pontos de data<NumberField className={fieldNumClass} tipo="inteiro" min={2} max={60} aria-label="Pontos de data" value={input.grid.dateSteps} onValueChange={v => updateGrid('dateSteps', n(v))} /></label>
+            <label className={labelClass}>Entrada por ordem<NumberField className={fieldNumClass} tipo="monetario" aria-label="Entrada por ordem" value={input.costs.entry.fixedPerOrder} onValueChange={x => setInput(v => ({ ...v, costs: { ...v.costs, entry: { ...v.costs.entry, fixedPerOrder: n(x) } } }))} /></label>
+            <label className={labelClass}>Entrada por contrato<NumberField className={fieldNumClass} tipo="monetario" aria-label="Entrada por contrato" value={input.costs.entry.perContract} onValueChange={x => setInput(v => ({ ...v, costs: { ...v.costs, entry: { ...v.costs.entry, perContract: n(x) } } }))} /></label>
+            <label className={labelClass}>Entrada sobre notional (%)<NumberField className={fieldNumClass} tipo="taxa" aria-label="Entrada sobre notional (%)" value={pct(input.costs.entry.percentNotional)} onValueChange={x => setInput(v => ({ ...v, costs: { ...v.costs, entry: { ...v.costs.entry, percentNotional: n(x) / 100 } } }))} /></label>
+            <label className={labelClass}>Exercício por contrato<NumberField className={fieldNumClass} tipo="monetario" aria-label="Exercício por contrato" value={input.costs.exercisePerContract} onValueChange={x => setInput(v => ({ ...v, costs: { ...v.costs, exercisePerContract: n(x) } }))} /></label>
             <label className="col-span-2 text-xs flex gap-2 items-center"><input type="checkbox" checked={input.costs.includeExitCosts} onChange={e => setInput(v => ({ ...v, costs: { ...v.costs, includeExitCosts: e.target.checked } }))} /> Incluir custos de saída (configurados iguais à entrada)</label>
           </div></details>
 

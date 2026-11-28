@@ -6,7 +6,7 @@ import { DateInputBR } from '@/components/ui/date-input-br';
 import { formatDate } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { NumericFormat } from 'react-number-format';
+import { NumberField } from '@/components/ui/number-field';
 import { getExchangeRates, getExchangeSummary, getLatestRates, LatestRate, ExchangeRateData, ExchangeSummaryData } from '@/lib/api';
 import { hojeISO, somarDiasISO } from '@/lib/datas';
 import {
@@ -95,14 +95,10 @@ function CurrencyConverter() {
       {/* Amount */}
       <div className="space-y-1.5">
         <Label className="text-xs">Valor</Label>
-        <NumericFormat
-          customInput={Input}
-          thousandSeparator="."
-          decimalSeparator=","
-          decimalScale={2}
-          allowNegative={false}
+        <NumberField
+          tipo="monetario" aria-label="Valor a converter"
           value={amount || ''}
-          onValueChange={v => setAmount(v.floatValue || 0)}
+          onValueChange={v => setAmount(v ?? 0)}
           className="font-mono"
         />
       </div>

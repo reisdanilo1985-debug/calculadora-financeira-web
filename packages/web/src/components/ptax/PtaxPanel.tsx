@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { fmtNum } from '@/lib/formatacao';
+import { NumberField } from '@/components/ui/number-field';
 import { Download, Landmark, AlertCircle, HelpCircle, X, FileSpreadsheet, BookOpen } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -162,7 +163,7 @@ export function PtaxPanel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [summary, setSummary] = useState<PtaxSummaryData | null>(null);
-  const [conversionAmount, setConversionAmount] = useState<string>('');
+  const [conversionAmount, setConversionAmount] = useState<number | undefined>(undefined);
 
   const handleFetch = async () => {
     if (!startDate || !endDate) {
@@ -446,19 +447,18 @@ export function PtaxPanel() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-muted-foreground font-medium shrink-0">{summary.currency}</span>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      min="0"
+                    <NumberField
+                      tipo="monetario" min={0} aria-label={`Valor em ${summary.currency}`}
                       value={conversionAmount}
-                      onChange={e => setConversionAmount(e.target.value)}
-                      placeholder="ex: 100000"
+                      onValueChange={setConversionAmount}
+                      placeholder="ex: 100.000"
                       className="font-mono"
+                      wrapperClassName="flex-1"
                     />
                   </div>
                   {(() => {
-                    const amount = parseFloat(conversionAmount);
-                    if (!conversionAmount || isNaN(amount) || amount <= 0) return null;
+                    const amount = conversionAmount;
+                    if (amount === undefined || !(amount > 0)) return null;
                     const fmtBRL = (n: number) =>
                       n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                     const dre = amount * summary.averageSellRate;
