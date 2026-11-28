@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { TrendingUp, Calendar, DollarSign, Percent, AlertTriangle, WifiOff, Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { montarCronograma } from '@/lib/cronograma';
 import { CalculationResult } from '@/lib/api';
 import {
   formatCurrency, formatFactor, formatDate,
@@ -28,29 +29,39 @@ const THESIS_COLORS: Record<string, string> = {
   CORRECAO_COM_JUROS: '',
 };
 
-function StatCard({
+/**
+ * Tamanho do valor pelo comprimento do texto (sem truncar): valores longos reduzem
+ * a fonte e, no limite, quebram em outra linha (`overflow-wrap:anywhere`). Nunca "…".
+ */
+function tamanhoValor(value: string, size: 'normal' | 'large' | 'small'): string {
+  const n = value.length;
+  if (size === 'large') return n > 18 ? 'text-lg' : n > 14 ? 'text-xl' : 'text-2xl';
+  if (size === 'small') return n > 18 ? 'text-sm' : n > 14 ? 'text-base' : 'text-lg';
+  return n > 18 ? 'text-base' : n > 14 ? 'text-lg' : 'text-xl';
+}
+
+export function StatCard({
   icon: Icon, label, value, sub, size = 'normal', valueColor,
 }: {
   icon: React.ElementType; label: string; value: string;
   sub?: string; size?: 'normal' | 'large' | 'small'; valueColor?: string;
 }) {
-  const isLong = value.length > 14;
-  const valueClass =
-    size === 'large'
-      ? `${isLong ? 'text-base' : 'text-2xl'} font-bold font-mono text-foreground`
-      : size === 'small'
-      ? `${isLong ? 'text-xs' : 'text-lg'} font-semibold font-mono text-foreground/70`
-      : `${isLong ? 'text-sm' : 'text-xl'} font-bold font-mono ${valueColor || 'text-foreground'}`;
+  const cor = size === 'small' ? 'text-foreground/70' : size === 'normal' ? valueColor || 'text-foreground' : 'text-foreground';
+  const peso = size === 'small' ? 'font-semibold' : 'font-bold';
+  const valueClass = `${tamanhoValor(value, size)} ${peso} font-mono tabular-nums leading-tight ${cor}`;
 
   return (
-    <div className="rounded-lg p-4 animate-fade-in card-hover relative overflow-hidden flex flex-col justify-center glass-card border-primary/40 border-l-2 border-l-primary shadow-[0_8px_30px_rgba(16,185,129,0.15)]">
+    <div
+      data-kpi
+      className="rounded-lg p-4 animate-fade-in card-hover relative overflow-hidden flex flex-col justify-center glass-card border-primary/40 border-l-2 border-l-primary shadow-[0_8px_30px_rgba(16,185,129,0.15)] min-w-0"
+    >
       <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary/20 blur-[40px] rounded-full pointer-events-none mix-blend-screen" />
       <div className="flex items-center gap-1.5 mb-2 relative z-10">
-        <Icon className={`h-3.5 w-3.5 ${size === 'large' ? 'text-primary' : 'text-muted-foreground/60'}`} />
+        <Icon className={`h-3.5 w-3.5 shrink-0 ${size === 'large' ? 'text-primary' : 'text-muted-foreground/60'}`} />
         <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
       </div>
-      <div className={`${valueClass} truncate relative z-10`} title={value}>{value}</div>
-      {sub && <div className="text-[10px] text-muted-foreground/60 mt-1 font-mono truncate relative z-10">{sub}</div>}
+      <div className={`${valueClass} [overflow-wrap:anywhere] relative z-10`}>{value}</div>
+      {sub && <div className="text-[11px] text-muted-foreground mt-1 font-mono [overflow-wrap:anywhere] relative z-10">{sub}</div>}
     </div>
   );
 }
@@ -76,7 +87,7 @@ function DCFSummary({ result }: { result: CalculationResult }) {
 
   return (
     <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">
         <StatCard icon={DollarSign} label="Valor Nominal Total" value={formatCurrency(dcf.totalNominal)} sub={nFluxos} size="small" />
         <StatCard
           icon={TrendingUp}
@@ -146,7 +157,7 @@ function DCFSummary({ result }: { result: CalculationResult }) {
         </div>
       )}
       {/* DCF flows mini-table */}
-      <div className="rounded-lg border border-white/5 overflow-hidden glass-panel mt-4">
+      <div data-scroll-x tabIndex={0} role="region" aria-label="Fluxos descontados (role para o lado)" className="rounded-lg border border-white/5 overflow-x-auto glass-panel mt-4">
         <table className="w-full text-xs">
           <thead>
             <tr className="bg-white/5 text-muted-foreground text-[10px] uppercase tracking-wide border-b border-white/5">
@@ -210,28 +221,37 @@ function leituraComparacao(ff: NonNullable<CalculationResult['fullFlowResult']>)
 
 function FluxoCompletoSummary({ result }: { result: CalculationResult }) {
   const ff = result.fullFlowResult!;
+  // valores exibidos = cronograma em centavos (última parcela absorve a diferença)
+  const cron = useMemo(() => montarCronograma(ff), [ff]);
   const periodo = ff.periodicity && ff.periodicity !== 'MONTHLY'
     ? ` · ${PERIODICITY_LABELS[ff.periodicity]} (${fmtTaxa(ff.periodRate ?? 0)} ao período)`
     : '';
-  const escolhido = ff.comparison?.find(c => c.system === ff.amortizationSystem);
+  const escolhidoMotor = ff.comparison?.find(c => c.system === ff.amortizationSystem);
+  const escolhido = escolhidoMotor && {
+    ...escolhidoMotor,
+    firstPayment: cron.primeiraParcela,
+    lastPayment: cron.ultimaParcela,
+    totalInterest: cron.totalJuros,
+    totalPayments: cron.totalPago,
+  };
   const leitura = leituraComparacao(ff);
   return (
     <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard icon={DollarSign} label="Principal" value={formatCurrency(ff.principal)} size="small" />
-        <StatCard icon={TrendingUp} label="Total Pago" value={formatCurrency(ff.totalPayments)} size="large" />
+      <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">
+        <StatCard icon={DollarSign} label="Principal" value={formatCurrency(cron.principal)} size="small" />
+        <StatCard icon={TrendingUp} label="Total Pago" value={formatCurrency(cron.totalPago)} size="large" />
         <StatCard
           icon={Percent}
           label="Total Juros"
-          value={formatCurrency(ff.totalInterest)}
+          value={formatCurrency(cron.totalJuros)}
           sub={`${fmtTaxa(ff.annualRate)} a.a. | ${ff.amortizationSystem}${periodo}`}
           valueColor="text-orange-400"
         />
         <StatCard
           icon={Calendar}
           label="Total Amortizado"
-          value={formatCurrency(ff.totalAmortized)}
-          sub={fmtQtd(ff.rows.length, 'parcela')}
+          value={formatCurrency(cron.totalAmortizado)}
+          sub={fmtQtd(cron.linhas.length, 'parcela')}
         />
       </div>
 
@@ -240,7 +260,7 @@ function FluxoCompletoSummary({ result }: { result: CalculationResult }) {
           <div className="px-3 py-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground border-b border-white/5">
             Comparação entre sistemas (mesmo principal, taxa, prazo e carência)
           </div>
-          <div className="overflow-x-auto">
+          <div data-scroll-x tabIndex={0} role="region" aria-label="Comparação entre sistemas (role para o lado)" className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="bg-white/5 text-muted-foreground text-[10px] uppercase tracking-wide border-b border-white/5">
@@ -253,8 +273,9 @@ function FluxoCompletoSummary({ result }: { result: CalculationResult }) {
                 </tr>
               </thead>
               <tbody>
-                {ff.comparison.map(c => {
-                  const atual = c.system === ff.amortizationSystem;
+                {ff.comparison.map(cm => {
+                  const atual = cm.system === ff.amortizationSystem;
+                  const c = atual && escolhido ? escolhido : cm;
                   const dif = c.totalInterest - escolhido.totalInterest;
                   return (
                     <tr key={c.system} className={`border-t border-white/5 ${atual ? 'bg-primary/5 font-semibold' : 'hover:bg-white/5'} transition-colors`}>
@@ -346,7 +367,7 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
                 Valor Corrigido
               </p>
               <p
-                className="font-display font-bold leading-none tabular-nums"
+                className="font-display font-bold leading-none tabular-nums [overflow-wrap:anywhere]"
                 style={{ fontSize: 'clamp(1.5rem, 2.5vw, 2rem)', color: 'hsl(var(--primary))' }}
               >
                 {formatCurrency(result.finalAmount)}
@@ -363,7 +384,7 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
           </div>
 
           {/* Supporting stats */}
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">
             <StatCard icon={DollarSign} label="Montante Inicial" value={formatCurrency(result.initialAmount)} size="small" />
             <StatCard
               icon={Calendar}

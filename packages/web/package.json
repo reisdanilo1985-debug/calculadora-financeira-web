@@ -10,7 +10,7 @@
     "pwa:icons": "pwa-assets-generator",
     "lint": "eslint src tests",
     "test": "vitest run",
-    "test:e2e": "vite build && playwright test"
+    "test:e2e": "npm run build -w @correcao/core && npm run build -w @correcao/api && vite build && playwright test"
   },
   "dependencies": {
     "@correcao/core": "*",
@@ -31,6 +31,7 @@
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
     "date-fns": "^3.3.1",
+    "decimal.js": "^10.6.0",
     "jspdf": "^2.5.1",
     "jspdf-autotable": "^3.8.1",
     "lucide-react": "^0.323.0",

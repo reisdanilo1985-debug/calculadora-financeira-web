@@ -255,7 +255,7 @@ function HighlightCards({ result }: { result: CompareResult }) {
       ].map(({ label, value, sub, color, icon: Icon, positive }) => (
         <div key={label} className="rounded-lg border border-border/50 p-3 bg-card/50">
           <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">{label}</div>
-          <div className="font-semibold text-sm truncate" style={{ color }}>{value}</div>
+          <div className="font-semibold text-sm [overflow-wrap:anywhere]" style={{ color }}>{value}</div>
           <div className={`text-[11px] font-mono mt-0.5 ${positive ? 'text-emerald-400/80' : 'text-red-400/80'}`}>{sub}</div>
         </div>
       ))}

@@ -26,11 +26,20 @@ export default defineConfig({
     serviceWorkers: 'block',
     launchOptions: channel ? { channel, args: ['--no-sandbox'] } : { executablePath, args: ['--no-sandbox'] },
   },
-  webServer: {
-    // Exige `vite build` prévio (script test:e2e faz isso)
-    command: `npx vite preview --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      // Exige `vite build` prévio (script test:e2e faz isso)
+      command: `npx vite preview --port ${PORT} --strictPort`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      // API real (core + rotas) para conferir UI × core; exige core/api compilados
+      command: 'node tests/e2e/api-server.cjs',
+      url: `http://localhost:${process.env.E2E_API_PORT || 3001}/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
 });
