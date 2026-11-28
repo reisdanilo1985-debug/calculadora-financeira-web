@@ -9,6 +9,10 @@ interface DateInputBRProps {
   min?: string;
   max?: string;
   className?: string;
+  id?: string;
+  'aria-label'?: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
 }
 
 /**
@@ -55,7 +59,7 @@ function applyMask(raw: string): string {
  * Campo de data no formato brasileiro dd/mm/aaaa
  * com máscara automática e suporte a calendário nativo.
  */
-export function DateInputBR({ value, onChange, placeholder, min, max, className = '' }: DateInputBRProps) {
+export function DateInputBR({ value, onChange, placeholder, min, max, className = '', id, 'aria-label': ariaLabel, 'aria-describedby': describedBy, 'aria-invalid': invalidoExt }: DateInputBRProps) {
   const [displayValue, setDisplayValue] = useState(() => isoToDisplay(value));
   const [isFocused, setIsFocused] = useState(false);
   const hiddenDateRef = useRef<HTMLInputElement>(null);
@@ -119,19 +123,23 @@ export function DateInputBR({ value, onChange, placeholder, min, max, className 
       <Input
         type="text"
         inputMode="numeric"
+        id={id}
+        aria-label={ariaLabel}
+        aria-describedby={describedBy}
+        aria-invalid={invalidoExt || (!isValid && isComplete) || undefined}
         value={displayValue}
         onChange={handleTextChange}
         onFocus={() => setIsFocused(true)}
         onBlur={handleBlur}
         placeholder={placeholder || 'dd/mm/aaaa'}
-        className={`font-mono pr-9 ${!isValid && isComplete ? 'border-destructive/50 focus:border-destructive' : ''} ${className}`}
+        className={`font-mono pl-2.5 pr-8 ${!isValid && isComplete ? 'border-destructive/50 focus:border-destructive' : ''} ${className}`}
         maxLength={10}
       />
       {/* Ícone de calendário que abre o picker nativo */}
       <button
         type="button"
         onClick={handleCalendarClick}
-        className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors"
+        className="absolute right-0 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center text-muted-foreground hover:text-primary transition-colors"
         tabIndex={-1}
         aria-label="Abrir calendário"
       >

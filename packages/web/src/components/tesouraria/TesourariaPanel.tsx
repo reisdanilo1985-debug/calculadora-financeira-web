@@ -105,9 +105,9 @@ export function TesourariaPanel() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground">Cálculo</label>
+            <label htmlFor="tes-calculo" className="text-xs text-muted-foreground">Cálculo</label>
             <Select value={selected} onValueChange={setSelected}>
-              <SelectTrigger>
+              <SelectTrigger id="tes-calculo">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

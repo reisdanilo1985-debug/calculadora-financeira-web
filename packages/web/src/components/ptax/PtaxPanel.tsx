@@ -302,7 +302,7 @@ export function PtaxPanel() {
           
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label>Tipo de Boletim PTAX</Label>
+              <Label htmlFor="ptax-boletim">Tipo de Boletim PTAX</Label>
               <button
                 onClick={() => setShowHelp(true)}
                 className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
@@ -313,6 +313,7 @@ export function PtaxPanel() {
               </button>
             </div>
              <select
+               id="ptax-boletim"
                value={bulletin}
                onChange={e => setBulletin(e.target.value)}
                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ring"

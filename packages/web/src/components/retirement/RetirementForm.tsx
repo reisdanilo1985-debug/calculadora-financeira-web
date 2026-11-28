@@ -211,8 +211,8 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
               Gasto Saúde (R$/mês)
               <span title="Plano de saúde e despesas médicas. Cresce IPCA + 3% a.a."><HelpCircle className="h-3 w-3 text-muted-foreground" /></span>
             </Label>
-            <div className="flex items-center gap-2">
-              <NumberField tipo="monetario" aria-label="Gasto mensal com saúde" value={form.gastoMensalSaude || ''}
+            <div className="flex flex-wrap items-center gap-x-3">
+              <NumberField wrapperClassName="flex-1 min-w-[150px]" tipo="monetario" aria-label="Gasto mensal com saúde" value={form.gastoMensalSaude || ''}
                 onValueChange={v => set({ gastoMensalSaude: v ?? 0 })}
                 placeholder="ex: 1.200"
                 disabled={!form.incluirInflacaoMedica} />
@@ -238,7 +238,7 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
           <BarChart3 className="h-4 w-4" />
           <h3 className="text-sm font-semibold uppercase tracking-wider">Premissas de Mercado</h3>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Perfil de Risco</Label>
             <select
@@ -246,10 +246,17 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
               value={form.perfilRisco}
               onChange={e => set({ perfilRisco: e.target.value as any })}
             >
-              <option value="conservador">Conservador — Tesouro IPCA+, CDB, LCI/LCA</option>
-              <option value="moderado">Moderado — 50% renda fixa + 50% ações/FIIs</option>
-              <option value="agressivo">Agressivo — 80% renda variável (ações + BDRs)</option>
+              <option value="conservador">Conservador</option>
+              <option value="moderado">Moderado</option>
+              <option value="agressivo">Agressivo</option>
             </select>
+            <p className="text-xs text-muted-foreground">
+              {{
+                conservador: 'Tesouro IPCA+, CDB, LCI/LCA.',
+                moderado: '50% renda fixa + 50% ações/FIIs.',
+                agressivo: '80% renda variável (ações + BDRs).',
+              }[form.perfilRisco] ?? ''}
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground flex items-center gap-1.5">

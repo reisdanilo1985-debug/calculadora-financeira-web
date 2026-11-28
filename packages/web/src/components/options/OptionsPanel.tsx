@@ -163,8 +163,8 @@ export function OptionsPanel() {
           <div><h2 className="text-lg font-bold flex items-center gap-2"><CandlestickChart className="h-5 w-5 text-primary" /> Estratégias com opções</h2><p className="text-xs text-muted-foreground mt-1">B3 · Black-Scholes · análise teórica</p></div>
 
           <section className="space-y-2">
-            <label className={labelClass}>Estratégia</label>
-            <select className={fieldClass} value={selectedTemplate} onChange={e => applyTemplate(e.target.value)}>
+            <label htmlFor="opt-estrategia" className={labelClass}>Estratégia</label>
+            <select id="opt-estrategia" className={fieldClass} value={selectedTemplate} onChange={e => applyTemplate(e.target.value)}>
               {categories.map(category => <optgroup key={category} label={category}>{OPTION_STRATEGIES.filter(s => s.category === category).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}
             </select>
             <p className="text-xs text-muted-foreground">{OPTION_STRATEGIES.find(s => s.id === selectedTemplate)?.description}</p>
@@ -186,8 +186,8 @@ export function OptionsPanel() {
             <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Pernas</h3><Button size="sm" variant="outline" onClick={addLeg}><Plus className="h-3.5 w-3.5 mr-1" /> Perna</Button></div>
             {input.legs.length === 0 && <div className="rounded border border-dashed p-4 text-xs text-muted-foreground text-center">Adicione uma perna para começar.</div>}
             {input.legs.map((leg, index) => <div key={leg.id} className="rounded-lg border border-white/10 bg-white/[.03] p-3 space-y-2">
-              <div className="flex justify-between items-center"><span className="text-xs font-semibold">Perna {index + 1}</span><button title="Remover" onClick={() => setInput(v => ({ ...v, legs: v.legs.filter(l => l.id !== leg.id) }))}><Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" /></button></div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="flex justify-between items-center"><span className="text-xs font-semibold">Perna {index + 1}</span><button aria-label={`Remover perna ${index + 1}`} title="Remover" onClick={() => setInput(v => ({ ...v, legs: v.legs.filter(l => l.id !== leg.id) }))}><Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" /></button></div>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                 <label className={labelClass}>Instrumento<select className={fieldClass} value={leg.instrument} onChange={e => updateLeg(leg.id, { instrument: e.target.value as OptionLeg['instrument'] })}><option value="OPTION">Opção</option><option value="UNDERLYING">Ação</option></select></label>
                 <label className={labelClass}>Lado<select className={fieldClass} value={leg.side} onChange={e => updateLeg(leg.id, { side: e.target.value as OptionLeg['side'] })}><option value="LONG">Compra</option><option value="SHORT">Venda</option></select></label>
                 {leg.instrument === 'OPTION' && <label className={labelClass}>Tipo<select className={fieldClass} value={leg.optionType} onChange={e => updateLeg(leg.id, { optionType: e.target.value as OptionLeg['optionType'] })}><option value="CALL">Call</option><option value="PUT">Put</option></select></label>}
@@ -217,8 +217,8 @@ export function OptionsPanel() {
           <Button className="w-full" onClick={run} disabled={loading || !input.legs.length}>{loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <BarChart3 className="h-4 w-4 mr-2" />} Simular estratégia</Button>
 
           <section className="space-y-2 border-t border-white/10 pt-4">
-            <div className="flex gap-2"><input className={fieldClass} value={simulationName} onChange={e => setSimulationName(e.target.value)} /><Button size="sm" variant="outline" onClick={() => persist(false)} title="Salvar"><Save className="h-4 w-4" /></Button><Button size="sm" variant="outline" onClick={() => persist(true)} title="Duplicar"><Copy className="h-4 w-4" /></Button></div>
-            {saved.length > 0 && <select className={fieldClass} defaultValue="" onChange={e => { const item = saved.find(s => s.id === e.target.value); if (item) { setInput(item.input); setSimulationName(item.name); setResult(null); } }}><option value="" disabled>Carregar simulação salva…</option>{saved.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
+            <div className="flex gap-2"><input aria-label="Nome da simulação" className={fieldClass} value={simulationName} onChange={e => setSimulationName(e.target.value)} /><Button size="sm" variant="outline" onClick={() => persist(false)} title="Salvar"><Save className="h-4 w-4" /></Button><Button size="sm" variant="outline" onClick={() => persist(true)} title="Duplicar"><Copy className="h-4 w-4" /></Button></div>
+            {saved.length > 0 && <select aria-label="Carregar simulação salva" className={fieldClass} defaultValue="" onChange={e => { const item = saved.find(s => s.id === e.target.value); if (item) { setInput(item.input); setSimulationName(item.name); setResult(null); } }}><option value="" disabled>Carregar simulação salva…</option>{saved.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
             <div className="grid grid-cols-2 gap-2"><Button size="sm" variant="outline" onClick={() => download('simulacao-opcoes.json', JSON.stringify({ schemaVersion: SCHEMA_VERSION, name: simulationName, input }, null, 2), 'application/json')}><Download className="h-3.5 w-3.5 mr-1" /> JSON</Button><Button size="sm" variant="outline" onClick={exportLegs}><Download className="h-3.5 w-3.5 mr-1" /> Pernas CSV</Button><Button size="sm" variant="outline" onClick={exportGrid} disabled={!result}><Download className="h-3.5 w-3.5 mr-1" /> Cenários CSV</Button><Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}><Upload className="h-3.5 w-3.5 mr-1" /> Importar</Button></div>
             <input ref={fileRef} className="hidden" type="file" accept=".json,.csv,text/csv,application/json" onChange={e => importFile(e.target.files?.[0])} />
           </section>

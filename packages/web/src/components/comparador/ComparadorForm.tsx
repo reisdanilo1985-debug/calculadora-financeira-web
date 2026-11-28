@@ -302,7 +302,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[430px]:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Data Inicial</Label>
               <DateInputBR value={startDate} max={endDate} onChange={setStartDate} />
@@ -372,11 +372,13 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
                   value={scenario.label}
                   onChange={e => updateScenario(idx, { label: e.target.value, autoLabel: false })}
                   placeholder="Nome do cenário"
+                  aria-label={`Nome do cenário ${idx + 1}`}
                 />
                 {scenarios.length > 2 && (
                   <button
                     type="button"
                     onClick={() => removeScenario(idx)}
+                    aria-label={`Remover cenário ${idx + 1}`}
                     className="text-muted-foreground hover:text-destructive transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />

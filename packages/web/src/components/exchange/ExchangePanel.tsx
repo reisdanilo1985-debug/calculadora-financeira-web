@@ -104,7 +104,7 @@ function CurrencyConverter() {
       </div>
 
       {/* From / To */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-col md:flex-row md:items-center gap-2">
         <div className="flex-1 space-y-1.5">
           <Label className="text-xs">De</Label>
           <select
@@ -118,7 +118,7 @@ function CurrencyConverter() {
           </select>
         </div>
 
-        <button onClick={swap} className="mt-5 p-2 rounded-md hover:bg-white/10 transition-colors text-muted-foreground hover:text-primary">
+        <button onClick={swap} aria-label="Inverter moedas (De ⇄ Para)" className="self-center md:mt-5 p-2 rounded-md hover:bg-white/10 transition-colors text-muted-foreground hover:text-primary">
           <ArrowLeftRight className="h-4 w-4" />
         </button>
 

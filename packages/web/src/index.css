@@ -285,8 +285,8 @@ button, [role="button"] {
 }
 
 /* ── Mobile (P1-2/P1-3) ──────────────────────────────────────────────────────
-   Fora de @layer de propósito: precisa vencer utilitários do Tailwind (text-sm, h-8, h-9…)
-   aplicados nos campos e botões de todas as telas.
+   Fora de @layer (no Tailwind 3 `@layer` não é cascade layer nativo; a ordem é a do arquivo e o
+   seletor de classe vence o de tag, por isso o !important na fonte). Vale para campos e botões de todas as telas.
    - campos: fonte 16 px (iOS não dá zoom ao focar) e alvo ≥ 44 px
    - botões/abas/links: alvo ≥ 44 px (meta WCAG 2.5.5/2.5.8). Exceção documentada: links
      dentro de texto corrido (`p a`, `li a`) e `[data-alvo-inline]`. */
@@ -295,7 +295,7 @@ button, [role="button"] {
   select,
   textarea,
   [role='combobox'] {
-    font-size: 16px;
+    font-size: 16px !important; /* vence .text-sm/.text-xs dos utilitários (mesma ordem de cascata do Tailwind) */
     min-height: 44px;
   }
   button,
