@@ -62,7 +62,7 @@ export function Readout({ rotulo, valor, tom = 'neutro', tamanho = 'kpi', prefix
         data-valor
         className={cn(
           'num min-w-0 break-words',
-          heroi ? 'text-[clamp(32px,9vw,56px)] leading-none font-medium tracking-tight' : 'text-lg font-medium',
+          heroi ? 'text-[clamp(26px,7vw,36px)] leading-none font-medium tracking-tight' : 'text-lg font-medium',
           heroi && tom === 'neutro' ? 'text-primary' : TOM[tom],
         )}
       >
