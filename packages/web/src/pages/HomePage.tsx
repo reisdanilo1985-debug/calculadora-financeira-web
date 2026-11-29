@@ -14,7 +14,9 @@ import { lerCalculoDoHash, versaoApp, type CalculoDoLink } from '@/lib/compartil
 import type { FormSnapshot } from '@/lib/snapshot';
 import type { CalculationResult, CompareResult } from '@/lib/api';
 import { hapticoToque } from '@/lib/haptico';
+import { useToqueTatil } from '@/lib/useToqueTatil';
 import { useArmadilhaFoco } from '@/lib/armadilhaFoco';
+import { modoPaisagemGlobal } from '@/lib/modoPaisagem';
 import { LiveTickerBar } from '@/components/dashboard/LiveTickerBar';
 
 // Cada aba vira um chunk próprio (carregado ao abrir a aba; o SW pré-carrega todos para uso offline).
@@ -27,6 +29,7 @@ const PtaxPanel = abaLazy(() => import('@/components/ptax/PtaxPanel').then(m => 
 const WaccPanel = abaLazy(() => import('@/components/wacc/WaccPanel').then(m => ({ default: m.WaccPanel })));
 const RetirementPanel = abaLazy(() => import('@/components/retirement/RetirementPanel').then(m => ({ default: m.RetirementPanel })));
 const TesourariaPanel = abaLazy(() => import('@/components/tesouraria/TesourariaPanel').then(m => ({ default: m.TesourariaPanel })));
+const Hp12cPanel = abaLazy(() => import('@/components/hp12c/Hp12cPanel').then(m => ({ default: m.Hp12cPanel })));
 const OptionsPanel = abaLazy(() => import('@/components/options/OptionsPanel').then(m => ({ default: m.OptionsPanel })));
 
 const HELP_STEPS = [
@@ -58,6 +61,7 @@ const TITULOS_ABA: Record<string, string> = {
   wacc: 'WACC',
   aposentadoria: 'Aposentadoria',
   indices: 'Índices e administração',
+  hp12c: 'Calculadora 12C',
 };
 
 function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {
@@ -83,7 +87,7 @@ function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {
       </div>
       <button
         onClick={onHelp}
-        className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors min-h-11 px-3"
+        className="botao-tatil botao-tatil--suave text-xs flex items-center gap-1 min-h-11 px-3"
       >
         <HelpCircle className="h-3.5 w-3.5" />
         Ver instruções de uso
@@ -97,7 +101,7 @@ function HelpPopover({ onClose }: { onClose: () => void }) {
     <div role="dialog" data-nao-modal aria-label="Como usar" className="absolute top-12 right-4 z-50 w-[calc(100vw-2rem)] max-w-xs rounded-lg border border-border bg-popover shadow-xl animate-fade-in">
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <span className="text-sm font-semibold text-foreground">Como usar</span>
-        <button onClick={onClose} aria-label="Fechar instruções" className="text-muted-foreground hover:text-foreground h-11 w-11 -m-3 flex items-center justify-center">
+        <button onClick={onClose} aria-label="Fechar instruções" className="botao-tatil botao-tatil--suave h-11 w-11 flex items-center justify-center">
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -121,6 +125,7 @@ interface HomePageProps {
 }
 
 export function HomePage({ initialTab }: HomePageProps) {
+  useToqueTatil();
   const [result, setResult] = useState<CalculationResult | null>(null);
   /** Entradas e hora do cálculo exibido (memorial e compartilhamento). */
   const [origem, setOrigem] = useState<{ snapshot: FormSnapshot; calculadoEm: Date } | null>(null);
@@ -181,6 +186,8 @@ export function HomePage({ initialTab }: HomePageProps) {
   }, [activeTab]);
 
   const goTab = (key: string) => {
+    // O toque no botão da 12C é o gesto que a tela cheia e a trava de orientação exigem
+    if (key === 'hp12c') void modoPaisagemGlobal().entrar();
     setActiveTab(key);
     setMobileMenuOpen(false);
   };
@@ -233,13 +240,13 @@ export function HomePage({ initialTab }: HomePageProps) {
           </a>
 
           {/* Navbar desktop (data-driven) */}
-          <nav aria-label="Seções" className="hidden md:flex items-center gap-5 lg:gap-7">
+          <nav aria-label="Seções" className="hidden md:flex items-center gap-1 lg:gap-2 min-w-0 overflow-x-auto py-1 px-0.5">
             {NAV_ITEMS.map(item => (
               <button
                 key={item.key}
-                onClick={() => setActiveTab(item.key)}
+                onClick={() => goTab(item.key)}
                 aria-current={activeTab === item.key ? 'page' : undefined}
-                className={`text-sm font-medium transition-colors whitespace-nowrap ${activeTab === item.key ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+                className="botao-tatil botao-tatil--suave botao-tatil--nav text-xs lg:text-sm font-medium whitespace-nowrap h-9 px-2 lg:px-3.5 shrink-0"
               >
                 {item.label}
               </button>
@@ -253,7 +260,7 @@ export function HomePage({ initialTab }: HomePageProps) {
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Abrir menu"
               aria-haspopup="dialog"
-              className="h-11 w-11 flex items-center justify-center rounded border border-input text-foreground"
+              className="botao-tatil botao-tatil--suave h-11 w-11 flex items-center justify-center text-foreground"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -282,7 +289,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Fechar menu"
                 autoFocus
-                className="h-11 w-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+                className="botao-tatil botao-tatil--suave h-11 w-11 flex items-center justify-center"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -296,9 +303,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                     key={item.key}
                     onClick={() => goTab(item.key)}
                     aria-current={active ? 'page' : undefined}
-                    className={`w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors ${
-                      active ? 'text-primary bg-primary/10 border-l-2 border-primary' : 'text-foreground/80 hover:bg-white/5 border-l-2 border-transparent'
-                    }`}
+                    className="gaveta-item botao-tatil botao-tatil--plano w-full flex items-center gap-3 px-5 py-3.5 text-left"
                   >
                     <Icon className="h-5 w-5 shrink-0" />
                     <span className="text-[15px] font-medium">{item.label}</span>
@@ -331,7 +336,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                         title="Como usar"
                         aria-label="Como usar"
                         aria-expanded={showHelp}
-                        className="text-muted-foreground hover:text-primary h-11 w-11 -m-2 flex items-center justify-center rounded transition-colors"
+                        className="botao-tatil botao-tatil--suave h-11 w-11 flex items-center justify-center"
                       >
                         <HelpCircle className="h-4 w-4" />
                       </button>
@@ -340,7 +345,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                     <Suspense fallback={<AbaSkeleton />}>{avisoLink && (
                       <div role="status" data-testid="aviso-link" className="painel mb-3 flex items-start justify-between gap-2 p-3 text-sm">
                         <span>{avisoLink}</span>
-                        <button type="button" onClick={() => setAvisoLink(null)} className="lbl shrink-0" aria-label="Dispensar aviso">Ok</button>
+                        <button type="button" onClick={() => setAvisoLink(null)} className="botao-tatil botao-tatil--suave lbl shrink-0 min-h-11 px-3" aria-label="Dispensar aviso">Ok</button>
                       </div>
                     )}
                     <CalculatorForm
@@ -449,6 +454,11 @@ export function HomePage({ initialTab }: HomePageProps) {
             {/* Tab: Opções */}
             <TabsContent value="opcoes" className="flex-1 m-0 data-[state=active]:flex flex-col">
               <Suspense fallback={<AbaSkeleton />}><OptionsPanel /></Suspense>
+            </TabsContent>
+
+            {/* Tab: HP 12C (entrada → tela cheia + paisagem) */}
+            <TabsContent value="hp12c" className="flex-1 m-0 data-[state=active]:flex flex-col">
+              <Suspense fallback={<AbaSkeleton />}><Hp12cPanel onSair={() => goTab('calculadora')} /></Suspense>
             </TabsContent>
 
             {/* Tab: WACC */}

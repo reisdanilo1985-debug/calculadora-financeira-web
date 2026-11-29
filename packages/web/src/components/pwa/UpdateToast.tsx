@@ -37,7 +37,7 @@ export function UpdateToast() {
         <button
           type="button"
           onClick={() => updateServiceWorker(true)}
-          className="shrink-0 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+          className="botao-tatil botao-tatil--primario shrink-0 px-3 py-2 text-xs font-semibold"
         >
           Atualizar
         </button>
@@ -45,7 +45,7 @@ export function UpdateToast() {
           type="button"
           onClick={() => setNeedRefresh(false)}
           aria-label="Depois"
-          className="shrink-0 h-8 w-8 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+          className="botao-tatil botao-tatil--suave shrink-0 h-8 w-8 max-md:h-11 max-md:w-11 flex items-center justify-center"
         >
           <X className="h-4 w-4" />
         </button>

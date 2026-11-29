@@ -190,7 +190,7 @@ export function RetirementResult({ result }: RetirementResultProps) {
       {/* ── Projeção anual ── */}
       <div>
         <button
-          className="w-full flex items-center justify-between px-4 py-3 bg-white/5 rounded-lg border border-white/10 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:bg-white/10 transition-colors"
+          className="botao-tatil w-full flex items-center justify-between px-4 py-3 min-h-11 text-xs font-semibold uppercase tracking-wider"
           onClick={() => setShowTable(!showTable)}
         >
           <span className="flex items-center gap-2">
@@ -240,7 +240,7 @@ export function RetirementResult({ result }: RetirementResultProps) {
       {/* ── Memorial ── */}
       <div>
         <button
-          className="w-full flex items-center justify-between px-4 py-3 bg-white/5 rounded-lg border border-white/10 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:bg-white/10 transition-colors"
+          className="botao-tatil w-full flex items-center justify-between px-4 py-3 min-h-11 text-xs font-semibold uppercase tracking-wider"
           onClick={() => setShowMemorial(!showMemorial)}
         >
           <span className="flex items-center gap-2">

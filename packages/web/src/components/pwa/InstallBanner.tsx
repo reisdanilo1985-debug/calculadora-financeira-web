@@ -39,7 +39,7 @@ export function InstallBanner() {
         <button
           type="button"
           onClick={onInstall}
-          className="shrink-0 flex items-center gap-1.5 rounded-md bg-primary px-3 h-11 text-xs font-semibold text-primary-foreground active:scale-95 transition-transform"
+          className="botao-tatil botao-tatil--primario shrink-0 flex items-center gap-1.5 px-3 h-11 text-xs font-semibold"
         >
           <Download className="h-3.5 w-3.5" />
           Instalar
@@ -48,7 +48,7 @@ export function InstallBanner() {
           type="button"
           onClick={dismiss}
           aria-label="Dispensar convite de instalação"
-          className="shrink-0 h-11 w-11 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+          className="botao-tatil botao-tatil--suave shrink-0 h-11 w-11 flex items-center justify-center"
         >
           <X className="h-4 w-4" />
         </button>

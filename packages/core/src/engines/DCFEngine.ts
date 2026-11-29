@@ -97,6 +97,24 @@ function encontrarTirs(fluxos: { amount: number; t: number }[], perp?: Perpetuid
     pontos.push(inferior + (TIR_MAX - inferior) * Math.pow(s / TIR_PONTOS_VARREDURA, 2));
   }
 
+  const bissecao = (a: number, b: number, fa: number): number => {
+    let lo = a;
+    let hi = b;
+    let flo = fa;
+    for (let it = 0; it < 200 && hi - lo > 1e-12; it++) {
+      const mid = (lo + hi) / 2;
+      const fm = f(mid);
+      if (fm === 0) return mid;
+      if (flo * fm < 0) hi = mid;
+      else { lo = mid; flo = fm; }
+    }
+    return (lo + hi) / 2;
+  };
+  const derivada = (x: number): number => {
+    const h = 1e-7 * (1 + Math.abs(x));
+    return (f(x + h) - f(x - h)) / (2 * h);
+  };
+
   const raizes: number[] = [];
   let a = pontos[0];
   let fa = f(a);
@@ -105,18 +123,27 @@ function encontrarTirs(fluxos: { amount: number; t: number }[], perp?: Perpetuid
     const fb = f(b);
     if (Number.isFinite(fa) && Number.isFinite(fb)) {
       if (fa === 0) raizes.push(a);
-      else if (fa * fb < 0) {
-        let lo = a;
-        let hi = b;
-        let flo = fa;
-        for (let it = 0; it < 200 && hi - lo > 1e-12; it++) {
-          const mid = (lo + hi) / 2;
-          const fm = f(mid);
-          if (fm === 0) { lo = hi = mid; break; }
-          if (flo * fm < 0) hi = mid;
-          else { lo = mid; flo = fm; }
+      else if (fa * fb < 0) raizes.push(bissecao(a, b, fa));
+      else if (fa * fb > 0) {
+        // Sem troca de sinal nas pontas: duas raízes na mesma célula (mais próximas que o passo da varredura)
+        // deixam um extremo de sinal oposto no meio. Localiza o extremo (derivada muda de sinal) e testa os dois lados.
+        const da = derivada(a);
+        const db = derivada(b);
+        if (Number.isFinite(da) && Number.isFinite(db) && da * db < 0) {
+          let lo = a;
+          let hi = b;
+          for (let it = 0; it < 100 && hi - lo > 1e-13; it++) {
+            const mid = (lo + hi) / 2;
+            if (derivada(mid) * da > 0) lo = mid;
+            else hi = mid;
+          }
+          const xm = (lo + hi) / 2;
+          const fm = f(xm);
+          if (Number.isFinite(fm) && fm * fa < 0) {
+            raizes.push(bissecao(a, xm, fa));
+            raizes.push(bissecao(xm, b, fm));
+          }
         }
-        raizes.push((lo + hi) / 2);
       }
     }
     a = b;

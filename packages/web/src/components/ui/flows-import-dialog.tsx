@@ -177,22 +177,20 @@ export function FlowsImportDialog({
               </p>
             </div>
             {linhasAtuais > 0 && (
-              <div className="flex rounded-lg border border-border overflow-hidden w-fit">
+              <div className="flex flex-wrap gap-2 w-fit">
                 <button
                   type="button"
                   onClick={() => setModo('acrescentar')}
-                  className={`px-4 py-2 text-sm font-medium transition-colors ${
-                    modo === 'acrescentar' ? 'bg-primary/15 text-primary' : 'bg-input text-muted-foreground hover:text-foreground'
-                  }`}
+                  aria-pressed={modo === 'acrescentar'}
+                  className="botao-tatil px-4 py-2 min-h-11 text-sm font-medium"
                 >
                   {linhasAtuais === 1 ? 'Acrescentar à linha atual' : `Acrescentar às ${linhasAtuais} linhas atuais`}
                 </button>
                 <button
                   type="button"
                   onClick={() => setModo('substituir')}
-                  className={`px-4 py-2 text-sm font-medium transition-colors ${
-                    modo === 'substituir' ? 'bg-destructive/15 text-destructive' : 'bg-input text-muted-foreground hover:text-foreground'
-                  }`}
+                  aria-pressed={modo === 'substituir'}
+                  className="botao-tatil px-4 py-2 min-h-11 text-sm font-medium"
                 >
                   {linhasAtuais === 1 ? 'Substituir a linha atual' : 'Substituir as linhas atuais'}
                 </button>

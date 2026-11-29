@@ -19,7 +19,7 @@ export function InstallButton() {
         onClick={() => (canInstall ? promptInstall() : setIosOpen(true))}
         aria-label="Instalar aplicativo"
         title="Instalar aplicativo"
-        className="md:hidden h-9 w-9 flex items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary active:scale-95 transition-transform"
+        className="botao-tatil botao-tatil--suave text-primary md:hidden h-11 w-11 flex items-center justify-center"
       >
         <Download className="h-4 w-4" />
       </button>

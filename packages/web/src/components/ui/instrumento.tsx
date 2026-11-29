@@ -62,7 +62,7 @@ export function Readout({ rotulo, valor, tom = 'neutro', tamanho = 'kpi', prefix
         data-valor
         className={cn(
           'num min-w-0 break-words',
-          heroi ? 'text-[clamp(32px,9vw,56px)] leading-none font-medium tracking-tight' : 'text-lg font-medium',
+          heroi ? 'text-[clamp(26px,7vw,36px)] leading-none font-medium tracking-tight' : 'text-lg font-medium',
           heroi && tom === 'neutro' ? 'text-primary' : TOM[tom],
         )}
       >
@@ -110,7 +110,7 @@ export function Segmented<T extends string | number>({
       role="group"
       aria-label={aria['aria-label']}
       className={cn(variante === 'segmentos' ? 'segmentos' : 'chips', className)}
-      style={variante === 'segmentos' ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}
+      style={variante === 'segmentos' ? ({ '--segmentos-cols': options.length } as React.CSSProperties) : undefined}
     >
       {options.map(o => (
         <button

@@ -21,10 +21,8 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
   if (teclado) return null;
   const moreActive = !PRIMARY_TABS.includes(activeTab);
 
-  const itemClass = (active: boolean) =>
-    `w-full h-full flex flex-col items-center justify-center gap-0.5 text-xs font-semibold leading-none ${
-      active ? 'text-primary shadow-[inset_0_2px_0_hsl(var(--primary))]' : 'text-muted-foreground'
-    }`;
+  const itemClass = () =>
+    `botao-tatil botao-tatil--plano w-full h-full flex flex-col items-center justify-center gap-0.5 text-xs font-semibold leading-none`;
 
   return (
     <nav
@@ -33,7 +31,7 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
       className="vidro md:hidden fixed inset-x-0 bottom-0 z-40 border-t"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <ul className="grid grid-cols-5" style={{ height: BOTTOM_NAV_HEIGHT }}>
+      <ul className="grid grid-cols-6" style={{ height: BOTTOM_NAV_HEIGHT }}>
         {items.map(({ key, short, label, icon: Icon }) => {
           const active = activeTab === key;
           return (
@@ -42,7 +40,7 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
                 type="button"
                 onClick={() => onSelect(key)}
                 aria-current={active ? 'page' : undefined}
-                className={itemClass(active)}
+                className={itemClass()}
               >
                 <Icon aria-hidden className={`h-5 w-5 ${active ? 'stroke-[2.25]' : ''}`} />
                 {/* texto visível abreviado; leitores de tela recebem o nome completo */}
@@ -57,7 +55,8 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
             type="button"
             onClick={onMore}
             aria-haspopup="dialog"
-            className={itemClass(moreActive)}
+            data-ativo={moreActive ? 'true' : undefined}
+            className={itemClass()}
           >
             <MoreHorizontal aria-hidden className={`h-5 w-5 ${moreActive ? 'stroke-[2.25]' : ''}`} />
             <span aria-hidden className="truncate max-w-full">Mais</span>

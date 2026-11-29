@@ -92,7 +92,7 @@ export function FuturePremisesModal({
           <button
             type="button"
             onClick={replicate}
-            className="w-full flex items-center gap-3 p-3 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/10 hover:border-primary/50 transition-colors text-left group"
+            className="botao-tatil w-full flex items-center gap-3 p-3 text-left group"
           >
             <div className="flex items-center justify-center h-9 w-9 rounded-md bg-primary/10 text-primary shrink-0 group-hover:bg-primary/20 transition-colors">
               <Copy className="h-4.5 w-4.5" />
