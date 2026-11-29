@@ -19,10 +19,8 @@ test('tecla de tese: pointerdown seleciona, vibra 25, realça verde; click não 
   await expect(tecla).toHaveAttribute('aria-pressed', 'true');
   // realce: logo após o pointerdown, ::after verde
   await page.evaluate(() => { (window as any).__vib.length = 0; });
-  await tecla.evaluate((e) => {
-    e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'touch', isPrimary: true }));
-  });
   const o = await tecla.evaluate((e) => {
+    e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'touch', isPrimary: true }));
     const s = getComputedStyle(e, '::after');
     return { cls: e.classList.contains('hp-toque'), op: Number(s.opacity), bg: s.backgroundColor };
   });

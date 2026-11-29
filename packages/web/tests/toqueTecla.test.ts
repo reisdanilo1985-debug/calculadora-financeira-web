@@ -152,3 +152,17 @@ describe('ALVOS_TOQUE cobre a aplicação inteira', () => {
     }
   });
 });
+
+describe('alvoDoToque ignora a 12C', () => {
+  it('não captura botão dentro de [data-hp12c] (a 12C tem handler próprio)', () => {
+    const root = document.createElement('div');
+    root.setAttribute('data-hp12c', '');
+    const b = document.createElement('button');
+    b.className = 'botao-tatil';
+    root.appendChild(b);
+    document.body.appendChild(root);
+    expect(alvoDoToque(b)).toBeNull();
+    root.remove();
+  });
+});
+

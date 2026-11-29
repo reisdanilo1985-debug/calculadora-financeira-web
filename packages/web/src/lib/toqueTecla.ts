@@ -93,6 +93,8 @@ export function deveHapticoNoPonteiro(e: { pointerType?: string }): boolean {
 export function alvoDoToque(t: EventTarget | null): HTMLButtonElement | null {
   const el = (t as Element | null)?.closest?.('button');
   if (!el || (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') return null;
+  // A 12C tem o próprio handler (entrada no pointerdown + retry no pointerup); o listener global não deve vibrar de novo.
+  if (el.closest('[data-hp12c]')) return null;
   return el.matches(ALVOS_TOQUE) ? (el as HTMLButtonElement) : null;
 }
 

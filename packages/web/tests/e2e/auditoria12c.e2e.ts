@@ -60,6 +60,8 @@ async function entrar(page: Page) {
   await page.goto('/#/app/hp12c');
   await page.getByRole('button', { name: /Entrar em modo 12C/ }).tap();
   await expect(page.locator('[data-hp12c]')).toBeVisible();
+  // Gabarito do manual é typography BR (1.028,61). Default do produto é HP (1,028.61); ON + ponto troca.
+  await tocar(page, 'ON', 'dot');
 }
 
 async function executar(page: Page, c: Caso) {
