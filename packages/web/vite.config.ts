@@ -40,7 +40,11 @@ function listaAquecimento(): Plugin {
   };
 }
 
+/** Versão do app (package.json) — vai no link de compartilhamento e no histórico. */
+const APP_VERSION = (JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')) as { version: string }).version
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [
     react(),
     listaAquecimento(),

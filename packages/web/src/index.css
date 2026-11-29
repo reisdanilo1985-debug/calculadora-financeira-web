@@ -514,3 +514,9 @@ button, [role="button"] {
   flex-shrink: 0;
 }
 .marca-logo::after { content: ''; position: absolute; inset: 3px; background: hsl(var(--primary)); }
+
+/* memorial auditável: pares rótulo/valor em mono (mockup 01) */
+.memorial { display: grid; gap: 6px; font-size: 12px; line-height: 1.6; color: hsl(var(--muted-foreground)); }
+.memorial > div { display: grid; grid-template-columns: minmax(96px, 128px) minmax(0, 1fr); gap: 8px; }
+.memorial dt { color: hsl(var(--muted-foreground)); }
+.memorial dd { margin: 0; color: hsl(var(--foreground)); overflow-wrap: anywhere; }

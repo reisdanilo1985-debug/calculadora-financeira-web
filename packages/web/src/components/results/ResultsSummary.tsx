@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { TrendingUp, Calendar, DollarSign, Percent, AlertTriangle, WifiOff, Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Panel, Readout, ReadoutStrip } from '@/components/ui/instrumento';
 import { montarCronograma } from '@/lib/cronograma';
 import { CalculationResult } from '@/lib/api';
 import {
@@ -41,26 +42,18 @@ function tamanhoValor(value: string, size: 'normal' | 'large' | 'small'): string
 }
 
 export function StatCard({
-  icon: Icon, label, value, sub, size = 'normal', valueColor,
+  label, value, sub, size = 'normal', valueColor,
 }: {
-  icon: React.ElementType; label: string; value: string;
+  icon?: React.ElementType; label: string; value: string;
   sub?: string; size?: 'normal' | 'large' | 'small'; valueColor?: string;
 }) {
-  const cor = size === 'small' ? 'text-foreground/85' : size === 'normal' ? valueColor || 'text-foreground' : 'text-foreground';
-  const peso = size === 'small' ? 'font-semibold' : 'font-bold';
-  const valueClass = `${tamanhoValor(value, size)} ${peso} font-mono tabular-nums leading-tight ${cor}`;
-
+  // Célula de leitura da faixa de KPIs: rótulo caixa-alta + valor mono; o destaque ('large') vai em âmbar
+  const cor = size === 'large' ? 'text-primary' : valueColor || 'text-foreground';
   return (
-    <div
-      data-kpi
-      className="rounded-lg p-4 animate-fade-in card-hover relative overflow-hidden flex flex-col justify-center glass-card border-primary/40 border-l-2 border-l-primary min-w-0"
-    >
-      <div className="flex items-center gap-1.5 mb-2 relative z-10">
-        <Icon className={`h-3.5 w-3.5 shrink-0 ${size === 'large' ? 'text-primary' : 'text-muted-foreground'}`} />
-        <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
-      </div>
-      <div className={`${valueClass} [overflow-wrap:anywhere] relative z-10`}>{value}</div>
-      {sub && <div className="text-xs text-muted-foreground mt-1 font-mono [overflow-wrap:anywhere] relative z-10">{sub}</div>}
+    <div data-kpi className="grid content-start gap-2 min-w-0">
+      <span className="lbl">{label}</span>
+      <div data-valor className={`num ${tamanhoValor(value, size)} font-medium leading-tight ${cor} [overflow-wrap:anywhere]`}>{value}</div>
+      {sub && <div className="tag [overflow-wrap:anywhere]">{sub}</div>}
     </div>
   );
 }
@@ -86,7 +79,7 @@ function DCFSummary({ result }: { result: CalculationResult }) {
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">
+      <div className="faixa-kpi">
         <StatCard icon={DollarSign} label="Valor Nominal Total" value={formatCurrency(dcf.totalNominal)} sub={nFluxos} size="small" />
         <StatCard
           icon={TrendingUp}
@@ -236,7 +229,7 @@ function FluxoCompletoSummary({ result }: { result: CalculationResult }) {
   const leitura = leituraComparacao(ff);
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">
+      <div className="faixa-kpi">
         <StatCard icon={DollarSign} label="Principal" value={formatCurrency(cron.principal)} size="small" />
         <StatCard icon={TrendingUp} label="Total Pago" value={formatCurrency(cron.totalPago)} size="large" />
         <StatCard
@@ -359,32 +352,27 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
       ) : (
         /* Standard T1/T3/T5 */
         <div className="space-y-4">
-          {/* Hero impact block */}
-          <div className="glass-card rounded-xl p-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
-                Valor Corrigido
-              </p>
-              <p
-                className="font-display font-bold leading-none tabular-nums [overflow-wrap:anywhere]"
-                style={{ fontSize: 'clamp(1.5rem, 2.5vw, 2rem)', color: 'hsl(var(--primary))' }}
-              >
-                {formatCurrency(result.finalAmount)}
-              </p>
-            </div>
-            <div className="flex flex-col sm:items-end gap-1">
-              <span className={`text-2xl font-bold font-mono tabular-nums leading-none ${variationColor}`}>
-                {fmtPct(result.variationPercent, 4, { sinal: true })}
-              </span>
-              <span className="text-xs text-muted-foreground font-mono">
-                Fator {formatFactor(result.accumulatedFactor)}
-              </span>
-            </div>
-          </div>
+          {/* Valor-herói (mockup 01) + KPIs em faixa */}
+          <Panel reg as="section" aria-label="Resultado" className="grid gap-4 p-5">
+            <Readout
+              tamanho="heroi"
+              rotulo={`Valor corrigido em ${formatDate(new Date(result.endDate))}`}
+              prefixo={result.currency === 'USD' ? 'USD' : 'R$'}
+              valor={<>{fmtNum(result.finalAmount)}<span className="cursor-bloco" aria-hidden="true" /></>}
+              data-testid="valor-heroi"
+            />
+            <ReadoutStrip>
+              <Readout rotulo="Fator acum." valor={formatFactor(result.accumulatedFactor)} />
+              <Readout rotulo="Correção" tom={isPositive ? 'alta' : 'queda'} valor={fmtPct(result.variationPercent, 4, { sinal: true })} />
+              <Readout
+                rotulo="Linhas da memória"
+                valor={String(result.memoryRows.length)}
+              />
+              <Readout rotulo="Principal" valor={fmtNum(result.initialAmount)} />
+            </ReadoutStrip>
+          </Panel>
 
-          {/* Supporting stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">
-            <StatCard icon={DollarSign} label="Montante Inicial" value={formatCurrency(result.initialAmount)} size="small" />
+          <div className="faixa-kpi">
             <StatCard
               icon={Calendar}
               label={result.totalAmortized > 0 ? 'Ganho / Amortizado' : 'Ganho Bruto'}
