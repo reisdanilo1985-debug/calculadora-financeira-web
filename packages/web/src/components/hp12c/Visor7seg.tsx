@@ -22,7 +22,7 @@ const SEG: Record<string, string> = {
 
 const W = 16;
 const H = 24;
-const T = 3.4; // segmentos grossos, estilo LCD clássico
+const T = 1.9; // segmentos finos, como na HP 12C real
 const G = 0.4;
 
 function horiz(x: number, y: number, w: number): string {
@@ -71,8 +71,8 @@ function Digito({ ch }: { ch: string }) {
 function Ponto({ virgula }: { virgula: boolean }) {
   return (
     <svg viewBox="0 0 3.6 24" className="hp-seg-pt" aria-hidden="true">
-      <circle cx="1.2" cy="21.2" r="1.25" className="hp-seg-on" />
-      {virgula && <rect x="1.5" y="21.5" width="1.15" height="2.5" rx="0.3" className="hp-seg-on" />}
+      <circle cx="1.2" cy="21.2" r="0.85" className="hp-seg-on" />
+      {virgula && <rect x="1.35" y="21.4" width="0.85" height="2.3" rx="0.25" className="hp-seg-on" />}
     </svg>
   );
 }

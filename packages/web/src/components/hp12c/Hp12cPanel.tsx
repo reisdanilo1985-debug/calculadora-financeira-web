@@ -259,6 +259,7 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
           </div>
         </div>
         {aviso && <div className="hp-breve" role="status">{aviso}</div>}
+        <div className="hp-teclado-caixa">
         <div className="hp-teclado" role="group" aria-label="Teclado da 12C">
           <div className="hp-legs hp-legs-1">
             {['AMORT', 'INT', 'NPV', 'RND', 'IRR'].map((l) => (
@@ -320,13 +321,14 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
                   </>
                 ) : (
                   <>
-                    <span className="hp-rot">{t.id === 'dot' ? (snap.formatoDecimal === 'BR' ? ',' : '.') : t.rotulo}</span>
+                    <span className={`hp-rot${t.serif ? ' hp-rot-serif' : ''}`}>{t.id === 'dot' ? (snap.formatoDecimal === 'BR' ? ',' : '.') : t.rotulo}</span>
                     <span className="hp-leg hp-leg-g">{t.g ?? ''}</span>
                   </>
                 )}
               </span>
             </button>
           ))}
+        </div>
         </div>
       </div>
       <div role="status" aria-live="polite" className="sr-only" data-testid="hp12c-anuncio">{anuncio}</div>

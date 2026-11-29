@@ -71,39 +71,57 @@ test.describe('Etapa 12 · 12C em paisagem 844x390', () => {
     const prop = await page.evaluate(() => {
       const caixa = document.querySelector('.hp-caixa')!.getBoundingClientRect();
       const topo = document.querySelector('.hp-topo')!.getBoundingClientRect();
+      const faixa = document.querySelector('.hp-faixa')!.getBoundingClientRect();
       const visor = document.querySelector('.hp-visor')!.getBoundingClientRect();
+      const painel = document.querySelector('.hp-teclado-caixa')!;
       const c7 = document.querySelector('[data-tecla="7"]')!.getBoundingClientRect();
       const f7 = document.querySelector('[data-tecla="7"] .hp-tecla-face')!.getBoundingClientRect();
       const f8 = document.querySelector('[data-tecla="8"] .hp-tecla-face')!.getBoundingClientRect();
       const face = getComputedStyle(document.querySelector('[data-tecla="7"] .hp-tecla-face')!);
+      const topoCs = getComputedStyle(document.querySelector('.hp-topo')!);
+      const painelCs = getComputedStyle(painel);
       const bg = `${face.backgroundImage} ${face.backgroundColor}`;
       const canais = [...bg.matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g)].map((m) => [Number(m[1]), Number(m[2]), Number(m[3])]);
       const visiveis = canais.filter(([r, g, b,]) => !(r === 0 && g === 0 && b === 0) && !bg.includes(`rgba(${r}, ${g}, ${b}, 0)`));
       const quasePreto = visiveis.length > 0 && visiveis.every(([r, g, b]) => r >= 20 && r <= 45 && g >= 20 && g <= 47 && b >= 20 && b <= 50 && Math.abs(r - g) <= 8);
+      const prata = `${topoCs.backgroundImage} ${topoCs.backgroundColor}`;
+      const prataCanais = [...prata.matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g)].map((m) => [Number(m[1]), Number(m[2]), Number(m[3])]);
+      const prataClara = prataCanais.some(([r, g, b]) => r >= 180 && g >= 175 && b >= 160);
+      const friso = painelCs.borderTopColor;
+      const frisoM = friso.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      const frisoDourado = !!frisoM && Number(frisoM[1]) > Number(frisoM[3]) + 20 && Number(frisoM[1]) >= 140;
       return {
         faixaPct: topo.height / caixa.height,
-        visorFrac: visor.height / topo.height,
+        visorFrac: visor.height / faixa.height,
         aspect: f7.width / f7.height,
         faceWFrac: f7.width / c7.width,
         gapFrac: (f8.left - f7.right) / c7.width,
         quasePreto,
         canais,
+        prataClara,
+        prataCanais,
+        frisoDourado,
+        friso,
+        painelBg: painelCs.backgroundColor,
       };
     });
-    // Faixa do visor ~33% (ref. 1024×473); o LCD preenche a maior parte da faixa.
+    // Faixa prata ~33%; o LCD preenche a maior parte da moldura dourada (não de toda a prata).
     expect(prop.faixaPct).toBeGreaterThanOrEqual(0.30);
     expect(prop.faixaPct).toBeLessThanOrEqual(0.36);
     expect(prop.visorFrac).toBeGreaterThanOrEqual(0.70);
-    expect(m.visorH).toBeGreaterThanOrEqual(Math.round(390 * 0.30 * 0.70)); // LCD ≥ 70% de uma faixa de 30%
-    // Tecla visível: ~62% da célula, ~1,2 de largura/altura, vão ~38% da célula.
-    expect(prop.aspect).toBeGreaterThanOrEqual(1.10);
-    expect(prop.aspect).toBeLessThanOrEqual(1.35);
-    expect(prop.faceWFrac).toBeGreaterThanOrEqual(0.55);
-    expect(prop.faceWFrac).toBeLessThanOrEqual(0.70);
-    expect(prop.gapFrac).toBeGreaterThanOrEqual(0.28);
-    expect(prop.gapFrac).toBeLessThanOrEqual(0.46);
-    // Face quase preta (canais ~20–55: não #000 absoluto, não cinza-chumbo #2e3033).
+    expect(prop.prataClara, `topo deveria ser prata, cores: ${JSON.stringify(prop.prataCanais)}`).toBe(true);
+    expect(prop.frisoDourado, `friso do teclado: ${prop.friso}`).toBe(true);
+    expect(prop.painelBg).toMatch(/rgb\(\s*21,\s*21,\s*21\s*\)/);
+    // Tecla visível: ~72% da célula, ~1,15 de largura/altura, vão ~28% da célula (~26 px em 1024).
+    expect(prop.aspect).toBeGreaterThanOrEqual(1.05);
+    expect(prop.aspect).toBeLessThanOrEqual(1.25);
+    expect(prop.faceWFrac).toBeGreaterThanOrEqual(0.66);
+    expect(prop.faceWFrac).toBeLessThanOrEqual(0.80);
+    expect(prop.gapFrac).toBeGreaterThanOrEqual(0.20);
+    expect(prop.gapFrac).toBeLessThanOrEqual(0.34);
+    // Face quase preta (canais ~20–45: não #000 absoluto, não cinza-chumbo #2e3033).
     expect(prop.quasePreto, `cores da face: ${JSON.stringify(prop.canais)}`).toBe(true);
+
     // legendas f (laranja) e g (azul-claro) com cores próprias
     const cores = await page.evaluate(() => [document.querySelector('.hp-leg-f')!, document.querySelector('.hp-leg-g')!].map((e) => getComputedStyle(e).color));
     expect(cores[0]).toBe('rgb(232, 120, 34)');

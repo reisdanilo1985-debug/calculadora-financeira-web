@@ -22,6 +22,8 @@ export interface Tecla {
   tipo: TipoTecla;
   /** ocupa duas linhas (ENTER) */
   alta?: boolean;
+  /** rótulo em itálico serifado (yˣ, 1/x, x↔y, CLx na HP real) */
+  serif?: boolean;
   /** toque primário ainda não implementado */
   emBreve?: boolean;
   /** f+tecla ainda não implementado (a legenda f é só visual) */
@@ -45,8 +47,8 @@ export const TECLAS: Tecla[] = [
   n('9', { g: 'MEM', aria: '9 (com g: MEM, memória)', gEmBreve: true }),
   { id: 'div', rotulo: '÷', codigo: '/', aria: 'dividir', tipo: 'op' },
   // Linha 2
-  { id: 'ypx', rotulo: 'yˣ', codigo: 'y^x', f: 'PRICE', g: '√x', aria: 'y elevado a x', tipo: 'func', fEmBreve: true },
-  { id: 'inv', rotulo: '1/x', codigo: '1/x', f: 'YTM', g: 'eˣ', aria: 'inverso, 1 dividido por x', tipo: 'func', fEmBreve: true },
+  { id: 'ypx', rotulo: 'yˣ', codigo: 'y^x', f: 'PRICE', g: '√x', aria: 'y elevado a x', tipo: 'func', fEmBreve: true, serif: true },
+  { id: 'inv', rotulo: '1/x', codigo: '1/x', f: 'YTM', g: 'eˣ', aria: 'inverso, 1 dividido por x', tipo: 'func', fEmBreve: true, serif: true },
   { id: 'pt', rotulo: '%T', codigo: '%T', f: 'SL', g: 'LN', aria: '%T, percentual do total', tipo: 'func' },
   { id: 'dp', rotulo: 'Δ%', codigo: 'Δ%', f: 'SOYD', g: 'FRAC', aria: 'Delta percentual', tipo: 'func' },
   { id: 'pc', rotulo: '%', codigo: '%', f: 'DB', g: 'INTG', aria: 'percentual', tipo: 'func' },
@@ -59,8 +61,8 @@ export const TECLAS: Tecla[] = [
   { id: 'rs', rotulo: 'R/S', codigo: 'R/S', f: 'P/R', g: 'PSE', aria: 'R/S, executar ou parar programa', tipo: 'func', emBreve: true, fEmBreve: true, gEmBreve: true },
   { id: 'SST', rotulo: 'SST', codigo: 'SST', f: 'Σ', g: 'BST', aria: 'SST, passo a passo', tipo: 'func', emBreve: true, gEmBreve: true },
   { id: 'rdn', rotulo: 'R↓', codigo: 'R↓', f: 'PRGM', g: 'GTO', aria: 'R, girar a pilha para baixo', tipo: 'func', fEmBreve: true, gEmBreve: true },
-  { id: 'xy', rotulo: 'x↔y', codigo: 'x<>y', f: 'FIN', g: 'x≤y', aria: 'trocar x com y', tipo: 'func', gEmBreve: true },
-  { id: 'CLx', rotulo: 'CLx', codigo: 'CLx', f: 'REG', g: 'x=0', aria: 'CLx, limpar x', tipo: 'func', gEmBreve: true },
+  { id: 'xy', rotulo: 'x↔y', codigo: 'x<>y', f: 'FIN', g: 'x≤y', aria: 'trocar x com y', tipo: 'func', gEmBreve: true, serif: true },
+  { id: 'CLx', rotulo: 'CLx', codigo: 'CLx', f: 'REG', g: 'x=0', aria: 'CLx, limpar x', tipo: 'func', gEmBreve: true, serif: true },
   { id: 'ENTER', rotulo: 'ENTER', codigo: 'ENTER', g: 'LSTx', aria: 'ENTER', tipo: 'enter', alta: true },
   n('1', { g: 'x̂,r', aria: '1 (com g: x̂,r, estimativa de x)' }),
   n('2', { g: 'ŷ,r', aria: '2 (com g: ŷ,r, estimativa de y)' }),
