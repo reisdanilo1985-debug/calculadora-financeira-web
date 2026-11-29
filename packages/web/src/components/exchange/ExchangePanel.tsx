@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { mensagemErro } from '@/lib/erros';
 import { Download, TrendingUp, Globe, BarChart3, AlertCircle, ArrowLeftRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -167,6 +168,7 @@ export function ExchangePanel() {
   const [selectedCurrencies, setSelectedCurrencies] = useState<string[]>(['USD', 'EUR']);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [podeRepetir, setPodeRepetir] = useState(false);
   
   const [rates, setRates] = useState<ExchangeRateData[] | null>(null);
   const [summaries, setSummaries] = useState<ExchangeSummaryData[] | null>(null);
@@ -179,20 +181,24 @@ export function ExchangePanel() {
 
   const handleFetch = async () => {
     if (selectedCurrencies.length === 0) {
+      setPodeRepetir(false);
       setError('Selecione pelo menos uma moeda.');
       return;
     }
     if (!startDate || !endDate) {
+      setPodeRepetir(false);
       setError('Informe as datas inicial e final.');
       return;
     }
     // Datas 'AAAA-MM-DD' comparam como texto; um único dia (início = fim) é permitido.
     if (startDate > endDate) {
+      setPodeRepetir(false);
       setError('Data inicial não pode ser posterior à final.');
       return;
     }
 
     setError('');
+    setPodeRepetir(false);
     setLoading(true);
     try {
       // Enviadas como data civil 'AAAA-MM-DD' (sem hora nem fuso).
@@ -202,7 +208,8 @@ export function ExchangePanel() {
       setSummaries(summaryData);
       setRates(ratesData);
     } catch (err: any) {
-      setError(err.response?.data?.error || err.message || 'Erro ao buscar taxas de câmbio');
+      setPodeRepetir(true);
+      setError(mensagemErro(err, 'Erro ao buscar taxas de câmbio.'));
     } finally {
       setLoading(false);
     }
@@ -311,9 +318,10 @@ export function ExchangePanel() {
           </div>
 
           {error && (
-            <div role="alert" className="flex items-center gap-2 text-sm text-erro bg-destructive/10 p-3 rounded border border-destructive/20">
-              <AlertCircle className="h-4 w-4" />
-              {error}
+            <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-erro bg-destructive/10 p-3 rounded border border-destructive/20">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+              {podeRepetir && <Button type="button" variant="outline" size="sm" className="ml-auto shrink-0" disabled={loading} onClick={handleFetch}>Tentar de novo</Button>}
             </div>
           )}
 

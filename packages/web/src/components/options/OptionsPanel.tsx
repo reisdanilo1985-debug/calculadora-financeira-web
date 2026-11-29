@@ -1,4 +1,5 @@
 import { NumberField } from '@/components/ui/number-field';
+import { mensagemErro } from '@/lib/erros';
 import React, { useMemo, useRef, useState } from 'react';
 import { simulateOptions, getOptionsUnderlying } from '@/lib/api';
 import type { OptionLeg, OptionsSimulationInput, OptionsSimulationResult } from '@/lib/api';
@@ -109,7 +110,7 @@ export function OptionsPanel() {
       const quote = await getOptionsUnderlying(input.market.symbol);
       setInput(v => ({ ...v, market: { ...v.market, spot: quote.price }, grid: { ...v.grid, spotMin: +(quote.price * .7).toFixed(2), spotMax: +(quote.price * 1.3).toFixed(2) } }));
       setMessage(`${quote.symbol}: ${money(quote.price)} · ${quote.source}${quote.delayed ? ' (cotação possivelmente atrasada)' : ''}`);
-    } catch (error: any) { setMessage(error.response?.data?.error || 'Cotação indisponível; mantenha o preço manual.'); }
+    } catch (error: any) { setMessage(mensagemErro(error, 'Cotação indisponível; mantenha o preço manual.')); }
     finally { setQuoteLoading(false); }
   };
 
@@ -121,7 +122,7 @@ export function OptionsPanel() {
         : input;
       setResult(await simulateOptions(request));
     }
-    catch (error: any) { setResult(null); setMessage(error.response?.data?.error || error.message || 'Não foi possível simular.'); }
+    catch (error: any) { setResult(null); setMessage(mensagemErro(error, 'Não foi possível simular.')); }
     finally { setLoading(false); }
   };
 

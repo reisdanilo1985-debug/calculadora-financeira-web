@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { mensagemErro } from '@/lib/erros';
 import { WaccForm } from './WaccForm';
 import { WaccResult as WaccResultComp } from './WaccResult';
 import { WaccMemory } from './WaccMemory';
@@ -32,16 +33,18 @@ export function WaccPanel() {
   const [result, setResult] = useState<WaccResultType | null>(null);
   const [lastRequest, setLastRequest] = useState<WaccRequest | null>(null);
   const [activeSubTab, setActiveSubTab] = useState('resultado');
+  const [error, setError] = useState<string | null>(null);
 
   const handleCalculate = async (data: WaccRequest) => {
     setLoading(true);
+    setError(null);
     try {
       const res = await runWaccCalculation(data);
       setResult(res);
       setLastRequest(data);
       setActiveSubTab('resultado');
     } catch (err) {
-      console.error('Falha no cálculo WACC:', err);
+      setError(mensagemErro(err, 'Erro ao calcular o WACC.') || null);
     } finally {
       setLoading(false);
     }
@@ -62,6 +65,11 @@ export function WaccPanel() {
 
       {/* ── Main: Resultados e Memorial ── */}
       <section className="overflow-y-auto bg-transparent relative p-6">
+        {error && (
+          <div role="alert" className="mb-4 p-3 rounded-lg border border-destructive/20 bg-destructive/10 text-erro text-sm">
+            {error}
+          </div>
+        )}
         {result && lastRequest ? (
           <div className="space-y-6 max-w-4xl mx-auto">
             <Tabs value={activeSubTab} onValueChange={setActiveSubTab} className="w-full">

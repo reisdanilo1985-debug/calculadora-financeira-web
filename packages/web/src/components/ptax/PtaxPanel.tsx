@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { mensagemErro } from '@/lib/erros';
 import { fmtNum } from '@/lib/formatacao';
 import { NumberField } from '@/components/ui/number-field';
 import { Download, Landmark, AlertCircle, HelpCircle, X, FileSpreadsheet, BookOpen } from 'lucide-react';
@@ -130,28 +131,33 @@ export function PtaxPanel() {
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [podeRepetir, setPodeRepetir] = useState(false);
   const [summary, setSummary] = useState<PtaxSummaryData | null>(null);
   const [conversionAmount, setConversionAmount] = useState<number | undefined>(undefined);
 
   const handleFetch = async () => {
     if (!startDate || !endDate) {
+      setPodeRepetir(false);
       setError('Informe as datas inicial e final.');
       return;
     }
     // Datas 'AAAA-MM-DD' comparam como texto; um único dia (início = fim) é permitido.
     if (startDate > endDate) {
+      setPodeRepetir(false);
       setError('Data inicial não pode ser posterior à final.');
       return;
     }
 
     setError('');
+    setPodeRepetir(false);
     setLoading(true);
     try {
       // Enviadas como data civil 'AAAA-MM-DD' (sem hora nem fuso).
       const data = await getPtaxSummary(currency, startDate, endDate, bulletin);
       setSummary(data);
     } catch (err: any) {
-      setError(err.response?.data?.error || err.message || 'Erro ao buscar dados do PTAX da base Olinda do BCB.');
+      setPodeRepetir(true);
+      setError(mensagemErro(err, 'Erro ao buscar dados do PTAX da base Olinda do BCB.'));
     } finally {
       setLoading(false);
     }
@@ -305,9 +311,10 @@ export function PtaxPanel() {
           </div>
 
           {error && (
-            <div role="alert" className="flex items-center gap-2 text-sm text-erro bg-destructive/10 p-3 rounded border border-destructive/20">
+            <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-erro bg-destructive/10 p-3 rounded border border-destructive/20">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
+              {podeRepetir && <Button type="button" variant="outline" size="sm" className="ml-auto shrink-0" disabled={loading} onClick={handleFetch}>Tentar de novo</Button>}
             </div>
           )}
 

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { mensagemErro } from '@/lib/erros';
 import { RetirementForm } from './RetirementForm';
 import { RetirementResult } from './RetirementResult';
 import { runRetirementCalculation, RetirementRequest, RetirementResultData } from '@/lib/api';
@@ -20,7 +21,7 @@ export function RetirementPanel() {
       setResult(res);
       setActiveSubTab('resultado');
     } catch (err: any) {
-      setError(err?.response?.data?.error || 'Erro ao processar simulação');
+      setError(mensagemErro(err, 'Erro ao processar simulação.'));
     } finally {
       setLoading(false);
     }
@@ -42,7 +43,7 @@ export function RetirementPanel() {
       {/* ── Main: Resultados ── */}
       <section className="overflow-y-auto bg-transparent relative p-6">
         {error && (
-          <div className="mb-4 p-3 rounded-lg border border-red-500/20 bg-red-500/10 text-red-400 text-sm">
+          <div role="alert" className="mb-4 p-3 rounded-lg border border-destructive/20 bg-destructive/10 text-erro text-sm">
             {error}
           </div>
         )}

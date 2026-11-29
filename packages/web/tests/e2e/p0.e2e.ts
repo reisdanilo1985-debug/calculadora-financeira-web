@@ -157,9 +157,9 @@ test.describe('P0-7 erros, resultado obsoleto e rolagem', () => {
     await abrirCorrecaoCdi(page);
     await page.route('**/api/calcular', (r) => r.abort('internetdisconnected'));
     await calcular(page);
-    const alerta = page.getByRole('alert').filter({ hasText: 'Sem conexão' });
+    const alerta = page.getByRole('alert').filter({ hasText: /está sem internet|Não consegui falar/ });
     await expect(alerta).toBeVisible();
-    await expect(alerta).toHaveText(/Sem conexão\. Este cálculo precisa de internet\./);
+    await expect(alerta).toHaveText(/Não consegui falar com o servidor de dados/);
     expect(await page.locator('body').innerText()).not.toMatch(/Network Error|ao lado/);
     const razao = await alerta.evaluate((el) => {
       const lum = (c: string) => {
@@ -181,7 +181,7 @@ test.describe('P0-7 erros, resultado obsoleto e rolagem', () => {
     await abrirCorrecaoCdi(page);
     await page.route('**/api/calcular', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' }));
     await calcular(page);
-    await expect(page.getByRole('alert').filter({ hasText: 'O servidor teve um problema' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'O servidor de dados teve um problema' })).toBeVisible();
   });
 
   test('trocar de tese limpa o resultado e ignora a resposta atrasada', async ({ page }) => {

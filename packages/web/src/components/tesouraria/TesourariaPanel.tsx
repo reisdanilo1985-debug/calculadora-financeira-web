@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { mensagemErro } from '@/lib/erros';
 import { Landmark, RefreshCw, CheckCircle2, AlertTriangle, Calculator } from 'lucide-react';
 import {
   Select,
@@ -84,7 +85,7 @@ export function TesourariaPanel() {
       const data = await runTesourariaCalc(selected, body);
       setResult({ body, data });
     } catch (err: any) {
-      setError(err.response?.data?.error || err.message || 'Erro no cálculo. Revise os parâmetros — taxas em %, prazos em dias.');
+      setError(mensagemErro(err, 'Erro no cálculo. Revise os parâmetros — taxas em %, prazos em dias.'));
       setResult(null);
     } finally {
       setCalcLoading(false);
