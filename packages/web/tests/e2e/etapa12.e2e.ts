@@ -46,7 +46,7 @@ test.describe('Etapa 12 · 12C em paisagem 844x390', () => {
     await expect(page.locator('[data-hp12c]')).toBeVisible();
   }
 
-  test('grade 10×4 visível, sem rolagem, teclas ≥ 44 px, visor 56–64 px, legendas sem corte', async ({ page }) => {
+  test('grade 10×4 visível, sem rolagem, alvos ≥ 44 px, faixa do visor ~33%, proporção das teclas, legendas sem corte', async ({ page }) => {
     await entrar(page);
     const teclas = page.locator('.hp-tecla');
     await expect(teclas).toHaveCount(39); // 10×4 = 40 células; ENTER ocupa duas
@@ -66,10 +66,44 @@ test.describe('Etapa 12 · 12C em paisagem 844x390', () => {
     });
     expect(m.sh).toBeLessThanOrEqual(m.ch);
     expect(m.sw).toBeLessThanOrEqual(m.cw);
-    expect(m.visorH).toBeGreaterThanOrEqual(56);
-    expect(m.visorH).toBeLessThanOrEqual(64);
     expect(m.cortes).toEqual([]);
     expect(m.fonte).toBeGreaterThanOrEqual(12);
+    const prop = await page.evaluate(() => {
+      const caixa = document.querySelector('.hp-caixa')!.getBoundingClientRect();
+      const topo = document.querySelector('.hp-topo')!.getBoundingClientRect();
+      const visor = document.querySelector('.hp-visor')!.getBoundingClientRect();
+      const c7 = document.querySelector('[data-tecla="7"]')!.getBoundingClientRect();
+      const f7 = document.querySelector('[data-tecla="7"] .hp-tecla-face')!.getBoundingClientRect();
+      const f8 = document.querySelector('[data-tecla="8"] .hp-tecla-face')!.getBoundingClientRect();
+      const face = getComputedStyle(document.querySelector('[data-tecla="7"] .hp-tecla-face')!);
+      const bg = `${face.backgroundImage} ${face.backgroundColor}`;
+      const canais = [...bg.matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g)].map((m) => [Number(m[1]), Number(m[2]), Number(m[3])]);
+      const visiveis = canais.filter(([r, g, b,]) => !(r === 0 && g === 0 && b === 0) && !bg.includes(`rgba(${r}, ${g}, ${b}, 0)`));
+      const quasePreto = visiveis.length > 0 && visiveis.every(([r, g, b]) => r >= 20 && r <= 45 && g >= 20 && g <= 47 && b >= 20 && b <= 50 && Math.abs(r - g) <= 8);
+      return {
+        faixaPct: topo.height / caixa.height,
+        visorFrac: visor.height / topo.height,
+        aspect: f7.width / f7.height,
+        faceWFrac: f7.width / c7.width,
+        gapFrac: (f8.left - f7.right) / c7.width,
+        quasePreto,
+        canais,
+      };
+    });
+    // Faixa do visor ~33% (ref. 1024×473); o LCD preenche a maior parte da faixa.
+    expect(prop.faixaPct).toBeGreaterThanOrEqual(0.30);
+    expect(prop.faixaPct).toBeLessThanOrEqual(0.36);
+    expect(prop.visorFrac).toBeGreaterThanOrEqual(0.70);
+    expect(m.visorH).toBeGreaterThanOrEqual(Math.round(390 * 0.30 * 0.70)); // LCD ≥ 70% de uma faixa de 30%
+    // Tecla visível: ~62% da célula, ~1,2 de largura/altura, vão ~38% da célula.
+    expect(prop.aspect).toBeGreaterThanOrEqual(1.10);
+    expect(prop.aspect).toBeLessThanOrEqual(1.35);
+    expect(prop.faceWFrac).toBeGreaterThanOrEqual(0.55);
+    expect(prop.faceWFrac).toBeLessThanOrEqual(0.70);
+    expect(prop.gapFrac).toBeGreaterThanOrEqual(0.28);
+    expect(prop.gapFrac).toBeLessThanOrEqual(0.46);
+    // Face quase preta (canais ~20–55: não #000 absoluto, não cinza-chumbo #2e3033).
+    expect(prop.quasePreto, `cores da face: ${JSON.stringify(prop.canais)}`).toBe(true);
     // legendas f (laranja) e g (azul-claro) com cores próprias
     const cores = await page.evaluate(() => [document.querySelector('.hp-leg-f')!, document.querySelector('.hp-leg-g')!].map((e) => getComputedStyle(e).color));
     expect(cores[0]).toBe('rgb(232, 120, 34)');

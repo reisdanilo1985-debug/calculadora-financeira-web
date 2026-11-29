@@ -42,7 +42,7 @@ test.describe('Etapa 14 · toque (tátil + realce verde)', () => {
     const vib = await page.evaluate(() => (window as unknown as { __vib: unknown[] }).__vib);
     expect(vib).toEqual([25]);
     await expect(tecla7).toHaveClass(/hp-toque/);
-    const verde = await tecla7.evaluate((el) => {
+    const verde = await tecla7.locator('.hp-tecla-face').evaluate((el) => {
       const o = getComputedStyle(el, '::after');
       return { opacity: o.opacity, bg: o.backgroundColor };
     });

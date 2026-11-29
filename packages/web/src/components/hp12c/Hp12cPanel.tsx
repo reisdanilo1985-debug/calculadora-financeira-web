@@ -73,6 +73,16 @@ function GireOverlay({ onRetrato, onSair, refEl }: { onRetrato: () => void; onSa
   );
 }
 
+
+/** Grade 8 faixas (legenda f + tecla) × 4 linhas. ENTER ocupa as teclas das linhas 3 e 4. */
+function posicaoTecla(t: Tecla, i: number): React.CSSProperties {
+  if (t.alta) return { gridColumn: 6, gridRow: '6 / span 3' };
+  const linha = i < 10 ? 0 : i < 20 ? 1 : i < 30 ? 2 : 3;
+  const naLinha = linha < 3 ? i % 10 : i - 30; // L4: 9 teclas (ENTER já ocupou a col. 6)
+  const col = linha < 3 ? naLinha + 1 : (naLinha < 5 ? naLinha + 1 : naLinha + 2);
+  return { gridColumn: col, gridRow: [2, 4, 6, 8][linha] };
+}
+
 const PASSOS = [
   'Digite um número e toque em ENTER para empilhar (RPN: primeiro os dois números, depois a operação). Ex.: 2 ENTER 3 + = 5.',
   'Financeiro: digite o valor e toque na tecla da variável (n, i, PV, PMT, FV) para guardá-la; toque na variável logo após outra tecla financeira (n, i, PV, PMT, FV) para calculá-la; qualquer outra tecla antes faz a variável GUARDAR o valor do visor. Ex.: 100000 PV · 1 i · 360 n · PMT.',
@@ -276,7 +286,8 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
               </div>
             </div>
           </div>
-          {TECLAS.map(t => (
+          <div className="hp-legs hp-legs-4" aria-hidden="true" />
+          {TECLAS.map((t, i) => (
             <button
               key={t.id}
               type="button"
@@ -284,6 +295,7 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
               data-tipo={t.tipo}
               aria-label={rotuloAria(t, snap.f, snap.g)}
               aria-pressed={t.tipo === 'f' ? snap.f : t.tipo === 'g' ? snap.g : undefined}
+              style={posicaoTecla(t, i)}
               onPointerDown={e => {
                 if (!aoPointerDownTecla(e)) return;
                 iniciarToqueVisual(t.id);
@@ -300,17 +312,19 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
               }}
               className={`hp-tecla ${t.alta ? 'hp-alta' : ''} ${toqueId === t.id ? CLASSE_TOQUE : ''}`}
             >
-              {t.alta ? (
-                <>
-                  <span aria-hidden className="hp-enter-letras">{'ENTER'.split('').map((c, i) => <span key={i}>{c}</span>)}</span>
-                  <span aria-hidden className="hp-leg hp-leg-g">{t.g}</span>
-                </>
-              ) : (
-                <>
-                  <span aria-hidden className="hp-rot">{t.id === 'dot' ? (snap.formatoDecimal === 'BR' ? ',' : '.') : t.rotulo}</span>
-                  <span aria-hidden className="hp-leg hp-leg-g">{t.g ?? ''}</span>
-                </>
-              )}
+              <span className="hp-tecla-face" aria-hidden>
+                {t.alta ? (
+                  <>
+                    <span className="hp-enter-letras">{'ENTER'.split('').map((c, i) => <span key={i}>{c}</span>)}</span>
+                    <span className="hp-leg hp-leg-g">{t.g}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="hp-rot">{t.id === 'dot' ? (snap.formatoDecimal === 'BR' ? ',' : '.') : t.rotulo}</span>
+                    <span className="hp-leg hp-leg-g">{t.g ?? ''}</span>
+                  </>
+                )}
+              </span>
             </button>
           ))}
         </div>
