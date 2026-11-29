@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-/** Etapa 9 (390x844): vidro, mesh, contagem do número, abas, fallbacks e contraste sobre o fundo animado. */
+/** Etapas 9 e 10 (390x844): vidro, mesh estático, contagem do número, abas, fallbacks, foco da gaveta, hierarquia e contraste. */
 const TOTAL_PAGO = 'R$ 106.618,55';
 
 async function calcularPrice(page: Page) {
@@ -33,32 +33,44 @@ test('contagem: o texto final está no DOM desde o início e a contagem termina 
 });
 
 test('contagem: há quadros intermediários pt-BR durante a animação', async ({ page }) => {
-  await page.goto('/#/app/calculadora');
-  await page.evaluate(() => {
+  await page.addInitScript(() => {
     (window as any).__quadros = [];
     new MutationObserver((ms) => ms.forEach((m) => {
       const v = (m.target as HTMLElement).dataset?.frame; if (v) (window as any).__quadros.push(v);
-    })).observe(document.body, { attributes: true, attributeFilter: ['data-frame'], subtree: true });
+    })).observe(document, { attributes: true, attributeFilter: ['data-frame'], subtree: true });
   });
   await calcularPrice(page);
   await expect(page.locator('.contador[data-contando]')).toHaveCount(0, { timeout: 3000 });
   const q: string[] = await page.evaluate(() => (window as any).__quadros);
-  expect(q.length).toBeGreaterThan(5);
+  // invariantes de formato (a quantidade de quadros depende da CPU: só exige que existam)
+  expect(q.length).toBeGreaterThan(0);
   expect(q.every((s) => /^R\$\s\d{1,3}(\.\d{3})*,\d{2}$|^\d{1,3}(\.\d{3})*(,\d+)?(%|\s.*)?$/.test(s))).toBe(true);
 });
 
 test.describe('movimento reduzido', () => {
   test.use({ reducedMotion: 'reduce' });
-  test('valor direto, sem contagem, sem varredura e sem animação do mesh', async ({ page }) => {
+  test('valor direto, sem contagem, sem filete e sem nenhuma animação de entrada (resultado, gaveta, diálogo)', async ({ page }) => {
     await calcularPrice(page);
     await expect(page.locator('.contador[data-contando]')).toHaveCount(0);
     await expect(page.locator('[data-kpi]', { hasText: 'Total Pago' }).locator('[data-valor]')).toHaveText(TOTAL_PAGO);
     const r = await page.evaluate(() => ({
       mesh: getComputedStyle(document.body, '::before').animationName,
-      varredura: getComputedStyle(document.querySelector('.faixa-kpi')!, '::before').display,
+      filete: getComputedStyle(document.querySelector('.faixa-kpi')!, '::before').display,
+      resultado: getComputedStyle(document.querySelector('[data-resultado] > *:last-child')!).animationName,
     }));
     expect(r.mesh).toBe('none');
-    expect(r.varredura).toBe('none');
+    expect(r.filete).toBe('none');
+    expect(r.resultado).toBe('none');
+    await page.getByRole('button', { name: 'Abrir menu' }).click();
+    const gaveta = await page.evaluate(() => ({
+      overlay: getComputedStyle(document.querySelector('[role="dialog"][aria-label="Menu de seções"] > div')!).animationName,
+      nav: getComputedStyle(document.querySelector('[role="dialog"][aria-label="Menu de seções"] > nav')!).animationName,
+    }));
+    expect(gaveta).toEqual({ overlay: 'none', nav: 'none' });
+    await page.keyboard.press('Escape');
+    await page.getByTestId('abrir-historico').click();
+    const dlg = await page.locator('[role="dialog"]:not([aria-label="Menu de seções"])').first().evaluate((e) => getComputedStyle(e).animationName);
+    expect(dlg).toBe('none');
   });
 });
 
@@ -82,24 +94,62 @@ test('menos transparência / mais contraste: vidro opaco', async ({ page }) => {
   expect(bg).not.toMatch(/rgba/);
 });
 
-test('no máximo 4 camadas de blur simultâneas (resultado, menu, histórico)', async ({ page }) => {
+test('no máximo 4 camadas de blur; herói sem blur; com modal as barras ficam opacas; popover de ajuda não conta como modal', async ({ page }) => {
   await page.goto('/#/app/calculadora');
   await page.locator('[data-bottom-nav]').waitFor();
   const base = await comBlur(page);
   expect(base).toBeGreaterThan(0);
   expect(base).toBeLessThanOrEqual(4);
+  const alfaNav = () => page.locator('[data-bottom-nav]').evaluate((e) => Number(getComputedStyle(e).backgroundColor.match(/[\d.]+/g)![3] ?? 1));
+  expect(await alfaNav()).toBeLessThan(0.9); // vidro de verdade em repouso
   await calcularPrice(page);
-  await page.waitForTimeout(800);
   expect(await comBlur(page)).toBeLessThanOrEqual(4);
+  expect(await page.locator('.vidro-heroi').first().evaluate((e) => getComputedStyle(e).backdropFilter)).toBe('none');
   await page.getByRole('button', { name: 'Mais seções' }).click();
-  await page.waitForTimeout(400);
+  await expect(page.getByRole('dialog').first()).toBeVisible();
   expect(await comBlur(page)).toBeLessThanOrEqual(4);
+  expect(await alfaNav()).toBeGreaterThanOrEqual(0.95); // sem blur, sem vazar texto nítido
   await page.keyboard.press('Escape');
   await page.getByTestId('abrir-historico').click();
-  await page.waitForTimeout(400);
+  await expect(page.getByRole('dialog').first()).toBeVisible();
   const n = await comBlur(page);
   expect(n).toBeGreaterThan(0);
   expect(n).toBeLessThanOrEqual(4);
+  expect(await alfaNav()).toBeGreaterThanOrEqual(0.95);
+});
+
+test('popover de ajuda (role=dialog não modal) mantém o vidro das barras', async ({ page }) => {
+  await page.goto('/#/app/calculadora');
+  await page.locator('[data-bottom-nav]').waitFor();
+  const ajuda = page.getByRole('button', { name: /ajuda|como usar/i }).first();
+  test.skip(!(await ajuda.count()), 'sem botão de ajuda neste layout');
+  await ajuda.click();
+  await expect(page.locator('[role="dialog"][data-nao-modal]')).toBeVisible();
+  const alfa = await page.locator('[data-bottom-nav]').evaluate((e) => Number(getComputedStyle(e).backgroundColor.match(/[\d.]+/g)![3] ?? 1));
+  expect(alfa).toBeLessThan(0.9);
+});
+
+test('gaveta do menu: Tab/Shift+Tab não escapam e o foco volta ao botão que abriu', async ({ page }) => {
+  await page.goto('/#/app/calculadora');
+  const abrir = page.getByRole('button', { name: 'Abrir menu' });
+  await abrir.click();
+  const dentro = () => page.evaluate(() => !!document.activeElement?.closest('[role="dialog"][aria-label="Menu de seções"]'));
+  expect(await dentro()).toBe(true);
+  for (let i = 0; i < 16; i++) { await page.keyboard.press('Tab'); expect(await dentro(), `Tab ${i + 1}`).toBe(true); }
+  for (let i = 0; i < 16; i++) { await page.keyboard.press('Shift+Tab'); expect(await dentro(), `Shift+Tab ${i + 1}`).toBe(true); }
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Menu de seções' })).toHaveCount(0);
+  await expect(abrir).toBeFocused();
+});
+
+test('hierarquia: Total Pago é o maior valor da faixa e o único em âmbar (Fluxo Completo)', async ({ page }) => {
+  await calcularPrice(page);
+  const v = (rotulo: string) => page.locator('[data-kpi]', { hasText: rotulo }).locator('[data-valor]').first()
+    .evaluate((e) => ({ px: parseFloat(getComputedStyle(e).fontSize), cor: getComputedStyle(e).color }));
+  const [pago, juros, principal] = [await v('Total Pago'), await v('Total Juros'), await v('Principal')];
+  expect(pago.px).toBeGreaterThan(juros.px);
+  expect(pago.px).toBeGreaterThan(principal.px);
+  expect(pago.cor).not.toBe(juros.cor);
 });
 
 test('abas trocam sem erro e com entrada curta', async ({ page }) => {
@@ -114,49 +164,52 @@ test('abas trocam sem erro e com entrada curta', async ({ page }) => {
   expect(erros).toEqual([]);
 });
 
-test('ripple: toque no Calcular grava --x/--y e marca data-ripple; haptic chamado com 10', async ({ page }) => {
+test('haptic: 10 ms só na ENTREGA do resultado; envio inválido vibra o padrão de erro; ripple grava --x/--y', async ({ page }) => {
   await page.addInitScript(() => { (window as any).__vib = []; (navigator as any).vibrate = (p: unknown) => { (window as any).__vib.push(p); return true; }; });
   await page.goto('/#/app/calculadora');
   const btn = page.getByRole('button', { name: 'Calcular', exact: true });
-  await btn.tap();
-  const vib = await page.evaluate(() => (window as any).__vib);
-  expect(vib[0]).toBe(10);
+  await btn.tap(); // formulário vazio: inválido
   expect(await btn.evaluate((e) => (e as HTMLElement).style.getPropertyValue('--x'))).toMatch(/px$/);
+  const vib0: unknown[] = await page.evaluate(() => (window as any).__vib);
+  expect(vib0).toEqual([[30, 60, 30]]);
+  await calcularPrice(page);
+  const vib: unknown[] = await page.evaluate(() => (window as any).__vib);
+  expect(vib).toContain(10);
 });
 
-test('mesh pausa com a aba oculta', async ({ page }) => {
+test('mesh é estático (sem animação nem will-change) e o ticker pausa com a aba oculta', async ({ page }) => {
   await page.goto('/#/app/calculadora');
+  const m = await page.evaluate(() => { const s = getComputedStyle(document.body, '::before'); return { a: s.animationName, w: s.willChange }; });
+  expect(m).toEqual({ a: 'none', w: 'auto' });
   await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<div id="__mq" class="animate-marquee"></div>');
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  expect(await page.evaluate(() => getComputedStyle(document.body, '::before').animationPlayState)).toBe('paused');
+  expect(await page.evaluate(() => getComputedStyle(document.getElementById('__mq')!).animationPlayState)).toBe('paused');
 });
 
-/* ── Contraste AA sobre o fundo animado: amostra pixels reais atrás do texto (texto escondido) no pior quadro do mesh ── */
-test('contraste ≥ 4,5:1 do texto sobre vidro/mesh (pixels reais, pior quadro)', async ({ page }) => {
-  await calcularPrice(page);
-  await page.waitForTimeout(1500);
-  await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
-  const alvos = await page.evaluate(() => {
-    const lista: { x: number; y: number; w: number; h: number; cor: string; nome: string }[] = [];
-    const sel = ['.lbl', '[data-valor]', '.tag', '.memorial dd', '[data-bottom-nav] button span', '[data-action-bar] button', 'header a span'];
-    for (const s of sel) {
-      const els = [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getClientRects().length && e.textContent?.trim());
-      for (const e of els.slice(0, 6)) {
-        const r = e.getBoundingClientRect();
-        if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > innerHeight) continue;
-        lista.push({ x: Math.max(0, r.x), y: Math.max(0, r.y), w: Math.min(r.width, innerWidth - r.x), h: Math.min(r.height, innerHeight - r.y), cor: getComputedStyle(e).color, nome: s });
-      }
-    }
-    return lista;
-  });
-  expect(alvos.length).toBeGreaterThan(8);
-  await page.addStyleTag({ content: '*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important} svg{visibility:hidden!important} .btn-ripple{background:transparent!important}' });
+/* ── Contraste AA sobre o vidro/mesh: pixels reais atrás do texto (só o texto escondido), em 3 posições de rolagem e com modal ── */
+async function contrasteMinimo(page: Page): Promise<Record<string, number>> {
   const piores: Record<string, number> = {};
-  for (const atraso of [0, -26, -52]) {
-    await page.evaluate((d) => { document.documentElement.style.setProperty('--d', `${d}s`); const st = document.getElementById('__mesh') ?? document.head.appendChild(Object.assign(document.createElement('style'), { id: '__mesh' })); st.textContent = `body::before{animation-play-state:paused!important;animation-delay:var(--d)!important}`; }, atraso);
-    await page.waitForTimeout(150);
+  const sel = ['.lbl', '[data-valor]', '.tag', '.memorial dd', '[data-bottom-nav] button span', '[data-action-bar] button', 'header a span', '[role="alert"]'];
+  const medir = async () => {
+    await page.evaluate(() => document.getElementById('__oculta')?.remove());
+    const alvos = await page.evaluate((sel) => {
+      const lista: { x: number; y: number; w: number; h: number; cor: string; nome: string }[] = [];
+      for (const s of sel) {
+        for (const e of [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getClientRects().length && e.textContent?.trim()).slice(0, 40)) {
+          const r = e.getBoundingClientRect();
+          const x0 = Math.max(0, r.left), y0 = Math.max(0, r.top), x1 = Math.min(innerWidth, r.right), y1 = Math.min(innerHeight, r.bottom);
+          if (x1 - x0 < 8 || y1 - y0 < 8) continue; // só a interseção visível
+          const topo = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2);
+          if (!topo || !(e === topo || e.contains(topo) || topo.contains(e))) continue; // coberto por barra/diálogo: o usuário não o lê ali
+          lista.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0, cor: getComputedStyle(e).color, nome: s });
+        }
+      }
+      return lista;
+    }, sel);
+    await page.addStyleTag({ content: '*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important} svg{visibility:hidden!important} .btn-ripple{background:transparent!important}' }).then((h) => h.evaluate((e) => (e.id = '__oculta')));
     const png = (await page.screenshot()).toString('base64');
     const razoes: { nome: string; r: number }[] = await page.evaluate(async ({ png, alvos }) => {
       const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
@@ -164,20 +217,34 @@ test('contraste ≥ 4,5:1 do texto sobre vidro/mesh (pixels reais, pior quadro)'
       const ctx = c.getContext('2d')!; ctx.drawImage(img, 0, 0);
       const k = img.width / innerWidth;
       const lum = (r: number, g: number, b: number) => [r, g, b].map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
-      return alvos.map((a: any) => {
+      return alvos.map((a) => {
         const d = ctx.getImageData(Math.floor(a.x * k), Math.floor(a.y * k), Math.max(1, Math.floor(a.w * k)), Math.max(1, Math.floor(a.h * k))).data;
-        let max = 0, min = 1;
-        for (let i = 0; i < d.length; i += 4) { const l = lum(d[i], d[i + 1], d[i + 2]); if (l > max) max = l; if (l < min) min = l; }
-        const m = a.cor.match(/[\d.]+/g).map(Number);
+        let max = 0;
+        for (let i = 0; i < d.length; i += 4) max = Math.max(max, lum(d[i], d[i + 1], d[i + 2]));
+        const m = a.cor.match(/[\d.]+/g)!.map(Number);
         const lt = lum(m[0], m[1], m[2]);
-        // texto claro: pior fundo = o mais claro; texto escuro (tinta sobre âmbar): pior fundo = o mais escuro
-        const r = lt > 0.3 ? (lt + 0.05) / (max + 0.05) : (max + 0.05) / (lt + 0.05) * (lt > max ? 1 : 1);
         return { nome: a.nome, r: lt >= max ? (lt + 0.05) / (max + 0.05) : (max + 0.05) / (lt + 0.05) };
       });
     }, { png, alvos });
     for (const x of razoes) piores[x.nome] = Math.min(piores[x.nome] ?? 99, x.r);
+  };
+  for (const y of [0, 450, 1000]) {
+    await page.evaluate(() => document.getElementById('__oculta')?.remove());
+    await page.evaluate((y) => window.scrollTo(0, y), y);
+    await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBeGreaterThanOrEqual(0);
+    await medir();
   }
+  await page.evaluate(() => document.getElementById('__oculta')?.remove());
+  return piores;
+}
+
+test('contraste ≥ 4,5:1 do texto sobre vidro/mesh (pixels reais, 3 posições de rolagem)', async ({ page }) => {
+  await calcularPrice(page);
+  await expect(page.locator('.contador[data-contando]')).toHaveCount(0, { timeout: 3000 });
+  await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
+  const piores = await contrasteMinimo(page);
   console.log('contraste pior caso por seletor:', JSON.stringify(Object.fromEntries(Object.entries(piores).map(([k, v]) => [k, +v.toFixed(2)]))));
+  expect(Object.keys(piores).length).toBeGreaterThan(5);
   for (const [nome, r] of Object.entries(piores)) {
     if (nome === '[data-action-bar] button') continue; // botão âmbar: tinta escura sobre âmbar sólido (par já medido em contraste.test.ts)
     expect(r, nome).toBeGreaterThanOrEqual(4.5);

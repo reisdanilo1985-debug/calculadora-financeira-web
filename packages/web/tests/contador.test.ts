@@ -11,6 +11,10 @@ afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 const novoEl = (texto = '') => ({ dataset: {} as Record<string, string | undefined>, textContent: texto }) as unknown as HTMLElement;
 
 describe('quadroContagem', () => {
+  it('parâmetro de partida: de=0,85 começa em 85% e p=1 continua idêntico', () => {
+    expect(quadroContagem('R$ 100.000,00', 0, 0.85)).toBe('R$ 85.000,00');
+    expect(quadroContagem('R$ 100.000,00', 1, 0.85)).toBe('R$ 100.000,00');
+  });
   it('p=0 zera mantendo casas, agrupamento e texto ao redor', () => {
     expect(quadroContagem('R$ 106.618,55', 0)).toBe('R$ 0,00');
     expect(quadroContagem('12,6825% a.a.', 0)).toBe('0,0000% a.a.');
@@ -59,7 +63,7 @@ describe('iniciarContagem', () => {
   it('anima e termina removendo os atributos (texto final intocado no DOM)', () => {
     const el = novoEl('R$ 100.000,00');
     const a = ambiente();
-    iniciarContagem(el, 'R$ 100.000,00', { reduzir: false, duracao: 700, ...a });
+    iniciarContagem(el, 'R$ 100.000,00', { reduzir: false, duracao: 700, de: 0, ...a });
     expect(el.dataset.contando).toBe('');
     expect(el.dataset.frame).toBe('R$ 0,00');
     a.avancar(350);
@@ -68,6 +72,17 @@ describe('iniciarContagem', () => {
     a.avancar(400);
     expect(el.dataset.contando).toBeUndefined();
     expect(el.dataset.frame).toBeUndefined();
+    expect(el.textContent).toBe('R$ 100.000,00');
+  });
+  it('por padrão parte de 85% do valor (assenta, não conta do zero) e escreve na camada aria-hidden', () => {
+    const camada = { textContent: '' };
+    const el = { dataset: {} as Record<string, string | undefined>, textContent: 'R$ 100.000,00', querySelector: () => camada } as unknown as HTMLElement;
+    const a = ambiente();
+    iniciarContagem(el, 'R$ 100.000,00', { reduzir: false, ...a });
+    expect(el.dataset.frame).toBe('R$ 85.000,00');
+    expect(camada.textContent).toBe('R$ 85.000,00');
+    a.avancar(1000);
+    expect(camada.textContent).toBe('');
     expect(el.textContent).toBe('R$ 100.000,00');
   });
   it('prefers-reduced-motion pula a animação (nenhum atributo)', () => {
