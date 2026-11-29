@@ -23,6 +23,8 @@ import {
 import { MissingIndexDataError } from '../models/errors';
 import { calculate, getPremisesRequiredFrom } from './CalculationEngine';
 import { parseDataCivil } from '../treasury/primitives';
+import { LIMITES, MSG_MAX_PARCELAS, MSG_MAX_FLUXOS } from './limites';
+import { monthsPerPeriod } from '../utils/periodicity';
 
 /** Resposta HTTP equivalente (status + corpo JSON) */
 export interface RespostaCalculo {
@@ -30,10 +32,12 @@ export interface RespostaCalculo {
   body: any;
 }
 
+const num = () => z.number({ invalid_type_error: 'deve ser número' }).finite('deve ser um número finito');
+
 const amortizationSchema = z.object({
   date: z.string(),
   type: z.enum(['FIXED', 'PERCENTAGE', 'PERIODIC']),
-  value: z.number(),
+  value: num(),
   // Enum fechado: periodicidade desconhecida travava a expansão do cronograma (E09)
   periodicity: z.enum(['MONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL']).optional(),
   periodicEndDate: z.string().optional(),
@@ -43,41 +47,42 @@ const amortizationSchema = z.object({
 
 export const calculateBodySchema = z.object({
   thesisType: z.string().optional(),
-  initialAmount: z.number().optional(),
+  initialAmount: num().optional(),
   startDate: z.string(),
   endDate: z.string().optional(),
   indexType: z.string().optional(),
-  dayCountBasis: z.union([z.string(), z.number()]).optional(),
+  dayCountBasis: z.union([z.string(), num()]).optional(),
   currency: z.string().optional(),
-  prefixedRate: z.number().optional(),
+  prefixedRate: num().optional(),
   spread: z
     .object({
       mode: z.enum(['percentage', 'additive']),
-      value: z.number(),
-      additiveBase: z.union([z.string(), z.number()]).optional(),
+      value: num(),
+      additiveBase: z.union([z.string(), num()]).optional(),
     })
     .optional(),
-  amortizations: z.array(amortizationSchema).optional(),
-  futurePremises: z.array(z.object({ startDate: z.string(), endDate: z.string(), rate: z.number() })).optional(),
+  amortizations: z.array(amortizationSchema).max(LIMITES.maxFluxos, MSG_MAX_FLUXOS).optional(),
+  futurePremises: z.array(z.object({ startDate: z.string(), endDate: z.string(), rate: num() })).max(LIMITES.maxPremissas, `Limite de ${LIMITES.maxPremissas} premissas futuras.`).optional(),
   gracePeriod: z.object({ type: z.string(), endDate: z.string() }).optional(),
   cashFlows: z
-    .array(z.object({ id: z.string().optional(), date: z.string(), amount: z.number(), label: z.string().optional() }))
+    .array(z.object({ id: z.string().optional(), date: z.string(), amount: num(), label: z.string().optional() }))
+    .max(LIMITES.maxFluxos, MSG_MAX_FLUXOS)
     .optional(),
-  discountRate: z.number().optional(),
+  discountRate: num().optional(),
   referenceDate: z.string().optional(),
   perpetuity: z
     .object({
-      growthRate: z.number(),
+      growthRate: num(),
       periodicity: z.enum(['MONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL']),
-      baseCashFlow: z.number().optional(),
+      baseCashFlow: num().optional(),
     })
     .optional(),
   amortizationSystem: z.string().optional(),
-  remunerationRate: z.number().optional(),
-  numberOfPeriods: z.number().optional(),
+  remunerationRate: num().optional(),
+  numberOfPeriods: num().int('deve ser um número inteiro de parcelas').min(1, 'deve ser pelo menos 1').max(LIMITES.maxParcelas, MSG_MAX_PARCELAS).optional(),
   installmentPeriodicity: z.enum(['MONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL']).optional(),
   interestType: z.string().optional(),
-  interestRate: z.number().optional(),
+  interestRate: num().optional(),
 });
 
 export interface CalculateRequest {
@@ -140,7 +145,7 @@ export interface CalculateRequest {
 /** Data informada no payload que não pôde ser lida como data civil */
 export class DataInvalidaError extends Error {
   constructor(campo: string, valor: unknown) {
-    super(`Data inválida em ${campo}: "${String(valor)}". Use AAAA-MM-DD.`);
+    super(`Data inválida em ${campo}: "${String(valor)}". Use uma data real entre ${LIMITES.anoMin} e ${LIMITES.anoMax} (AAAA-MM-DD).`);
     this.name = 'DataInvalidaError';
   }
 }
@@ -153,7 +158,7 @@ export class DataInvalidaError extends Error {
  */
 export function dataCivil(valor: unknown, campo: string): Date {
   const d = typeof valor === 'string' ? parseDataCivil(valor, null) : null;
-  if (!d) throw new DataInvalidaError(campo, valor);
+  if (!d || d.getFullYear() < LIMITES.anoMin || d.getFullYear() > LIMITES.anoMax) throw new DataInvalidaError(campo, valor);
   return d;
 }
 
@@ -186,17 +191,26 @@ export function missingDataResponse(error: MissingIndexDataError, endDate: Date,
   };
 }
 
+/**
+ * Data civil → ISO ao MEIO-DIA UTC ('2025-02-01T12:00:00.000Z'), construída dos componentes
+ * locais (o motor trabalha com meia-noite local). Não muda de dia em nenhum fuso entre
+ * UTC−11 e UTC+11 ao ser lida por `new Date(...)` com getters locais, e o formatador UTC
+ * da interface mostra sempre o dia civil — o mesmo texto em qualquer aparelho/servidor.
+ */
+export function dataCivilIso(d: Date): string {
+  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12)).toISOString();
+}
+const iso = (v: any) => (v instanceof Date ? dataCivilIso(v) : v);
+
 export function serializeResult(result: any) {
   const base = {
     ...result,
-    startDate: result.startDate instanceof Date ? result.startDate.toISOString() : result.startDate,
-    endDate: result.endDate instanceof Date ? result.endDate.toISOString() : result.endDate,
-    projectionStartDate: result.projectionStartDate instanceof Date
-      ? result.projectionStartDate.toISOString()
-      : result.projectionStartDate,
+    startDate: iso(result.startDate),
+    endDate: iso(result.endDate),
+    projectionStartDate: iso(result.projectionStartDate),
     memoryRows: result.memoryRows?.map((row: any) => ({
       ...row,
-      date: row.date instanceof Date ? row.date.toISOString() : row.date,
+      date: iso(row.date),
     })),
   };
 
@@ -204,19 +218,15 @@ export function serializeResult(result: any) {
   if (result.dcfResult) {
     base.dcfResult = {
       ...result.dcfResult,
-      referenceDate: result.dcfResult.referenceDate instanceof Date
-        ? result.dcfResult.referenceDate.toISOString()
-        : result.dcfResult.referenceDate,
+      referenceDate: iso(result.dcfResult.referenceDate),
       flows: result.dcfResult.flows.map((f: any) => ({
         ...f,
-        date: f.date instanceof Date ? f.date.toISOString() : f.date,
+        date: iso(f.date),
       })),
       terminalValue: result.dcfResult.terminalValue
         ? {
             ...result.dcfResult.terminalValue,
-            date: result.dcfResult.terminalValue.date instanceof Date
-              ? result.dcfResult.terminalValue.date.toISOString()
-              : result.dcfResult.terminalValue.date,
+            date: iso(result.dcfResult.terminalValue.date),
           }
         : undefined,
     };
@@ -228,7 +238,7 @@ export function serializeResult(result: any) {
       ...result.fullFlowResult,
       rows: result.fullFlowResult.rows.map((r: any) => ({
         ...r,
-        date: r.date instanceof Date ? r.date.toISOString() : r.date,
+        date: iso(r.date),
       })),
     };
   }
@@ -237,9 +247,7 @@ export function serializeResult(result: any) {
   if (result.gracePeriodInfo) {
     base.gracePeriodInfo = {
       ...result.gracePeriodInfo,
-      endDate: result.gracePeriodInfo.endDate instanceof Date
-        ? result.gracePeriodInfo.endDate.toISOString()
-        : result.gracePeriodInfo.endDate,
+      endDate: iso(result.gracePeriodInfo.endDate),
     };
   }
 
@@ -255,6 +263,8 @@ export function validarPayload(raw: unknown): { ok: true; body: CalculateRequest
     const path = first.path.join('.');
     return { ok: false, resposta: { status: 400, body: { error: `Payload inválido — ${path ? path + ': ' : ''}${first.message}` } } };
   }
+  const excesso = excedeEventos(parsed.data as CalculateRequest);
+  if (excesso) return { ok: false, resposta: { status: 400, body: { error: excesso } } };
   return { ok: true, body: parsed.data as CalculateRequest };
 }
 
@@ -487,4 +497,20 @@ export function calcularComDados(body: CalculateRequest, indexData: any[], warni
     if (error instanceof DataInvalidaError) return respostaDeErro(error);
     return respostaDeErro(error);
   }
+}
+
+/** Conta os eventos após expandir periódicos (sem gerar a lista); mensagem pt-BR se passar do teto. */
+function excedeEventos(body: CalculateRequest): string | null {
+  let total = 0;
+  for (const a of body.amortizations ?? []) {
+    if (a.type !== 'PERIODIC' || !a.periodicEndDate) { total += 1; continue; }
+    const ini = parseDataCivil(a.date, null);
+    const fim = parseDataCivil(a.periodicEndDate, null);
+    if (!ini || !fim || fim < ini) { total += 1; continue; }
+    const passo = monthsPerPeriod((a.periodicity ?? 'MONTHLY') as PeriodicityType);
+    const meses = (fim.getFullYear() - ini.getFullYear()) * 12 + (fim.getMonth() - ini.getMonth());
+    total += Math.floor(meses / passo) + 1;
+    if (total > LIMITES.maxEventos) return `${MSG_MAX_FLUXOS} As amortizações/aportes periódicos geram eventos demais; reduza o intervalo.`;
+  }
+  return total > LIMITES.maxEventos ? MSG_MAX_FLUXOS : null;
 }
