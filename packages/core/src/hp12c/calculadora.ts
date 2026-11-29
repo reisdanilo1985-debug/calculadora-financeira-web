@@ -586,12 +586,6 @@ export class Calculadora12C {
         this.dupla(r.xEst, r.r, 'sobe');
         return;
       }
-      case 'XR': {
-        this.finalizar();
-        const r = regressaoX(this.somas(), s.x);
-        this.dupla(r.xEst, r.r);
-        return;
-      }
       default:
         return; // código desconhecido: ignorado
     }
