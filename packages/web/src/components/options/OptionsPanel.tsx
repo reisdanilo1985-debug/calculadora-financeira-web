@@ -171,7 +171,7 @@ export function OptionsPanel() {
           </section>
 
           <section className="space-y-2">
-            <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Premissas de mercado</h3><button className="text-xs text-primary flex items-center gap-1" onClick={fetchQuote} disabled={quoteLoading}>{quoteLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />} Buscar spot</button></div>
+            <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Premissas de mercado</h3><button className="botao-tatil botao-tatil--suave text-xs text-primary flex items-center gap-1 min-h-11 px-3 md:min-h-9" onClick={fetchQuote} disabled={quoteLoading}>{quoteLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />} Buscar spot</button></div>
             <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
               <label className={labelClass}>Ativo<input className={fieldClass} value={input.market.symbol} onChange={e => updateMarket('symbol', e.target.value.toUpperCase())} /></label>
               <label className={labelClass}>Spot (R$)<NumberField className={fieldNumClass} tipo="monetario" aria-label="Spot (R$)" value={input.market.spot} onValueChange={v => updateMarket('spot', n(v))} /></label>
@@ -186,7 +186,7 @@ export function OptionsPanel() {
             <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Pernas</h3><Button size="sm" variant="outline" onClick={addLeg}><Plus className="h-3.5 w-3.5 mr-1" /> Perna</Button></div>
             {input.legs.length === 0 && <div className="rounded border border-dashed p-4 text-xs text-muted-foreground text-center">Adicione uma perna para começar.</div>}
             {input.legs.map((leg, index) => <div key={leg.id} className="rounded-lg border border-white/10 bg-white/[.03] p-3 space-y-2">
-              <div className="flex justify-between items-center"><span className="text-xs font-semibold">Perna {index + 1}</span><button aria-label={`Remover perna ${index + 1}`} title="Remover" onClick={() => setInput(v => ({ ...v, legs: v.legs.filter(l => l.id !== leg.id) }))}><Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" /></button></div>
+              <div className="flex justify-between items-center"><span className="text-xs font-semibold">Perna {index + 1}</span><button className="botao-tatil botao-tatil--suave min-h-11 min-w-11 flex items-center justify-center md:min-h-9 md:min-w-9" aria-label={`Remover perna ${index + 1}`} title="Remover" onClick={() => setInput(v => ({ ...v, legs: v.legs.filter(l => l.id !== leg.id) }))}><Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" /></button></div>
               <div className="grid grid-cols-1 min-[380px]:grid-cols-2 md:grid-cols-3 gap-2">
                 <label className={labelClass}>Instrumento<select className={fieldClass} value={leg.instrument} onChange={e => updateLeg(leg.id, { instrument: e.target.value as OptionLeg['instrument'] })}><option value="OPTION">Opção</option><option value="UNDERLYING">Ação</option></select></label>
                 <label className={labelClass}>Lado<select className={fieldClass} value={leg.side} onChange={e => updateLeg(leg.id, { side: e.target.value as OptionLeg['side'] })}><option value="LONG">Compra</option><option value="SHORT">Venda</option></select></label>

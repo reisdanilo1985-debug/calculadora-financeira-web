@@ -110,7 +110,7 @@ export function Segmented<T extends string | number>({
       role="group"
       aria-label={aria['aria-label']}
       className={cn(variante === 'segmentos' ? 'segmentos' : 'chips', className)}
-      style={variante === 'segmentos' ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}
+      style={variante === 'segmentos' ? ({ '--segmentos-cols': options.length } as React.CSSProperties) : undefined}
     >
       {options.map(o => (
         <button

@@ -161,7 +161,7 @@ export function TesourariaPanel() {
                   onClick={handleRefresh}
                   disabled={snapLoading}
                   title="Atualizar premissas"
-                  className="text-muted-foreground hover:text-primary p-1 rounded transition-colors disabled:opacity-50"
+                  className="botao-tatil botao-tatil--suave p-1 min-h-11 min-w-11 flex items-center justify-center md:min-h-9 md:min-w-9"
                 >
                   <RefreshCw className={`h-4 w-4 ${snapLoading ? 'animate-spin' : ''}`} />
                 </button>

@@ -88,7 +88,7 @@ function BulletinHelpModal({ onClose }: { onClose: () => void }) {
           </div>
           <button
             onClick={onClose}
-            className="shrink-0 p-1 rounded-md hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors"
+            className="botao-tatil botao-tatil--suave shrink-0 p-1 min-h-11 min-w-11 flex items-center justify-center"
           >
             <X className="h-4 w-4" />
           </button>
@@ -279,7 +279,7 @@ export function PtaxPanel() {
               <Label htmlFor="ptax-boletim">Tipo de Boletim PTAX</Label>
               <button
                 onClick={() => setShowHelp(true)}
-                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
+                className="botao-tatil botao-tatil--suave flex items-center gap-1 text-xs min-h-11 md:min-h-9 px-3"
                 type="button"
               >
                 <HelpCircle className="h-3.5 w-3.5" />
