@@ -1,7 +1,7 @@
 /**
  * Auditoria 12C · Estágio 2: cada caso de casos-manual.json vira um `it` (id + página).
  *  - pendente → it.skip("pendente: <função> (p. N)")
- *  - falha confirmada → it.fails (registrada em falhas-conhecidas.ts e falhas.md)
+ *  - falha que continua aberta → it.fails (registrada em falhas-conhecidas.ts; Estágio 3: restam 2 casos + 2 classes de formato, ver triagem.md)
  * Os valores esperados NUNCA são alterados para passar.
  */
 import { describe, it, expect } from 'vitest';
@@ -37,6 +37,9 @@ describe('casos do manual (visor após cada token)', () => {
   });
 });
 
+// Estágio 3 — it.fails que PERMANECEM, com motivo: são só apresentação do LCD (o valor confere). Corrigir exige mudar o texto
+// que o Visor7seg e os testes/E2E das etapas 12–15 consomem (vírgula final em inteiros; "," no lugar de "-" nas datas) e
+// ficou fora de escopo para não mexer no visor/layout (pendência em triagem.md).
 describe('formato do visor (valor confere; só a apresentação difere do manual)', () => {
   const todos: DifFormato[] = RES.flatMap((r) => r.formato.map((f) => ({ ...f, esperado: `${r.caso.id}: ${f.esperado}` })));
   for (const [classe, info] of Object.entries(CLASSES_FORMATO)) {

@@ -224,6 +224,7 @@ export class Calculadora12C {
       const mapa = s.f ? MAPA_F : MAPA_G;
       if (mapa[codigo]) nome = mapa[codigo];
       else if (s.f && /^[0-9]$/.test(codigo)) nome = 'FIX' + codigo;
+      else if (codigo === 'STO' || codigo === 'RCL') { /* prefixo: desliga f/g e vale no lugar (p. 17, 176) */ }
       else if (FISICAS.has(codigo)) nome = null;
       s.f = false; s.g = false;
     }

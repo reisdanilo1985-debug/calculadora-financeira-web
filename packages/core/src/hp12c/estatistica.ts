@@ -17,7 +17,13 @@ export function desvioAmostral(s: Somas): { x: Dec; y: Dec } {
   if (n.lt(2)) throw new ErroHP(2);
   const sd = (sum: Dec, sq: Dec) => {
     const v = sq.minus(sum.times(sum).div(n)).div(n.minus(1));
-    return D.max(v, new D(0)).sqrt();
+    // Apêndice C (p. 187): nΣx² − (Σx)² < 0 → Error 2. Resíduos de arredondamento dos registradores (10 dígitos)
+    // em dados constantes não contam: só a variância negativa além do ruído (1e-9 relativo a Σx²) é erro.
+    if (v.isNeg()) {
+      if (v.abs().gt(sq.abs().times('1e-9'))) throw new ErroHP(2);
+      return new D(0);
+    }
+    return v.sqrt();
   };
   return { x: sd(s[1], s[2]), y: sd(s[3], s[4]) };
 }

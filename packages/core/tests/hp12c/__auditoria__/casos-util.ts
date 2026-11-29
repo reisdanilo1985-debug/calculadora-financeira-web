@@ -39,7 +39,8 @@ export function motivoPendente(c: Caso): string | null {
   for (let k = 0; k < t.length; k++) {
     if (PENDENTES[t[k]]) return `pendente: ${PENDENTES[t[k]]} (p. ${c.pagina_pdf})`;
     if (t[k] === '.' && t[k - 1] === 'f') return `pendente: SCI (f .) (p. ${c.pagina_pdf})`;
-    if (t[k] === 'g' && t[k - 1] === 'RCL') return `pendente: RCL g <tecla> (p. ${c.pagina_pdf})`;
+    // RCL g CFj / RCL g Nj existem desde o Estágio 3; as demais combinações (RCL g 12÷, RCL g R/S) seguem pendentes
+    if (t[k] === 'g' && t[k - 1] === 'RCL' && !['CFj', 'Nj'].includes(t[k + 1])) return `pendente: RCL g <tecla> (p. ${c.pagina_pdf})`;
   }
   return null;
 }

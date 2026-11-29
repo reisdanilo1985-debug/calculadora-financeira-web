@@ -299,6 +299,25 @@ describe('STO n/i/PV/PMT/FV (índice de teclas, p. 209)', () => {
   });
 });
 
+describe('s com variância negativa e prefixos f/g + STO/RCL (pp. 17, 176, 187)', () => {
+  it('2 STO 1 10 STO 2 1 STO 3 g s → Error 2: nΣx² − (Σx)² = 2·1 − 100 < 0 (p. 187)', () => {
+    expect(vis(run('2 STO 1 10 STO 2 1 STO 3 g .'))).toBe('Error 2');
+  });
+  it('dados constantes (variância 0, sem ruído) NÃO dão erro: s = 0', () => {
+    const c = run('f SST 5 ENTER 3 SIGMA+ 5 ENTER 3 SIGMA+ 5 ENTER 3 SIGMA+ g .');
+    expect(vis(c)).toBe('0,00');
+    const d = run('f SST 1 ENTER 0.3333333333 SIGMA+ 1 ENTER 0.3333333333 SIGMA+ 1 ENTER 0.3333333333 SIGMA+ g .');
+    expect(vis(d)).toBe('0,00');
+  });
+  it('STO/RCL são teclas de prefixo: depois de f ou g, desligam o f/g e valem no lugar (p. 17, 176)', () => {
+    expect(X(run('5 f STO 1 CLx RCL 1'))).toBe(5);
+    expect(X(run('5 g STO 2 CLx RCL 2'))).toBe(5);
+    expect(X(run('7 STO 3 CLx f RCL 3'))).toBe(7);
+    const c = run('5 f STO 1');
+    expect(c.estado().f).toBe(false);
+  });
+});
+
 describe('Pendências registradas no Estágio 3 (it.skip com motivo; ver triagem.md)', () => {
   it.skip('pendente: TIR com estimativa e continuação (RCL g R/S) e Error 3 de TIR complexa (Apêndice B, pp. 184–185)', () => {});
   it.skip('pendente: f . = SCI (p. 76) e mantissa de 10 dígitos com f CLEAR PREFIX segurada (pp. 17, 76)', () => {});
