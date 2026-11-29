@@ -26,16 +26,18 @@ export function amortizar(p: {
   quantidade: number;
   casas: number;
 }): ResultadoAmort {
-  if (!Number.isInteger(p.quantidade) || p.quantidade < 0 || p.quantidade > 9999) throw new ErroHP(0);
+  if (!Number.isInteger(p.quantidade) || p.quantidade < 0 || p.quantidade > 9999) throw new ErroHP(5);
   const taxa = p.i.div(CEM);
-  let saldo = p.saldo;
+  // A 12C trabalha com os valores já arredondados ao mostrador: PMT, juros, principal e saldo.
+  const pmt = arredondar(p.pmt, p.casas);
+  let saldo = arredondar(p.saldo, p.casas);
   let juros = ZERO;
   let principal = ZERO;
   for (let k = 0; k < p.quantidade; k++) {
     const primeiroBeg = p.begin && p.jaAmortizados + k === 0;
     const jk = primeiroBeg ? ZERO : arredondar(saldo.times(taxa), p.casas).neg();
-    const pk = p.pmt.minus(jk);
-    saldo = saldo.plus(pk);
+    const pk = arredondar(pmt.minus(jk), p.casas);
+    saldo = arredondar(saldo.plus(pk), p.casas);
     juros = juros.plus(jk);
     principal = principal.plus(pk);
   }

@@ -6,6 +6,7 @@ import {
   calculate, AmortizationSystem, CalculationInput, DayCountBasis, IndexType, ThesisType,
 } from '../../src';
 import fx from './fixtures.json';
+import fr from './fixtures_r13.json';
 
 const D = (v: string | number) => new Decimal(v);
 function teclas(c: Calculadora12C, seq: string): Calculadora12C {
@@ -129,7 +130,7 @@ describe('HP12C — TVM', () => {
     const p: ParamsTVM = { n: D(0), i: D(1), pv: D(10000), pmt: D(-500), fv: D(0), begin: false, composto: false };
     perto(resolverTVM('n', p).toNumber(), fx.nper_end, 9);
     perto(resolverTVM('n', { ...p, begin: true }).toNumber(), fx.nper_beg, 9);
-    expect(X(nova('100000 PV 1 i 360 n PMT CLx 360 n CLx n'))).toBe(360); // n inteiro exato permanece
+    expect(X(nova('100000 PV 1 i 360 n PMT n'))).toBe(360); // n inteiro exato permanece
   });
   it('n fracionário: juros simples na fração (padrão) e compostos com flag C', () => {
     perto(X(nova('1000 PV 2 i 2.5 n FV')), Number(fx.frac_fv_simples), 6);
@@ -176,7 +177,7 @@ describe('HP12C — fluxo de caixa', () => {
     expect(nova('-100 g PV -50 g PMT f FV').estado().erro?.codigo).toBe(7);
     expect(nova('5 g PMT').estado().erro?.codigo).toBe(3);
     expect(nova('-100 g PV 10 g PMT 0 g FV').estado().erro?.codigo).toBe(3);
-    expect(nova('-100 g PV 10 g PMT 100 g FV').estado().erro?.codigo).toBe(3);
+    expect(nova('-100 g PV 10 g PMT 100 g FV').estado().erro?.codigo).toBe(6);
     const c = nova('-100 g PV');
     for (let k = 0; k < 19; k++) teclas(c, '10 g PMT');
     expect(c.estado().erro).toBeNull();
@@ -198,11 +199,11 @@ describe('HP12C — amortização, datas, depreciação, estatística', () => {
     const c = nova(prep);
     expect(c.estado().display).toBe('-11.980,47');
     expect(X(c)).toBe(Number(fx.amort12_end[0]));
-    expect(Y(c)).toBeCloseTo(Number(fx.amort12_end[1]), 5);
-    expect(Number(c.estado().tvm.pv)).toBeCloseTo(Number(fx.amort12_end[2]), 4);
-    const b = nova('g 7 100000 PV 1 i 360 n -1028.612597 PMT 12 f n');
-    expect(X(b)).toBe(Number(fx.amort12_beg[0]));
-    expect(Y(b)).toBeCloseTo(Number(fx.amort12_beg[1]), 5);
+    expect(Y(c)).toBeCloseTo(Number(fr.amort_end[1]), 5); // etapa 13: PMT/principal/saldo ao mostrador
+    expect(Number(c.estado().tvm.pv)).toBeCloseTo(Number(fr.amort_end[2]), 4);
+    const b = nova('g 7 100000 PV 1 i -1028.612597 PMT 12 f n') // etapa 13: BEG sem juros só se n=0;
+    expect(X(b)).toBe(Number(fr.amort_beg[0]));
+    expect(Y(b)).toBeCloseTo(Number(fr.amort_beg[1]), 5);
   });
   it('AMORT consecutivo (12 + 12) = 24 de uma vez', () => {
     const base = { saldo: D(100000), pmt: D(fx.pmt10), i: D(1), begin: false, casas: 2 };

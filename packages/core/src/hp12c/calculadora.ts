@@ -44,6 +44,8 @@ interface Dados {
   pend: Pendente | null;
   fluxos: Fluxo[];
   amortizados: number;
+  /** a última tecla executada foi n/i/PV/PMT/FV/12×/12÷ (a próxima tecla financeira CALCULA) */
+  ultimaFin: boolean;
   dmy: boolean;
   diaSemana: number | null;
 }
@@ -95,7 +97,7 @@ function novoDados(): Dados {
     reg: Array.from({ length: 20 }, () => ZERO),
     tvm: { n: ZERO, i: ZERO, pv: ZERO, pmt: ZERO, fv: ZERO },
     begin: false, c: false, fix: 2, f: false, g: false, erro: null, entrada: null, liftOk: true,
-    pend: null, fluxos: [], amortizados: 0, dmy: false, diaSemana: null,
+    pend: null, fluxos: [], amortizados: 0, ultimaFin: false, dmy: false, diaSemana: null,
   };
 }
 function copiar(d: Dados): Dados {
@@ -111,6 +113,7 @@ function copiar(d: Dados): Dados {
 
 export class Calculadora12C {
   private s: Dados = novoDados();
+  private marcouFin = false;
 
   /** Restaura de `serializar()`. */
   static restaurar(json: string): Calculadora12C {
@@ -127,7 +130,7 @@ export class Calculadora12C {
     s.f = !!o.f; s.g = !!o.g; s.erro = o.erro ?? null; s.entrada = o.entrada ?? null;
     s.liftOk = !!o.liftOk; s.pend = o.pend ?? null;
     s.fluxos = (o.fluxos as { valor: string; vezes: number }[]).map((f) => ({ valor: d(f.valor), vezes: f.vezes }));
-    s.amortizados = o.amortizados | 0; s.dmy = !!o.dmy; s.diaSemana = o.diaSemana ?? null;
+    s.amortizados = o.amortizados | 0; s.ultimaFin = !!o.ultimaFin; s.dmy = !!o.dmy; s.diaSemana = o.diaSemana ?? null;
     return c;
   }
 
@@ -139,7 +142,7 @@ export class Calculadora12C {
       tvm: { n: t(s.tvm.n), i: t(s.tvm.i), pv: t(s.tvm.pv), pmt: t(s.tvm.pmt), fv: t(s.tvm.fv) },
       begin: s.begin, c: s.c, fix: s.fix, f: s.f, g: s.g, erro: s.erro, entrada: s.entrada,
       liftOk: s.liftOk, pend: s.pend, fluxos: s.fluxos.map((f) => ({ valor: t(f.valor), vezes: f.vezes })),
-      amortizados: s.amortizados, dmy: s.dmy, diaSemana: s.diaSemana,
+      amortizados: s.amortizados, ultimaFin: s.ultimaFin, dmy: s.dmy, diaSemana: s.diaSemana,
     });
   }
 
@@ -179,7 +182,12 @@ export class Calculadora12C {
     const snap = copiar(s);
     try {
       s.diaSemana = null;
+      this.marcouFin = false;
       this.despachar(codigo);
+      // f/g e prefixos STO/RCL em aberto não mudam a marca; qualquer outra tecla a desliga
+      // (as financeiras a ligam via marcouFin).
+      if (this.marcouFin) this.s.ultimaFin = true;
+      else if (codigo !== 'f' && codigo !== 'g' && !this.s.pend) this.s.ultimaFin = false;
     } catch (e) {
       if (!(e instanceof ErroHP)) throw e;
       this.s = snap;
@@ -201,7 +209,10 @@ export class Calculadora12C {
       else if (FISICAS.has(codigo)) nome = null;
       s.f = false; s.g = false;
     }
-    if (nome !== null) this.executar(nome);
+    if (nome !== null) {
+      this.executar(nome);
+      // só as teclas financeiras deixam a marca (executar() a liga de volta no fim delas)
+    }
   }
 
   private resolverPendente(codigo: string): boolean {
@@ -352,8 +363,8 @@ export class Calculadora12C {
       case 'STO': this.finalizar(); s.pend = { tipo: 'STO', op: null, ponto: false }; return;
       case 'RCL': this.finalizar(); s.pend = { tipo: 'RCL', op: null, ponto: false }; return;
       case 'n': case 'i': case 'PV': case 'PMT': case 'FV': return this.teclaTVM(nome.toLowerCase() as VarTVM);
-      case '12x': this.finalizar(); { const v = this.validar(s.x.times(12)); s.x = v; s.tvm.n = v; s.amortizados = 0; s.liftOk = true; } return;
-      case '12÷': this.finalizar(); { const v = this.validar(s.x.div(12)); s.x = v; s.tvm.i = v; s.amortizados = 0; s.liftOk = true; } return;
+      case '12x': this.finalizar(); { const v = this.validar(s.x.times(12)); s.x = v; s.tvm.n = v; s.amortizados = 0; s.liftOk = true; this.marcouFin = true; } return;
+      case '12÷': this.finalizar(); { const v = this.validar(s.x.div(12)); s.x = v; s.tvm.i = v; s.amortizados = 0; s.liftOk = true; this.marcouFin = true; } return;
       case 'BEG': s.begin = true; return;
       case 'END': s.begin = false; return;
       case 'CLEAR_FIN':
@@ -382,24 +393,29 @@ export class Calculadora12C {
       case 'Nj': {
         this.finalizar();
         if (s.fluxos.length < 2) throw new ErroHP(3);
-        if (!s.x.isInteger() || s.x.lt(1) || s.x.gt(MAX_NJ)) throw new ErroHP(3);
+        if (s.x.isInteger() && s.x.gt(MAX_NJ)) throw new ErroHP(6);
+        if (!s.x.isInteger() || s.x.lt(1)) throw new ErroHP(3);
         s.fluxos[s.fluxos.length - 1].vezes = s.x.toNumber();
         return;
       }
       case 'NPV': this.finalizar(); this.empurrar(npv(s.fluxos, s.tvm.i)); return;
-      case 'IRR': this.finalizar(); this.empurrar(irr(s.fluxos)); return;
+      case 'IRR': { this.finalizar(); const r = this.validar(irr(s.fluxos), 7); s.tvm.i = r; this.empurrar(r); return; }
       case 'AMORT': {
         this.finalizar();
         const q = s.x;
-        if (!q.isInteger()) throw new ErroHP(0);
+        if (!q.isInteger() || q.isNeg()) throw new ErroHP(5);
+        if (s.tvm.pmt.isZero()) throw new ErroHP(5);
+        const nAntes = s.tvm.n.trunc();
         const r = amortizar({
           saldo: s.tvm.pv, pmt: s.tvm.pmt, i: s.tvm.i, begin: s.begin,
-          jaAmortizados: s.amortizados, quantidade: q.toNumber(), casas: s.fix,
+          jaAmortizados: nAntes.isNeg() ? 0 : nAntes.toNumber(), quantidade: q.toNumber(), casas: s.fix,
         });
-        const novoPv = this.validar(r.saldo);
+        const novoPv = this.validar(r.saldo, 5);
+        const novoN = this.validar(s.tvm.n.plus(q), 5);
         this.dupla(r.juros, r.principal);
         s.z = q;
         s.tvm.pv = novoPv;
+        s.tvm.n = novoN; // a 12C soma as parcelas amortizadas ao registrador n
         s.amortizados += q.toNumber();
         return;
       }
@@ -456,11 +472,15 @@ export class Calculadora12C {
 
   private teclaTVM(v: VarTVM): void {
     const s = this.s;
-    if (s.entrada) {
+    // Como a 12C: a tecla ARMAZENA o X quando houve digitação ou quando a tecla anterior não foi
+    // financeira (ex.: `2 ENTER 3 + PV` grava 5); CALCULA quando a anterior foi n/i/PV/PMT/FV.
+    if (s.entrada || !s.ultimaFin) {
       this.finalizar();
       s.tvm[v] = s.x;
       s.amortizados = 0;
-      s.liftOk = true;
+      // gravar desabilita o stack lift (o próximo dígito substitui X), como ENTER/CLx
+      s.liftOk = false;
+      this.marcouFin = true;
       return;
     }
     let r = resolver(v, this.params());
@@ -474,6 +494,7 @@ export class Calculadora12C {
     s.tvm[v] = valido;
     s.amortizados = 0;
     this.empurrar(valido);
+    this.marcouFin = true;
   }
 
   private entradaTecla(c: string): void {

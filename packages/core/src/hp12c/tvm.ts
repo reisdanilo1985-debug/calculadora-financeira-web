@@ -6,7 +6,8 @@
  * Convenção para n fracionário:
  *  - padrão (flag C desligado, como a 12C): N = parte inteira de n e F = 1 + i·frac(n)
  *    (juros SIMPLES no período fracionário, aplicados ao PV);
- *  - flag C ligado: juros compostos, N = n e F = 1.
+ *  - flag C ligado: N = parte inteira de n (anuidade e FV) e F = (1+i)^frac(n)
+ *    (juros COMPOSTOS só na fração inicial, aplicada ao PV) — Apêndice D do manual.
  * `i` entra e sai em PERCENTUAL (1 = 1%), como o registrador da calculadora.
  */
 import { CEM, D, Dec, UM, ZERO } from './numero';
@@ -33,14 +34,11 @@ interface Fatores {
 }
 
 function fatores(n: Dec, i: Dec, begin: boolean, composto: boolean): Fatores {
-  let N = n;
-  let F = UM;
-  if (!composto) {
-    N = n.trunc();
-    F = UM.plus(i.times(n.minus(N)));
-  }
+  const N = n.trunc();
+  const frac = n.minus(N);
   const um = UM.plus(i);
   if (um.lte(0)) throw new ErroHP(5);
+  const F = composto ? um.pow(frac) : UM.plus(i.times(frac));
   const v = um.pow(N.neg());
   const a = i.isZero() ? N : UM.minus(v).div(i);
   const b = begin ? um : UM;
@@ -52,17 +50,18 @@ function residuo(p: ParamsTVM, i: Dec): Dec {
   return p.pv.times(F).plus(p.pmt.times(b).times(a)).plus(p.fv.times(v));
 }
 
-const GRADE = [
-  '-0.99', '-0.9', '-0.75', '-0.5', '-0.3', '-0.2', '-0.1', '-0.05', '-0.02', '-0.01', '-0.005',
-  '-0.002', '-0.001', '-0.0001', '-0.00001', '0', '0.00001', '0.0001', '0.001', '0.002', '0.005',
-  '0.01', '0.02', '0.03', '0.05', '0.075', '0.1', '0.15', '0.2', '0.3', '0.5', '0.75', '1', '2',
-  '5', '10', '20', '50', '100',
-].map((s) => new D(s));
+/** Grade grossa (fração, > −1): extremos inclusive −99,99% e 10.000%. */
+const GRADE = (() => {
+  const xs = new Set<string>();
+  for (const x of ['-0.9999', '-0.999', '-0.995', '-0.99', '-0.98', '-0.95', '-0.9', '-0.85', '-0.8', '-0.75', '-0.7', '-0.6', '-0.5']) xs.add(x);
+  // passo 0,25% de −50% a +50% e 2% de 50% a 200%, depois grosso até 10.000%
+  for (let k = -200; k <= 200; k++) xs.add(String(k * 0.0025));
+  for (let k = 26; k <= 100; k++) xs.add(String(k * 0.02));
+  for (const x of ['2.5', '3', '4', '5', '7.5', '10', '15', '20', '30', '50', '75', '100']) xs.add(x);
+  return [...xs].map((s) => new D(s)).sort((a, b) => a.cmp(b));
+})();
 
-/**
- * Raiz de g(x)=0 (x em fração) por Newton com salvaguarda de bissecção (rtsafe),
- * dado um intervalo [lo,hi] com troca de sinal.
- */
+/** Raiz de g(x)=0 por Newton com salvaguarda de bissecção, com [lo,hi] em troca de sinal. */
 export function raizSegura(g: (x: Dec) => Dec, lo: Dec, hi: Dec): Dec {
   let flo = g(lo);
   const fhi = g(hi);
@@ -73,11 +72,13 @@ export function raizSegura(g: (x: Dec) => Dec, lo: Dec, hi: Dec): Dec {
   if (flo.gt(0)) [lo, hi, flo] = [hi, lo, fhi];
   let x = lo.plus(hi).div(2);
   const h = new D('1e-20');
-  for (let k = 0; k < 200; k++) {
+  const tol = new D('1e-35');
+  for (let k = 0; k < 400; k++) {
     const fx = g(x);
     if (fx.isZero()) return x;
     if (fx.isNeg()) lo = x;
     else hi = x;
+    if (hi.minus(lo).abs().lt(tol)) return x;
     const d = g(x.plus(h)).minus(g(x.minus(h))).div(h.times(2));
     let prox: Dec | null = null;
     if (!d.isZero() && d.isFinite()) {
@@ -87,40 +88,80 @@ export function raizSegura(g: (x: Dec) => Dec, lo: Dec, hi: Dec): Dec {
       if (cand.gt(mn) && cand.lt(mx)) prox = cand;
     }
     if (prox === null) prox = lo.plus(hi).div(2);
-    if (prox.minus(x).abs().lt('1e-35')) return prox;
+    if (prox.minus(x).abs().lt(tol)) return prox;
     x = prox;
   }
-  return x;
+  // Não convergiu pelo caminho misto: bissecção pura (garante o intervalo) e só então valida.
+  for (let k = 0; k < 300 && hi.minus(lo).abs().gte(tol); k++) {
+    const m = lo.plus(hi).div(2);
+    if (g(m).isNeg()) lo = m;
+    else hi = m;
+  }
+  if (hi.minus(lo).abs().gte(tol)) throw new ErroHP(5);
+  return lo.plus(hi).div(2);
 }
 
-/** Procura, em grade, a raiz mais próxima de zero de g(x) (x em fração, > −1). */
-export function raizMaisProximaDeZero(g: (x: Dec) => Dec): Dec | null {
-  const val = GRADE.map((x) => {
-    try {
-      const y = g(x);
-      return y.isFinite() ? y : null;
-    } catch {
-      return null;
+function avaliar(g: (x: Dec) => Dec, x: Dec): Dec | null {
+  try {
+    const y = g(x);
+    return y.isFinite() ? y : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Todas as raízes de g em (−1, 10.000%]: sinal troca entre pontos da grade e, quando g não troca
+ * de sinal mas tem um ponto crítico (derivada muda de sinal), o ponto crítico entra como nó extra
+ * (duas raízes dentro de um mesmo passo da grade). Ordenadas por |x|.
+ */
+export function raizesDe(g: (x: Dec) => Dec): Dec[] {
+  const h = new D('1e-20');
+  const deriv = (x: Dec) => {
+    const a = avaliar(g, x.plus(h)), b = avaliar(g, x.minus(h));
+    return a && b ? a.minus(b) : null;
+  };
+  const nos: { x: Dec; y: Dec }[] = [];
+  for (const x of GRADE) {
+    const y = avaliar(g, x);
+    if (y !== null) nos.push({ x, y });
+  }
+  // nós extras: pontos críticos entre vizinhos sem troca de sinal
+  const extras: { x: Dec; y: Dec }[] = [];
+  for (let k = 0; k + 1 < nos.length; k++) {
+    const A = nos[k], B = nos[k + 1];
+    if (A.y.isZero() || B.y.isZero() || A.y.isNeg() !== B.y.isNeg()) continue;
+    const dA = deriv(A.x), dB = deriv(B.x);
+    if (!dA || !dB || dA.isZero() || dB.isZero() || dA.isNeg() === dB.isNeg()) continue;
+    let lo = A.x, hi = B.x;
+    const sA = dA.isNeg();
+    for (let it = 0; it < 120; it++) {
+      const m = lo.plus(hi).div(2);
+      const dm = deriv(m);
+      if (!dm) break;
+      if (dm.isNeg() === sA) lo = m;
+      else hi = m;
     }
-  });
-  let melhor: { lo: Dec; hi: Dec; dist: Dec } | null = null;
-  for (let k = 0; k < GRADE.length; k++) {
-    const y = val[k];
-    if (y === null) continue;
-    if (y.isZero()) {
-      const dist = GRADE[k].abs();
-      if (!melhor || dist.lt(melhor.dist)) melhor = { lo: GRADE[k], hi: GRADE[k], dist };
-      continue;
-    }
-    const z = val[k + 1];
-    if (k + 1 < GRADE.length && z !== null && !z.isZero() && y.isNeg() !== z.isNeg()) {
-      const dist = D.min(GRADE[k].abs(), GRADE[k + 1].abs());
-      if (!melhor || dist.lt(melhor.dist)) melhor = { lo: GRADE[k], hi: GRADE[k + 1], dist };
+    const c = lo.plus(hi).div(2);
+    const yc = avaliar(g, c);
+    if (yc !== null) extras.push({ x: c, y: yc });
+  }
+  const todos = [...nos, ...extras].sort((a, b) => a.x.cmp(b.x));
+  const raizes: Dec[] = [];
+  for (let k = 0; k < todos.length; k++) {
+    const A = todos[k];
+    if (A.y.isZero()) { raizes.push(A.x); continue; }
+    const B = todos[k + 1];
+    if (B && !B.y.isZero() && A.y.isNeg() !== B.y.isNeg()) {
+      try { raizes.push(raizSegura(g, A.x, B.x)); } catch { /* intervalo sem convergência: ignora */ }
     }
   }
-  if (!melhor) return null;
-  if (melhor.lo.eq(melhor.hi)) return melhor.lo;
-  return raizSegura(g, melhor.lo, melhor.hi);
+  return raizes.sort((a, b) => a.abs().cmp(b.abs()));
+}
+
+/** Raiz mais próxima de zero de g(x) (x em fração, > −1), ou null se não houver nenhuma. */
+export function raizMaisProximaDeZero(g: (x: Dec) => Dec): Dec | null {
+  return raizesDe(g)[0] ?? null;
 }
 
 /** n contínuo (sem arredondar para cima). Usa juros compostos em n. */
