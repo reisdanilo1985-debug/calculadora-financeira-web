@@ -737,34 +737,48 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
 /* Mobile: o rodapé fixo (ação + abas) não esconde o que recebe foco/rolagem */
 @media (max-width: 767px) { html { scroll-padding-bottom: 9rem; } }
 
-/* ══ Aba 12C (Etapa 12): paisagem 10×4, display LCD âmbar, f = âmbar, g = cinza-azulado ══ */
+/* ══ Calculadora 12C: instrumento grafite + âmbar, desenhado do zero ══ */
 :root {
   --hp-g: 200 18% 72%;        /* legenda/tecla g: cinza-azulado neutro (≥ 4,5:1 sobre as teclas) */
-  --hp-tecla: 195 12% 12%;
-  --hp-tecla-op: 195 12% 16%;
+  --hp-tecla: 200 8% 16%;
+  --hp-tecla-op: 200 8% 20%;
+  --hp-toque: 130 42% 42%;    /* realce verde sutil no toque (não é cor de marca) */
 }
 /* Área segura: --hp-sai-* permite simular entalhe/barra de gestos (teste) sem depender do env() do aparelho */
 .hp-raiz {
   position: fixed; inset: 0; z-index: 65; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: none;
-  background: hsl(var(--background));
+  background: hsl(200 10% 6%);
   padding-top: max(8px, var(--hp-sai-t, env(safe-area-inset-top, 0px)));
   padding-right: max(12px, var(--hp-sai-r, env(safe-area-inset-right, 0px)));
   padding-bottom: max(8px, var(--hp-sai-b, env(safe-area-inset-bottom, 0px)));
   padding-left: max(12px, var(--hp-sai-l, env(safe-area-inset-left, 0px)));
 }
-.hp-caixa { margin: auto; width: 100%; max-width: 1100px; min-width: 500px; flex: 1 1 auto; max-height: 600px; display: flex; flex-direction: column; gap: 8px; }
+.hp-caixa {
+  margin: auto; width: 100%; max-width: 1100px; min-width: 500px; flex: 1 1 auto; max-height: 600px;
+  display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, hsl(200 8% 15%) 0%, hsl(200 10% 10%) 32%, hsl(200 10% 8%) 100%);
+  border: 1px solid hsl(0 0% 100% / 0.06);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.08), inset 0 -2px 8px hsl(0 0% 0% / 0.45), 0 8px 24px hsl(0 0% 0% / 0.4);
+}
 .hp-topo { display: flex; gap: 8px; height: 60px; flex: none; }
 .hp-visor {
   flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; justify-content: space-between;
-  padding: 4px 12px; border: 1px solid hsl(var(--border-strong)); border-radius: var(--radius);
-  background: hsl(100 14% 6%); box-shadow: inset 0 0 0 1px hsl(0 0% 0% / 0.5);
+  padding: 4px 12px; border: 2px solid hsl(30 10% 22%); border-radius: 6px;
+  background: linear-gradient(180deg, hsl(80 10% 9%), hsl(80 12% 13%) 45%, hsl(80 10% 10%));
+  box-shadow:
+    inset 0 3px 7px hsl(0 0% 0% / 0.65),
+    inset 0 0 0 1px hsl(80 16% 28% / 0.18),
+    0 0 0 3px hsl(30 8% 16%),
+    0 1px 0 hsl(40 20% 40% / 0.25);
 }
 .hp-valor {
   font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums;
   font-size: 32px; line-height: 34px; text-align: right; white-space: nowrap; overflow: hidden;
   color: hsl(var(--primary)); letter-spacing: 0.04em; order: 2;
+  text-shadow: 0 0 10px hsl(var(--primary) / 0.28);
 }
-.hp-visor[data-erro='true'] .hp-valor { color: hsl(var(--erro)); }
+.hp-visor[data-erro='true'] .hp-valor { color: hsl(var(--erro)); text-shadow: none; }
 .hp-inds { display: flex; gap: 12px; order: 1; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; line-height: 12px; }
 .hp-ind { visibility: hidden; font-weight: 700; color: hsl(var(--primary)); }
 .hp-ind[data-on='true'] { visibility: visible; }
@@ -773,9 +787,12 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
 .hp-barra { display: flex; gap: 4px; flex: none; }
 .hp-ico {
   width: 44px; height: 100%; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
-  border: 1px solid hsl(var(--border-strong)); border-radius: var(--radius); color: hsl(var(--muted-foreground)); background: hsl(var(--hp-tecla));
+  border: 0; border-radius: 8px; color: hsl(var(--muted-foreground));
+  background: linear-gradient(180deg, hsl(200 8% 24%) 0%, hsl(var(--hp-tecla)) 40%, hsl(200 10% 11%) 100%);
+  box-shadow: 0 2px 0 hsl(0 0% 0% / 0.7), inset 0 1px 0 hsl(0 0% 100% / 0.16), inset 0 -2px 3px hsl(0 0% 0% / 0.35);
 }
 .hp-ico:hover { color: hsl(var(--foreground)); }
+.hp-ico:active { transform: translateY(1px); box-shadow: 0 1px 0 hsl(0 0% 0% / 0.7), inset 0 1px 2px hsl(0 0% 0% / 0.35); }
 .hp-ico:focus-visible, .hp-tecla:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
 
 .hp-teclas {
@@ -783,23 +800,48 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
   grid-template-columns: repeat(10, minmax(44px, 1fr)); grid-template-rows: repeat(4, minmax(44px, 1fr));
 }
 .hp-tecla {
-  position: relative; min-width: 0; display: grid; grid-template-rows: 12px 1fr 12px; place-items: center;
-  padding: 2px 1px; border: 1px solid hsl(var(--border-strong)); border-radius: var(--radius);
-  background: hsl(var(--hp-tecla)); color: hsl(var(--foreground)); touch-action: manipulation;
-  font-family: 'IBM Plex Mono', ui-monospace, monospace; transition: filter 80ms;
+  position: relative; isolation: isolate; min-width: 0; display: grid; grid-template-rows: 12px 1fr 12px; place-items: center;
+  padding: 2px 1px; border: 0; border-radius: 8px;
+  background: linear-gradient(180deg, hsl(200 8% 24%) 0%, hsl(var(--hp-tecla)) 38%, hsl(200 10% 11%) 100%);
+  color: hsl(0 0% 96%);
+  box-shadow: 0 2px 0 hsl(0 0% 0% / 0.75), 0 3px 4px hsl(0 0% 0% / 0.3), inset 0 1px 0 hsl(0 0% 100% / 0.18), inset 0 -2px 3px hsl(0 0% 0% / 0.35);
+  touch-action: manipulation;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
 }
-.hp-tecla:active { transform: translateY(1px); filter: brightness(1.35); }
-.hp-rot { font-size: 18px; line-height: 1; font-weight: 600; white-space: nowrap; }
-.hp-leg { font-size: 12px; line-height: 12px; white-space: nowrap; max-width: 100%; overflow: hidden; }
+.hp-tecla:active { transform: translateY(1px); box-shadow: 0 1px 0 hsl(0 0% 0% / 0.75), inset 0 1px 3px hsl(0 0% 0% / 0.45); }
+.hp-tecla::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: hsl(var(--hp-toque) / 0.42); opacity: 0; pointer-events: none; z-index: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hp-tecla::after { transition: opacity 200ms ease-out; }
+  .hp-tecla.hp-toque::after { opacity: 1; transition: opacity 0ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-tecla.hp-toque::after { opacity: 0.4; }
+}
+.hp-rot { font-size: 18px; line-height: 1; font-weight: 600; white-space: nowrap; position: relative; z-index: 2; }
+.hp-leg { font-size: 12px; line-height: 12px; white-space: nowrap; max-width: 100%; overflow: hidden; position: relative; z-index: 2; }
 .hp-leg-f { color: hsl(var(--primary)); }
 .hp-leg-g { color: hsl(var(--hp-g)); }
-.hp-tecla[data-tipo='op'] { background: hsl(var(--hp-tecla-op)); }
+.hp-tecla[data-tipo='op'] {
+  background: linear-gradient(180deg, hsl(200 8% 26%) 0%, hsl(var(--hp-tecla-op)) 38%, hsl(200 10% 13%) 100%);
+}
 .hp-tecla[data-tipo='op'] .hp-rot { font-size: 22px; }
 .hp-tecla[data-tipo='fin'] .hp-rot, .hp-tecla[data-tipo='func'] .hp-rot { font-size: 16px; }
-.hp-tecla[data-tipo='f'] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: hsl(var(--primary)); }
-.hp-tecla[data-tipo='g'] { background: hsl(var(--hp-g)); color: hsl(200 20% 8%); border-color: hsl(var(--hp-g)); }
-.hp-tecla[aria-pressed='true'] { box-shadow: 0 0 0 2px hsl(var(--foreground)); }
-.hp-tecla[data-tipo='enter'] { background: hsl(var(--primary-dim)); color: hsl(var(--primary)); border-color: hsl(var(--primary) / 0.6); }
+.hp-tecla[data-tipo='f'] {
+  background: linear-gradient(180deg, hsl(38 100% 62%), hsl(var(--primary)) 42%, hsl(32 90% 38%));
+  color: hsl(var(--primary-foreground));
+}
+.hp-tecla[data-tipo='g'] {
+  background: linear-gradient(180deg, hsl(200 18% 82%), hsl(var(--hp-g)) 42%, hsl(200 18% 52%));
+  color: hsl(200 20% 8%);
+}
+.hp-tecla[aria-pressed='true'] { box-shadow: 0 0 0 2px hsl(var(--foreground)), 0 2px 0 hsl(0 0% 0% / 0.75), inset 0 1px 0 hsl(0 0% 100% / 0.18); }
+.hp-tecla[data-tipo='enter'] {
+  background: linear-gradient(180deg, hsl(38 40% 24%), hsl(var(--primary-dim)) 42%, hsl(38 35% 14%));
+  color: hsl(var(--primary));
+}
 .hp-tecla[data-tipo='enter'] .hp-rot { font-size: 14px; }
 .hp-alta { grid-column: 6; grid-row: 3 / span 2; grid-template-rows: 1fr; }
 .hp-alta .hp-leg { display: none; }

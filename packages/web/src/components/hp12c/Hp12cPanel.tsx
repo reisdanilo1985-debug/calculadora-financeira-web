@@ -8,6 +8,7 @@ import { useModoPaisagem } from '@/hooks/useModoPaisagem';
 import { hapticoToque } from '@/lib/haptico';
 import { Icone12C } from './Icone12C';
 import { TECLAS, codigoDoTeclado, rotuloAria, type Tecla } from './teclas';
+import { aoClickTecla, aoPointerDownTecla, agendaFimDoToque, CLASSE_TOQUE, HOLD_TOQUE_MS } from './toqueTecla';
 
 const CHAVE = 'hp12c:estado:v1';
 
@@ -135,6 +136,13 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
   const raizRef = React.useRef<HTMLDivElement | null>(null);
   const caixaRef = React.useRef<HTMLDivElement | null>(null);
   const gireRef = React.useRef<HTMLDivElement | null>(null);
+  const [toqueId, setToqueId] = React.useState<string | null>(null);
+  const toqueTimer = React.useRef(0);
+
+  const iniciarToqueVisual = React.useCallback((id: string) => {
+    setToqueId(id);
+    agendaFimDoToque(toqueTimer, () => setToqueId(null), HOLD_TOQUE_MS);
+  }, []);
 
   const apertar = React.useCallback((t: Tecla) => {
     const calc = calcRef.current!;
@@ -232,8 +240,17 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
               data-tipo={t.tipo}
               aria-label={rotuloAria(t, snap.f, snap.g)}
               aria-pressed={t.tipo === 'f' ? snap.f : t.tipo === 'g' ? snap.g : undefined}
-              onClick={e => { apertar(t); if (e.detail > 0) e.currentTarget.blur(); }}
-              className={`hp-tecla btn-ripple ${t.alta ? 'hp-alta' : ''}`}
+              onPointerDown={e => {
+                if (!aoPointerDownTecla(e)) return;
+                iniciarToqueVisual(t.id);
+                apertar(t);
+              }}
+              onClick={e => {
+                const acao = aoClickTecla(e);
+                if (acao === 'ativado') { iniciarToqueVisual(t.id); apertar(t); }
+                if (e.detail > 0) e.currentTarget.blur();
+              }}
+              className={`hp-tecla ${t.alta ? 'hp-alta' : ''} ${toqueId === t.id ? CLASSE_TOQUE : ''}`}
             >
               <span aria-hidden className="hp-leg hp-leg-f">{t.f ?? ''}</span>
               <span aria-hidden className="hp-rot">{t.rotulo}</span>
