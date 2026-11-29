@@ -87,6 +87,8 @@ describe('busca da ajuda 12C', () => {
       expect(funcaoEmBreve(q), q).not.toBeNull();
     }
     expect(funcaoEmBreve('financiamento')).toBeNull();
+    expect(buscarAjuda(CATALOGO_AJUDA, 'tabela price').length).toBeGreaterThan(0);
+    expect(funcaoEmBreve('tabela price')).toBeNull();
   });
 
   it('termo sem correspondência → vazio; consulta vazia → todos', () => {

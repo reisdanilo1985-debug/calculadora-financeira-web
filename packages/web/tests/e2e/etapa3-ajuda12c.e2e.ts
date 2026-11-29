@@ -71,7 +71,7 @@ test.describe('Ajuda 12C · paisagem 844x390', () => {
     const d = dialogo(page);
     await buscar(page, 'zzzxyz');
     await expect(d.locator('[data-ajuda-vazio]')).toContainText('Nenhum cálculo encontrado');
-    await buscar(page, 'price');
+    await buscar(page, 'ytm');
     await expect(d.locator('[data-ajuda-vazio]')).toContainText('em breve');
     await expect(d.locator('[data-ajuda-item]')).toHaveCount(0);
   });

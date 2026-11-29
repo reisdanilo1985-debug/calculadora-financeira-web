@@ -307,7 +307,7 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
           )}
           <div className="hp-barra">
             <button type="button" className="hp-ico" onClick={() => setAjuda(true)} aria-label="Ajuda da 12C"><HelpCircle aria-hidden className="h-4 w-4" /></button>
-            {!modo.telaCheia && (
+            {!modal && !modo.telaCheia && (
               <button type="button" className="hp-ico" onClick={() => { void modo.entrar(); }} aria-label="Tela cheia e girar"><Maximize2 aria-hidden className="h-4 w-4" /></button>
             )}
             <button type="button" className="hp-ico" onClick={sair} aria-label="Sair da 12C"><X aria-hidden className="h-4 w-4" /></button>

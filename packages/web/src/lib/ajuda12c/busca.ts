@@ -17,20 +17,28 @@ function palavras(s: string): string[] {
   return normalizar(s).split(' ').filter(Boolean);
 }
 
-/** Funções ainda "em breve" na 12C do app: a ajuda não as cobre (estado vazio honesto). */
-const EM_BREVE: { re: RegExp; nome: string }[] = [
-  { re: /\bjuros simples\b|\bint\b/, nome: 'INT (juros simples)' },
-  { re: /\bprice\b/, nome: 'PRICE' },
-  { re: /\bytm\b/, nome: 'YTM' },
-  { re: /\bmem\b|\bmemoria\b/, nome: 'MEM' },
-  { re: /\bprogram|\bprgm\b|\br s\b|\bsst\b|\bbst\b|\bgto\b|\bpse\b/, nome: 'programação' },
-  { re: /\bsci\b|\bnotacao cientifica\b/, nome: 'notação científica (SCI)' },
-];
+/** Funções ainda "em breve": só a consulta EXATA (ou o alias) é bloqueada — "tabela price" não zera a busca. */
+const ALIAS_EM_BREVE: Record<string, string> = {
+  int: 'INT (juros simples)',
+  'juros simples': 'INT (juros simples)',
+  price: 'PRICE',
+  ytm: 'YTM',
+  mem: 'MEM',
+  memoria: 'MEM',
+  sci: 'notação científica (SCI)',
+  'notacao cientifica': 'notação científica (SCI)',
+  programacao: 'programação',
+  prgm: 'programação',
+  'r s': 'programação',
+  sst: 'programação',
+  bst: 'programação',
+  gto: 'programação',
+  pse: 'programação',
+};
 
-/** Se a consulta pede algo que a 12C ainda não implementa, devolve o nome da função. */
+/** Se a consulta (inteira) pede algo que a 12C ainda não implementa, devolve o nome da função. */
 export function funcaoEmBreve(consulta: string): string | null {
-  const n = normalizar(consulta);
-  return EM_BREVE.find((e) => e.re.test(n))?.nome ?? null;
+  return ALIAS_EM_BREVE[normalizar(consulta)] ?? null;
 }
 
 function pontuar(item: ItemAjuda, ts: string[]): number {
@@ -55,8 +63,7 @@ function pontuar(item: ItemAjuda, ts: string[]): number {
 export function buscarAjuda(itens: readonly ItemAjuda[], consulta: string): ItemAjuda[] {
   const ts = termos(consulta);
   if (ts.length === 0) return [...itens];
-  const bloqueada = funcaoEmBreve(consulta) !== null;
-  if (bloqueada) return [];
+  if (funcaoEmBreve(consulta)) return [];
   return itens
     .map((it, i) => ({ it, p: pontuar(it, ts), i }))
     .filter((x) => x.p > 0)
