@@ -27,7 +27,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'cambio', label: 'Câmbio', short: 'Câmbio', icon: Globe },
   { key: 'ptax', label: 'PTAX BCB', short: 'PTAX', icon: TrendingUp },
   { key: 'tesouraria', label: 'Tesouraria', short: 'Tesour.', icon: Landmark },
-  { key: 'hp12c', label: 'HP 12C', short: '12C', icon: Icone12C },
+  { key: 'hp12c', label: 'Calculadora 12C', short: '12C', icon: Icone12C },
   { key: 'opcoes', label: 'Opções', short: 'Opções', icon: CandlestickChart },
   { key: 'wacc', label: 'WACC', short: 'WACC', icon: Percent },
   { key: 'aposentadoria', label: 'Aposentadoria', short: 'Aposent.', icon: PiggyBank },

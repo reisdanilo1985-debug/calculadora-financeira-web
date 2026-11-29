@@ -132,3 +132,57 @@ describe('modo paisagem (tela cheia + giro)', () => {
     expect(chamadas).toEqual([]);
   });
 });
+
+describe('modo paisagem — corridas e variante prefixada (Etapa 13)', () => {
+  it('saída do sistema DURANTE o lock pendente: não deixa telaCheia/travado fantasmas', async () => {
+    const { amb, doc, ouvintes, orientacao, chamadas } = ambiente();
+    let soltar!: () => void;
+    (orientacao!.lock as ReturnType<typeof vi.fn>).mockImplementation(() => new Promise<void>(r => { soltar = r; }));
+    const modo = criarModoPaisagem(amb);
+    const p = modo.entrar();
+    await new Promise(r => setTimeout(r, 0));
+    doc.fullscreenElement = null; ouvintes.fullscreenchange(); // usuário saiu enquanto o lock aguardava
+    soltar();
+    await p;
+    expect(modo.getEstado()).toEqual({ entrou: true, telaCheia: false, travado: false, tentando: false });
+    expect(chamadas).toContain('unlock');
+  });
+
+  it('duas tentativas: a antiga não sobrescreve a nova', async () => {
+    const { amb, orientacao } = ambiente();
+    const soltar: Array<() => void> = [];
+    (orientacao!.lock as ReturnType<typeof vi.fn>).mockImplementation(() => new Promise<void>(r => { soltar.push(r); }));
+    const modo = criarModoPaisagem(amb);
+    const a = modo.entrar();
+    await new Promise(r => setTimeout(r, 0));
+    const b = modo.entrar();
+    await new Promise(r => setTimeout(r, 0));
+    soltar.forEach(f => f());
+    expect(await a).toEqual({ telaCheia: false, travado: false }); // antiga: descartada
+    expect(await b).toEqual({ telaCheia: true, travado: true });
+    expect(modo.getEstado()).toEqual({ entrou: true, telaCheia: true, travado: true, tentando: false });
+  });
+
+  it('variante só com prefixo WebKit: ouve webkitfullscreenchange e sai por webkitExitFullscreen', async () => {
+    const ouvintes: Record<string, () => void> = {};
+    const chamadas: string[] = [];
+    const doc = {
+      webkitFullscreenElement: null as unknown,
+      documentElement: { webkitRequestFullscreen: () => { chamadas.push('wkReq'); doc.webkitFullscreenElement = doc.documentElement; } },
+      webkitExitFullscreen: () => { chamadas.push('wkExit'); doc.webkitFullscreenElement = null; },
+      addEventListener: (t: string, f: () => void) => { ouvintes[t] = f; },
+      removeEventListener: (t: string) => { delete ouvintes[t]; },
+    };
+    const modo = criarModoPaisagem({ doc, orientacao: null } as unknown as AmbienteModo);
+    await modo.entrar();
+    expect(modo.getEstado().telaCheia).toBe(true);
+    expect(ouvintes.webkitfullscreenchange).toBeTypeOf('function');
+    modo.sair();
+    await Promise.resolve();
+    expect(chamadas).toEqual(['wkReq', 'wkExit']);
+    // saída do sistema pelo evento prefixado
+    await modo.entrar();
+    doc.webkitFullscreenElement = null; ouvintes.webkitfullscreenchange();
+    expect(modo.getEstado().telaCheia).toBe(false);
+  });
+});

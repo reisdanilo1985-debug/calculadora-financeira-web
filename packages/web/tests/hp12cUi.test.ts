@@ -70,3 +70,36 @@ describe('fluxo pela UI = motor', () => {
     }), { numRuns: 200 });
   });
 });
+
+import { rotuloAria } from '@/components/hp12c/teclas';
+describe('rótulos falados com f/g (Etapa 13)', () => {
+  const t = (id: string) => TECLAS.find(k => k.id === id)!;
+  it('PV com f vira NPV, com g vira CF0; dígito com f vira FIX', () => {
+    expect(rotuloAria(t('PV'), false, false)).toBe('PV, valor presente');
+    expect(rotuloAria(t('PV'), true, false)).toMatch(/^NPV/);
+    expect(rotuloAria(t('PV'), false, true)).toMatch(/^CF0/);
+    expect(rotuloAria(t('5'), true, false)).toMatch(/^FIX 5/);
+    expect(rotuloAria(t('f'), true, false)).toBe(t('f').aria);
+  });
+  it('toda tecla com legenda f ou g tem nome falado próprio na camada', () => {
+    for (const k of TECLAS) {
+      if (k.f) expect(rotuloAria(k, true, false)).toContain(k.f);
+      if (k.g) expect(rotuloAria(k, false, true)).toContain(k.g);
+    }
+  });
+});
+
+describe('serialização — continuação (Etapa 13)', () => {
+  it('restaurar no meio da sequência e continuar = sequência sem interrupção', () => {
+    const cods = ['1', '0', '0', 'ENTER', '5', '+', 'PV', '2', 'i', 'FV', 'g', 'n', 'x<>y', '3', '-', 'STO', '4', 'RCL', '4', '*'];
+    fc.assert(fc.property(fc.integer({ min: 0, max: cods.length }), corte => {
+      const a = new Calculadora12C();
+      cods.forEach(k => a.tecla(k));
+      const b = new Calculadora12C();
+      cods.slice(0, corte).forEach(k => b.tecla(k));
+      const r = Calculadora12C.restaurar(b.serializar());
+      cods.slice(corte).forEach(k => r.tecla(k));
+      expect(r.serializar()).toBe(a.serializar());
+    }), { numRuns: 60 });
+  });
+});

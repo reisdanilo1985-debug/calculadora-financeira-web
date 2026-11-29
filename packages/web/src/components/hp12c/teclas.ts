@@ -90,3 +90,14 @@ export function codigoDoTeclado(e: { key: string; ctrlKey?: boolean; metaKey?: b
     default: return null;
   }
 }
+
+/** Nome falado da tecla: com f/g ativo, é o da função daquela camada (ex.: PV → "NPV"). */
+export function rotuloAria(t: Tecla, f: boolean, g: boolean): string {
+  if (f && t.tipo !== 'f' && t.tipo !== 'g') {
+    if (t.f) return `${t.f}, função f de ${t.rotulo}`;
+    if (/^[0-9]$/.test(t.codigo)) return `FIX ${t.codigo}, casas decimais`;
+  }
+  if (g && t.g && t.tipo !== 'f' && t.tipo !== 'g') return `${t.g}, função g de ${t.rotulo}`;
+  return t.aria;
+}
+

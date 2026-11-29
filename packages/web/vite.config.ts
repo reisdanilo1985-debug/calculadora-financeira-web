@@ -84,7 +84,7 @@ export default defineConfig({
           { name: 'Câmbio', short_name: 'Câmbio', url: '/#/app/cambio', icons: ICON_192 },
           { name: 'Tesouraria', short_name: 'Tesour.', url: '/#/app/tesouraria', icons: ICON_192 },
           // Sem gesto do usuário no atalho: a aba mostra a tela de entrada ("Entrar em modo 12C"). `orientation` segue 'any'.
-          { name: 'HP 12C', short_name: '12C', url: '/#/app/hp12c', icons: [{ src: '/atalho-hp12c-192x192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Calculadora 12C', short_name: '12C', url: '/#/app/hp12c', icons: [{ src: '/atalho-hp12c-192x192.png', sizes: '192x192', type: 'image/png' }] },
         ],
       },
       workbox: {

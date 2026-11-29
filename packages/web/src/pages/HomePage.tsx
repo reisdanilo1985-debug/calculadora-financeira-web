@@ -60,7 +60,7 @@ const TITULOS_ABA: Record<string, string> = {
   wacc: 'WACC',
   aposentadoria: 'Aposentadoria',
   indices: 'Índices e administração',
-  hp12c: 'HP 12C',
+  hp12c: 'Calculadora 12C',
 };
 
 function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {

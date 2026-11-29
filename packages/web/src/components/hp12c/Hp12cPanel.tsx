@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useModoPaisagem } from '@/hooks/useModoPaisagem';
 import { hapticoToque } from '@/lib/haptico';
 import { Icone12C } from './Icone12C';
-import { TECLAS, codigoDoTeclado, type Tecla } from './teclas';
+import { TECLAS, codigoDoTeclado, rotuloAria, type Tecla } from './teclas';
 
 const CHAVE = 'hp12c:estado:v1';
 
@@ -55,9 +55,9 @@ function TelaEntrada({ onEntrar, onContinuar }: { onEntrar: () => void; onContin
   );
 }
 
-function GireOverlay({ onRetrato, onSair }: { onRetrato: () => void; onSair: () => void }) {
+function GireOverlay({ onRetrato, onSair, refEl }: { onRetrato: () => void; onSair: () => void; refEl: React.RefObject<HTMLDivElement> }) {
   return (
-    <div role="dialog" aria-label="Gire o celular" data-hp12c-gire className="hp-gire">
+    <div ref={refEl} role="dialog" aria-modal="true" aria-label="Gire o celular" data-hp12c-gire className="hp-gire">
       <svg viewBox="0 0 64 64" className="hp-gire-icone" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round">
         <rect x="20" y="6" width="24" height="42" rx="4" />
         <path d="M30 42h4" strokeLinecap="round" />
@@ -73,10 +73,11 @@ function GireOverlay({ onRetrato, onSair }: { onRetrato: () => void; onSair: () 
 
 const PASSOS = [
   'Digite um número e toque em ENTER para empilhar (RPN: primeiro os dois números, depois a operação). Ex.: 2 ENTER 3 + = 5.',
-  'Financeiro: digite o valor e toque na tecla da variável (n, i, PV, PMT, FV) para guardá-la; toque na variável SEM digitar para calculá-la. Ex.: 100000 PV · 1 i · 360 n · PMT.',
+  'Financeiro: digite o valor e toque na tecla da variável (n, i, PV, PMT, FV) para guardá-la; toque na variável logo após outra tecla financeira (n, i, PV, PMT, FV) para calculá-la; qualquer outra tecla antes faz a variável GUARDAR o valor do visor. Ex.: 100000 PV · 1 i · 360 n · PMT.',
   'i é a taxa por período: se o prazo é em meses, use a taxa mensal. 12× multiplica anos por 12 (n) e g 12÷ divide a taxa anual por 12 (i).',
   'f (âmbar) e g (cinza-azulado) ativam as legendas acima e abaixo das teclas. f + dígito define as casas decimais (FIX).',
   'BEG (g 7) = pagamentos no início do período; END (g 8) = no fim. CHS troca o sinal: saídas de caixa são negativas.',
+  'Não há (ainda): programação (PRGM), títulos (PRICE/YTM), juros simples (INT) e MEM. IRR deixa a taxa em i; AMORT soma as parcelas em n.',
   'O teclado físico funciona: dígitos, + − * /, Enter, Backspace/Esc (CLx), f e g. O estado fica salvo só neste aparelho.',
 ];
 
@@ -102,7 +103,7 @@ function Ajuda({ aberto, onAberto }: { aberto: boolean; onAberto: (v: boolean) =
             ))}
           </ol>
           <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
-            Emulador independente, não afiliado à Hewlett-Packard. Não é um produto da HP. Cálculos conferidos contra fórmulas independentes; arredondamentos podem diferir de um aparelho físico.
+            Calculadora independente, inspirada no funcionamento das financeiras RPN clássicas: emulador não afiliado à Hewlett-Packard e não é um produto da HP. Cálculos conferidos contra fórmulas independentes; arredondamentos podem diferir de um aparelho físico.
           </p>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
@@ -119,11 +120,21 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
   const modo = useModoPaisagem();
   const retrato = useRetratoEstreito();
   const [emPe, setEmPe] = React.useState(false);
-  const [ajuda, setAjuda] = React.useState(false);
+  const [ajuda, setAjudaEstado] = React.useState(false);
+  // Esc que FECHA a ajuda não pode virar CLx: a ref só "solta" um tick depois do fechamento
+  const ajudaRef = React.useRef(false);
+  const setAjuda = React.useCallback((v: boolean) => {
+    if (v) ajudaRef.current = true; else window.setTimeout(() => { ajudaRef.current = false; }, 0);
+    setAjudaEstado(v);
+  }, []);
   const calcRef = React.useRef<Calculadora12C | null>(null);
   if (!calcRef.current) calcRef.current = carregar();
   const [snap, setSnap] = React.useState(() => calcRef.current!.estado());
   const [anuncio, setAnuncio] = React.useState('');
+  const contaAnuncio = React.useRef(0);
+  const raizRef = React.useRef<HTMLDivElement | null>(null);
+  const caixaRef = React.useRef<HTMLDivElement | null>(null);
+  const gireRef = React.useRef<HTMLDivElement | null>(null);
 
   const apertar = React.useCallback((t: Tecla) => {
     const calc = calcRef.current!;
@@ -142,9 +153,11 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
   React.useEffect(() => {
     if (!mostrando || ajuda || gire) return;
     const aoTeclar = (e: KeyboardEvent) => {
+      if (ajudaRef.current) return;
       const alvo = e.target as HTMLElement | null;
       // Enter/Espaço numa tecla focada por Tab ativam ESSA tecla (nativo); não vira ENTER do motor
-      if ((e.key === 'Enter' || e.key === ' ') && alvo?.closest?.('.hp-teclas')) return;
+      // (e em qualquer controle focado — Ajuda, Tela cheia, Sair, botões do aviso — Enter/Espaço ativam o controle)
+      if ((e.key === 'Enter' || e.key === ' ') && alvo?.closest?.('button, a[href], [role="button"], input, select, textarea')) return;
       const codigo = codigoDoTeclado(e);
       if (!codigo) return;
       e.preventDefault();
@@ -156,18 +169,41 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
 
   // Leitor de tela: anuncia o visor com debounce (não fala a cada tecla)
   React.useEffect(() => {
-    const texto = snap.erro ? `Erro ${snap.erro.codigo}: ${snap.erro.mensagem}` : `Visor ${snap.display}`;
+    const modos = [snap.modo === 'BEG' ? 'pagamentos no início, BEG' : 'pagamentos no fim, END', snap.c ? 'juros compostos na fração, C' : null, `FIX ${snap.fix}`, snap.f ? 'tecla f ativa' : null, snap.g ? 'tecla g ativa' : null].filter(Boolean).join(', ');
+    const base = snap.erro ? `Erro ${snap.erro.codigo}: ${snap.erro.mensagem}` : `Visor ${snap.display}`;
+    // sufixo invisível alternado: mudança só de modo (mesmo valor) ainda gera novo anúncio
+    const texto = `${base}. ${modos}.${(contaAnuncio.current++ % 2) ? '\u200b' : ''}`;
     const id = window.setTimeout(() => setAnuncio(texto), 400);
     return () => window.clearTimeout(id);
   }, [snap]);
+
+  // Fundo inerte (cabeçalho, abas e formulários atrás da calculadora saem da ordem de Tab e do leitor de tela);
+  // o foco vai para a calculadora ao entrar e volta ao que estava ao sair.
+  React.useEffect(() => {
+    if (!mostrando) return;
+    const app = document.getElementById('root');
+    const anterior = document.activeElement as HTMLElement | null;
+    app?.setAttribute('inert', '');
+    return () => {
+      app?.removeAttribute('inert');
+      if (anterior && document.contains(anterior)) anterior.focus?.({ preventScroll: true });
+    };
+  }, [mostrando]);
+  // Com o aviso "Gire o celular" por cima, as teclas ficam inertes e o foco vai para o aviso; ao girar, volta à calculadora
+  React.useEffect(() => {
+    if (!mostrando) return;
+    const caixa = caixaRef.current;
+    if (gire) { caixa?.setAttribute('inert', ''); gireRef.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }); }
+    else { caixa?.removeAttribute('inert'); raizRef.current?.focus({ preventScroll: true }); }
+  }, [mostrando, gire]);
 
   if (!mostrando) return <TelaEntrada onEntrar={() => { void modo.entrar(); }} onContinuar={modo.continuarSemTelaCheia} />;
 
   const sair = () => { modo.sair(); setEmPe(false); onSair(); };
 
   return createPortal(
-    <div className="hp-raiz" data-hp12c data-tela-cheia={modo.telaCheia} aria-label="Calculadora 12C" role="region">
-      <div className="hp-caixa">
+    <div ref={raizRef} tabIndex={-1} className="hp-raiz" data-hp12c data-tela-cheia={modo.telaCheia} aria-label="Calculadora 12C" role="region">
+      <div ref={caixaRef} className="hp-caixa">
         <div className="hp-topo">
           <div className="hp-visor" data-erro={!!snap.erro} aria-hidden="true">
             <div className="hp-inds">
@@ -194,7 +230,7 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
               type="button"
               data-tecla={t.id}
               data-tipo={t.tipo}
-              aria-label={t.aria}
+              aria-label={rotuloAria(t, snap.f, snap.g)}
               aria-pressed={t.tipo === 'f' ? snap.f : t.tipo === 'g' ? snap.g : undefined}
               onClick={e => { apertar(t); if (e.detail > 0) e.currentTarget.blur(); }}
               className={`hp-tecla btn-ripple ${t.alta ? 'hp-alta' : ''}`}
@@ -208,7 +244,7 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
       </div>
       <div role="status" aria-live="polite" className="sr-only" data-testid="hp12c-anuncio">{anuncio}</div>
       <Ajuda aberto={ajuda} onAberto={setAjuda} />
-      {gire && <GireOverlay onRetrato={() => setEmPe(true)} onSair={sair} />}
+      {gire && <GireOverlay refEl={gireRef} onRetrato={() => setEmPe(true)} onSair={sair} />}
     </div>,
     document.body,
   );

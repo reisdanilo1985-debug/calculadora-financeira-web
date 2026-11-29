@@ -157,7 +157,7 @@ test.describe('Etapa 12 · 12C em paisagem 844x390', () => {
     await page.keyboard.type('3');
     await page.keyboard.type('+');
     await expect(visor(page)).toHaveText('5,00');
-    await expect(page.getByTestId('hp12c-anuncio')).toHaveText('Visor 5,00');
+    await expect(page.getByTestId('hp12c-anuncio')).toHaveText(/^Visor 5,00\. pagamentos no fim, END, FIX 2\./);
     expect(await page.getByTestId('hp12c-anuncio').getAttribute('aria-live')).toBe('polite');
     await page.keyboard.press('Backspace');
     await expect(visor(page)).toHaveText('0,00');
@@ -173,6 +173,33 @@ test.describe('Etapa 12 · 12C em paisagem 844x390', () => {
     await page.reload();
     await page.getByRole('button', { name: 'Continuar sem tela cheia' }).tap();
     await expect(visor(page)).toHaveText('42');
+  });
+
+  test('Etapa 13: Enter num botão focado (Ajuda) ativa o botão, não vira ENTER do motor; modos e f/g são anunciados', async ({ page }) => {
+    await entrar(page);
+    await tocar(page, '4', '2');
+    await page.getByRole('button', { name: 'Ajuda da 12C' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Como usar a 12C' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Fechar ajuda' })).toBeFocused(); // foco já dentro da ajuda
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Como usar a 12C' })).toHaveCount(0);
+    await expect(visor(page)).toHaveText('42'); // o Esc que fechou a ajuda não vira CLx
+    const an = page.getByTestId('hp12c-anuncio');
+    await tocar(page, 'g');
+    await expect(an).toContainText('tecla g ativa');
+    await expect(page.getByRole('button', { name: /^CF0, função g de PV/ })).toBeVisible();
+    await tocar(page, '7'); // g 7 = BEG, mesmo valor no visor
+    await expect(an).toContainText('BEG');
+    await expect(an).not.toContainText('tecla g');
+  });
+
+  test('Etapa 13: fundo do app inerte enquanto a 12C está à vista; foco dentro da calculadora', async ({ page }) => {
+    await entrar(page);
+    expect(await page.evaluate(() => document.getElementById('root')!.hasAttribute('inert'))).toBe(true);
+    expect(await page.evaluate(() => !!document.activeElement?.closest('[data-hp12c]'))).toBe(true);
+    await page.getByRole('button', { name: 'Sair da 12C' }).tap();
+    expect(await page.evaluate(() => document.getElementById('root')!.hasAttribute('inert'))).toBe(false);
   });
 
   test('ajuda em bottom sheet traz o fluxo básico e a nota de não afiliação', async ({ page }) => {
@@ -193,14 +220,18 @@ test.describe('Etapa 12 · retrato 390x844', () => {
   test('sem lock/fullscreen: overlay "Gire o celular" em retrato e a paisagem aparece ao girar', async ({ page }) => {
     await page.addInitScript(MOCK_SEM_API); await apiVazia(page);
     await page.goto('/#/app/calculadora');
-    await page.locator('[data-bottom-nav]').getByRole('button', { name: 'HP 12C' }).tap();
+    await page.locator('[data-bottom-nav]').getByRole('button', { name: 'Calculadora 12C' }).tap();
     const gire = page.getByRole('dialog', { name: 'Gire o celular' });
     await expect(gire).toBeVisible();
     await expect(gire).toContainText('Gire o celular');
     expect(await chamadas(page)).toEqual([]);
+    // Etapa 13: teclas encobertas fora da ordem de Tab/foco; foco no aviso
+    expect(await page.evaluate(() => document.querySelector('.hp-caixa')!.hasAttribute('inert'))).toBe(true);
+    expect(await page.evaluate(() => !!document.activeElement?.closest('[data-hp12c-gire]'))).toBe(true);
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(gire).toHaveCount(0);
     await expect(page.locator('.hp-tecla')).toHaveCount(39);
+    expect(await page.evaluate(() => document.querySelector('.hp-caixa')!.hasAttribute('inert'))).toBe(false);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(gire).toBeVisible();
     // escape: usar em pé, com rolagem
@@ -213,7 +244,7 @@ test.describe('Etapa 12 · retrato 390x844', () => {
     await page.addInitScript(MOCK_SEM_API); await apiVazia(page);
     await page.goto('/#/app/calculadora');
     const anim = () => page.locator('.hp-gire-icone').evaluate((e) => getComputedStyle(e).animationName);
-    await page.locator('[data-bottom-nav]').getByRole('button', { name: 'HP 12C' }).tap();
+    await page.locator('[data-bottom-nav]').getByRole('button', { name: 'Calculadora 12C' }).tap();
     await expect(page.locator('.hp-gire-icone')).toBeVisible();
     expect(await anim()).toBe('hp-gira');
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -226,7 +257,7 @@ test.describe('Etapa 12 · retrato 390x844', () => {
       await apiVazia(page);
       await page.goto('/#/app/calculadora');
       const nav = page.locator('[data-bottom-nav]');
-      const b = nav.getByRole('button', { name: 'HP 12C' });
+      const b = nav.getByRole('button', { name: 'Calculadora 12C' });
       await expect(b).toBeVisible();
       const r = (await b.boundingBox())!;
       expect(r.width).toBeGreaterThanOrEqual(44);
@@ -239,11 +270,11 @@ test.describe('Etapa 12 · retrato 390x844', () => {
     });
   }
 
-  test('menu "Mais" (gaveta) também lista a HP 12C e entra pelo toque', async ({ page }) => {
+  test('menu "Mais" (gaveta) também lista a Calculadora 12C e entra pelo toque', async ({ page }) => {
     await page.addInitScript(MOCK_OK); await apiVazia(page);
     await page.goto('/#/app/cambio');
     await page.getByRole('button', { name: 'Mais seções' }).tap();
-    await page.getByRole('dialog', { name: 'Menu de seções' }).getByRole('button', { name: 'HP 12C' }).tap();
+    await page.getByRole('dialog', { name: 'Menu de seções' }).getByRole('button', { name: 'Calculadora 12C' }).tap();
     await expect.poll(() => chamadas(page)).toEqual(['fs', 'lock:landscape']);
     await expect(page).toHaveURL(/#\/app\/hp12c/);
   });
@@ -265,7 +296,7 @@ test.describe('Etapa 12 · retrato 390x844', () => {
     await page.goto('/hp12c');
     await expect(page).toHaveURL(/\/#\/app\/hp12c$/);
     await expect(page.getByRole('button', { name: /Entrar em modo 12C/ })).toBeVisible();
-    await expect(page).toHaveTitle(/HP 12C/);
+    await expect(page).toHaveTitle(/Calculadora 12C/);
   });
 
   test('desktop em retrato largo (≥700 px): sem overlay, mesmo layout', async ({ page }) => {
@@ -279,10 +310,10 @@ test.describe('Etapa 12 · retrato 390x844', () => {
 });
 
 test.describe('Etapa 12 · build / manifest', () => {
-  test('manifest gerado: orientation any, atalho HP 12C com ícone existente', () => {
+  test('manifest gerado: orientation any, atalho Calculadora 12C com ícone existente', () => {
     const m = JSON.parse(readFileSync(join(DIST, 'manifest.webmanifest'), 'utf8'));
     expect(m.orientation).toBe('any');
-    const s = m.shortcuts.find((x: { name: string }) => x.name === 'HP 12C');
+    const s = m.shortcuts.find((x: { name: string }) => x.name === 'Calculadora 12C');
     expect(s).toBeTruthy();
     expect(s.url).toBe('/#/app/hp12c');
     expect(s.icons?.length).toBeGreaterThan(0);
