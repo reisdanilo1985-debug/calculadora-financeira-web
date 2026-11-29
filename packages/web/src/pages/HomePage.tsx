@@ -242,7 +242,7 @@ export function HomePage({ initialTab }: HomePageProps) {
 
           {/* Mobile: seção atual + botão de menu */}
           <div className="flex items-center gap-2 md:hidden">
-            <span className="text-xs font-semibold text-primary max-w-[140px] truncate">{activeLabel}</span>
+            <span className="hidden min-[360px]:inline text-xs font-semibold text-primary max-w-[140px] truncate">{activeLabel}</span>
             <button
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Abrir menu"

@@ -46,7 +46,7 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
               >
                 <Icon aria-hidden className={`h-5 w-5 ${active ? 'stroke-[2.25]' : ''}`} />
                 {/* texto visível abreviado; leitores de tela recebem o nome completo */}
-                <span aria-hidden className="truncate max-w-full px-1">{short}</span>
+                <span aria-hidden className="truncate max-w-full">{short}</span>
                 <span className="sr-only">{label}</span>
               </button>
             </li>
@@ -60,7 +60,7 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
             className={itemClass(moreActive)}
           >
             <MoreHorizontal aria-hidden className={`h-5 w-5 ${moreActive ? 'stroke-[2.25]' : ''}`} />
-            <span aria-hidden className="truncate max-w-full px-1">Mais</span>
+            <span aria-hidden className="truncate max-w-full">Mais</span>
             <span className="sr-only">Mais seções</span>
           </button>
         </li>

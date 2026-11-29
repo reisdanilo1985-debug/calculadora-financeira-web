@@ -293,7 +293,7 @@ export function PtaxPanel() {
              </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Data Inicial</Label>
               <DateInputBR value={startDate} max={endDate} onChange={setStartDate} />

@@ -221,7 +221,7 @@ test.describe('P1-4 banner de instalação (iPhone/Safari)', () => {
 });
 
 test.describe('P1-5 sem cortes e sem overflow horizontal', () => {
-  for (const largura of [360, 390, 430]) {
+  for (const largura of [320, 360, 390, 430]) {
     for (const aba of ABAS) {
       test(`${aba} @${largura}`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: 844 });

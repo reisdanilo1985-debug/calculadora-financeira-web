@@ -302,7 +302,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
             />
           </div>
 
-          <div className="grid grid-cols-1 min-[430px]:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Data Inicial</Label>
               <DateInputBR value={startDate} max={endDate} onChange={setStartDate} />
@@ -359,16 +359,16 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
           {scenarios.map((scenario, idx) => (
             <div
               key={idx}
-              className="rounded-lg border p-3 space-y-2.5"
+              className="rounded-lg border p-2.5 min-[360px]:p-3 space-y-2.5"
               style={{ borderColor: SCENARIO_COLORS[idx] + '40', background: SCENARIO_COLORS[idx] + '08' }}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 min-[360px]:gap-2">
                 <div
                   className="h-2.5 w-2.5 rounded-full shrink-0"
                   style={{ background: SCENARIO_COLORS[idx] }}
                 />
                 <Input
-                  className="h-7 text-xs font-medium flex-1 bg-transparent border-0 border-b border-white/10 rounded-none px-0 focus-visible:ring-0"
+                  className="h-7 text-xs font-medium flex-1 min-w-0 bg-transparent border-0 border-b border-white/10 rounded-none px-0 focus-visible:ring-0"
                   value={scenario.label}
                   onChange={e => updateScenario(idx, { label: e.target.value, autoLabel: false })}
                   placeholder="Nome do cenário"
