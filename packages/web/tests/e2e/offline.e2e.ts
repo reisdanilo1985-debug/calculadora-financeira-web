@@ -147,7 +147,7 @@ test.describe('offline no aparelho', () => {
     expect(erros).toEqual([]);
   });
 
-  test('tese com índice offline: mensagem clara de que precisa de internet', async ({ page, context }, testInfo) => {
+  test('tese com índice offline: mensagem clara de que precisa de conexão', async ({ page, context }, testInfo) => {
     test.setTimeout(90_000);
     const SHOTS = testInfo.outputDir;
     await prontoComSW(page);
@@ -159,7 +159,7 @@ test.describe('offline no aparelho', () => {
     await page.getByRole('button', { name: /Montante e Spread/ }).click();
     await page.getByLabel('Valor', { exact: true }).fill('10000');
     await calcular(page);
-    await expect(page.getByText(/precisa de internet/i).first()).toBeVisible();
+    await expect(page.getByText(/sem internet. Esta consulta precisa de conexão/i).first()).toBeVisible();
     await expect(page.locator('[data-resultado]')).toHaveCount(0);
     await page.waitForTimeout(900); // fim da rolagem suave até o resultado
     await page.screenshot({ path: `${SHOTS}/depois-p4-offline-05-indice-sem-rede.png` });
