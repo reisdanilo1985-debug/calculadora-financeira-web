@@ -4,6 +4,7 @@ const ERRO = [30, 60, 30];
 
 function vibrar(padrao: number | number[]): boolean {
   try {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
     if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return false;
     return navigator.vibrate(padrao);
   } catch {
