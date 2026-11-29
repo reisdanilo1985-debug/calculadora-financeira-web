@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { TrendingUp, Calendar, DollarSign, Percent, AlertTriangle, WifiOff, Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Contador } from '@/components/ui/contador';
 import { Panel, Readout, ReadoutStrip } from '@/components/ui/instrumento';
 import { montarCronograma } from '@/lib/cronograma';
 import { CalculationResult } from '@/lib/api';
@@ -53,7 +54,7 @@ export function StatCard({
   return (
     <div data-kpi className="grid content-start gap-2 min-w-0">
       <span className="lbl">{label}</span>
-      <div data-valor className={`num ${tamanhoValor(value, size)} font-medium leading-tight ${cor} [overflow-wrap:anywhere]`}>{value}</div>
+      <div data-valor className={`num ${tamanhoValor(value, size)} font-medium leading-tight ${cor} [overflow-wrap:anywhere]`}><Contador texto={value} /></div>
       {sub && <div className="tag [overflow-wrap:anywhere]">{sub}</div>}
     </div>
   );
@@ -80,7 +81,7 @@ function DCFSummary({ result }: { result: CalculationResult }) {
 
   return (
     <>
-      <div className="faixa-kpi">
+      <div className="faixa-kpi vidro-heroi">
         <StatCard icon={DollarSign} label="Valor Nominal Total" value={formatCurrency(dcf.totalNominal)} sub={nFluxos} size="small" />
         <StatCard
           icon={TrendingUp}
@@ -230,7 +231,7 @@ function FluxoCompletoSummary({ result }: { result: CalculationResult }) {
   const leitura = leituraComparacao(ff);
   return (
     <>
-      <div className="faixa-kpi">
+      <div className="faixa-kpi vidro-heroi">
         <StatCard icon={DollarSign} label="Principal" value={formatCurrency(cron.principal)} size="small" />
         <StatCard icon={TrendingUp} label="Total Pago" value={formatCurrency(cron.totalPago)} size="large" />
         <StatCard
@@ -354,12 +355,12 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
         /* Standard T1/T3/T5 */
         <div className="space-y-4">
           {/* Valor-herói (mockup 01) + KPIs em faixa */}
-          <Panel reg as="section" aria-label="Resultado" className="grid gap-4 p-5">
+          <Panel reg as="section" aria-label="Resultado" className="vidro-heroi grid gap-4 p-5">
             <Readout
               tamanho="heroi"
               rotulo={`Valor corrigido em ${formatDate(new Date(result.endDate))}`}
               prefixo={result.currency === 'USD' ? 'USD' : 'R$'}
-              valor={<>{fmtNum(result.finalAmount)}<span className="cursor-bloco" aria-hidden="true" /></>}
+              valor={<><Contador texto={fmtNum(result.finalAmount)} className="heroi-trava" /><span className="cursor-bloco" aria-hidden="true" /></>}
               data-testid="valor-heroi"
             />
             <ReadoutStrip>

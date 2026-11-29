@@ -48,9 +48,9 @@ export function ActionBar({ children, erro, className }: ActionBarProps) {
       data-erro={erro ? '' : undefined}
       data-teclado={aberto ? '' : undefined}
       className={cn(
-        'fixed inset-x-0 z-30 border-t bg-background px-3 pt-2.5',
+        'fixed inset-x-0 z-30 border-t px-3 pt-2.5',
         erro ? 'border-erro-borda' : 'border-white/10',
-        'md:static md:z-auto md:border-0 md:bg-transparent md:px-0 md:pt-4 md:!pb-0 md:!bottom-auto',
+        'md:static md:z-auto md:border-0 md:px-0 md:pt-4 md:!pb-0 md:!bottom-auto',
         className,
       )}
       style={{

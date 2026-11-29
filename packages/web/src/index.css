@@ -37,7 +37,8 @@
   :root {
     /* Instrumento de precisão: grafite + âmbar (#ffb224) como único sinal.
        Fonte da verdade dos valores: mockups/base.css. Pares de contraste checados por
-       `npm run contraste` (scripts/contraste-tokens.mjs). Sem gradiente, glow ou vidro. */
+       `npm run contraste` (scripts/contraste-tokens.mjs). Etapa 9: vidro fumê (tokens --glass-*) sobre
+       fundo com mesh âmbar; sem roxo/azul. */
     --background: 200 13% 4.5%;         /* #0a0c0d  bg */
     --foreground: 180 9% 85.3%;         /* #d6dddd  tx */
     --card: 195 12% 6.7%;               /* #0f1213  panel */
@@ -67,6 +68,32 @@
     --projected-foreground: 39 100% 5.1%;
     --primary-dim: 41 76% 12.9%;        /* #3a2a08  âmbar escuro (fundo de seleção) */
     --u: 8px;                           /* grid de 8 px */
+
+    /* ── Vidro fumê (ponto único de ajuste; usado por .vidro, .vidro-modal e painéis) ── */
+    --glass-bg: 195 12% 6.7% / 0.66;    /* grafite translúcido das barras (cabeçalho, abas, ação) */
+    --glass-bg-forte: 195 12% 6.7% / 0.80; /* diálogos/gavetas: mais texto, mais opacidade */
+    --glass-painel: 195 12% 6.7% / 0.78;   /* painéis sem blur (formulário, cartões) */
+    --glass-border: 0 0% 100% / 0.09;
+    --glass-highlight: 0 0% 100% / 0.12;   /* filete de luz no topo (inset) */
+    --glass-blur: 14px;
+    --glass-sat: 1.2;
+    --glass-sombra: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 28px -10px rgb(0 0 0 / 0.55);
+    --mesh-alpha: 0.16;                  /* intensidade máxima do âmbar do fundo (contraste AA medido) */
+  }
+  /* Sem backdrop-filter, ou usuário pede menos transparência/mais contraste: vidro vira quase opaco */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+      --glass-bg: 195 12% 6.7% / 0.96; --glass-bg-forte: 195 12% 6.7% / 0.98; --glass-painel: 195 12% 6.7% / 0.96;
+    }
+  }
+  html[data-sem-vidro] {
+    --glass-bg: 195 12% 6.7% / 0.96; --glass-bg-forte: 195 12% 6.7% / 0.98; --glass-painel: 195 12% 6.7% / 0.96;
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :root {
+      --glass-bg: 195 12% 6.7% / 1; --glass-bg-forte: 195 12% 6.7% / 1; --glass-painel: 195 12% 6.7% / 1;
+      --glass-border: 0 0% 100% / 0.22; --mesh-alpha: 0;
+    }
   }
 }
 
@@ -520,3 +547,182 @@ button, [role="button"] {
 .memorial > div { display: grid; grid-template-columns: minmax(96px, 128px) minmax(0, 1fr); gap: 8px; }
 .memorial dt { color: hsl(var(--muted-foreground)); }
 .memorial dd { margin: 0; color: hsl(var(--foreground)); overflow-wrap: anywhere; }
+
+/* ══════════════════════════ ETAPA 9 — vidro, mesh e microinterações ══════════════════════════
+   Tudo em CSS; o JS só marca estados (src/lib/efeitos.ts, src/lib/contador.ts).
+   Animações: somente transform/opacity (compostas), exceto a varredura de 1 px da borda (uma vez). */
+
+/* ── Fundo vivo: mesh âmbar lento em camada fixa (composta) + grão estático ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 32% at 18% 14%, hsl(var(--primary) / var(--mesh-alpha)), transparent 70%),
+    radial-gradient(34% 30% at 86% 58%, hsl(var(--primary) / calc(var(--mesh-alpha) * 0.7)), transparent 70%),
+    radial-gradient(44% 36% at 28% 96%, hsl(30 90% 48% / calc(var(--mesh-alpha) * 0.8)), transparent 70%);
+  animation: mesh 52s ease-in-out infinite alternate;
+  will-change: transform;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes mesh {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(4%, 3%, 0) scale(1.08) rotate(3deg); }
+  100% { transform: translate3d(-3%, 5%, 0) scale(1.04) rotate(-2deg); }
+}
+html[data-oculta] body::before { animation-play-state: paused; }
+
+/* ── Vidro: barras (cabeçalho, abas, ação) e modais ── */
+/* Painéis e seções: fumê translúcido SEM blur (o fundo é suave; o blur fica só onde há conteúdo passando por baixo) */
+.painel, .secao, .faixa-kpi, .glass-panel, .glass-card {
+  background: hsl(var(--glass-painel));
+  box-shadow: inset 0 1px 0 hsl(var(--glass-highlight) / 0.7);
+}
+.vidro,
+.vidro-modal {
+  border-color: hsl(var(--glass-border));
+}
+.vidro,
+.vidro-modal,
+[data-action-bar] {
+  box-shadow: inset 0 1px 0 hsl(var(--glass-highlight)), var(--glass-sombra);
+}
+.vidro,
+[data-action-bar] {
+  background: hsl(var(--glass-bg));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+}
+.vidro-modal {
+  background: hsl(var(--glass-bg-forte));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+}
+/* Cartão-herói do resultado: 1 camada de blur */
+.vidro-heroi {
+  background: hsl(var(--glass-bg-forte));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow: inset 0 1px 0 hsl(var(--glass-highlight)), var(--glass-sombra);
+}
+/* A barra de ação só é vidro no celular (no desktop é linha comum do formulário) */
+@media (min-width: 768px) {
+  [data-action-bar] { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+}
+/* ≤ 4 camadas de blur ao mesmo tempo: com modal aberto, as barras de trás (já cobertas pela cortina) perdem o blur */
+body:has([role='dialog']) .vidro,
+body:has([role='dialog']) [data-action-bar],
+body:has([role='dialog']) .vidro-heroi {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vidro] [data-action-bar], html[data-sem-vidro] .vidro-heroi {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .vidro, .vidro-modal, [data-action-bar], .vidro-heroi { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* Varredura de luz única na borda do cartão de resultado */
+.faixa-kpi { position: relative; }
+/* assinatura: ao concluir o cálculo uma luz âmbar percorre a borda do cartão, uma vez (~700 ms) */
+.faixa-kpi::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 38%, hsl(var(--primary)) 50%, transparent 62%) 130% 0 / 300% 100% no-repeat;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: varredura 700ms cubic-bezier(0.4, 0, 0.2, 1) 250ms 1 both;
+}
+@keyframes varredura {
+  from { background-position: 130% 0; opacity: 1; }
+  90%  { opacity: 1; }
+  to   { background-position: -30% 0; opacity: 0; }
+}
+/* o valor-herói "trava" no fim da contagem */
+.heroi-trava { display: inline-block; transform-origin: left center; animation: trava 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 560ms both; }
+@keyframes trava { from { transform: scale(1.045); } to { transform: scale(1); } }
+
+/* ── Contagem do número: texto final real no DOM; quadros desenhados por pseudo-elemento ── */
+.contador { display: inline-block; position: relative; max-width: 100%; }
+.contador[data-contando] { -webkit-text-fill-color: transparent; }
+.contador[data-contando]::after {
+  content: attr(data-frame);
+  content: attr(data-frame) / '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: pre;
+  -webkit-text-fill-color: currentColor;
+}
+
+/* ── Botão primário: glow âmbar discreto + ondulação no toque ── */
+.btn-ripple { position: relative; overflow: hidden; }
+@media (hover: hover) {
+  .btn-ripple:hover:not(:disabled) { box-shadow: 0 0 0 1px hsl(var(--primary) / 0.5), 0 0 18px -2px hsl(var(--primary) / 0.45); }
+}
+.btn-ripple:focus-visible { box-shadow: 0 0 0 2px hsl(var(--ring)), 0 0 18px -2px hsl(var(--primary) / 0.45); }
+.btn-ripple::after {
+  content: '';
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: 220%;
+  aspect-ratio: 1;
+  margin: -110% 0 0 -110%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, hsl(0 0% 100% / 0.38), hsl(0 0% 100% / 0) 100%);
+  opacity: 0;
+  transform: scale(0.05);
+  pointer-events: none;
+}
+.btn-ripple[data-ripple]::after { animation: ripple 520ms ease-out 1; }
+@keyframes ripple {
+  0%   { opacity: 0.9; transform: scale(0.05); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+/* ── Troca de aba: entrada curta (crossfade + deslize de 6 px); sem animação para quem reduz movimento ── */
+.aba-entra { animation: aba-entra 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes aba-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ── Skeleton com brilho (só transform/opacity) ── */
+.skel { position: relative; overflow: hidden; background: hsl(var(--muted)); border-radius: 2px; }
+.skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, hsl(0 0% 100% / 0.07) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer { to { transform: translateX(100%); } }
+/* esqueleto do resultado: só aparece se a espera passar de 250 ms (evita piscar em cálculo local rápido) */
+.skel-atrasado { opacity: 0; animation: skel-surge 150ms ease-out 250ms forwards; }
+@keyframes skel-surge { to { opacity: 1; } }
+
+/* ── Movimento reduzido: sem mesh, sem varredura, sem ondulação, sem shimmer, sem transições de entrada ── */
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; will-change: auto; }
+  .faixa-kpi::before { animation: none; display: none; }
+  .heroi-trava, .aba-entra, .btn-ripple[data-ripple]::after, .skel::after, .skel-atrasado { animation: none; }
+  .skel-atrasado { opacity: 1; }
+  .contador[data-contando] { -webkit-text-fill-color: currentColor; }
+  .contador[data-contando]::after { display: none; }
+  .btn-ripple:hover:not(:disabled) { box-shadow: none; }
+}

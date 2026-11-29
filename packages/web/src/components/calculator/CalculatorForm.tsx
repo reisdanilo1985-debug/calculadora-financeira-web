@@ -1,3 +1,4 @@
+import { hapticoToque, hapticoErro } from '@/lib/haptico';
 import React, { useState } from 'react';
 import {
   Calculator, CalendarRange, Plus, Loader2, Info, Clock, TrendingDown,
@@ -54,6 +55,8 @@ interface CalculatorFormProps {
   onClear?: () => void;
   /** Entradas diferem das usadas no resultado exibido. */
   onObsoleto?: (obsoleto: boolean) => void;
+  /** Avisa a tela quando o cálculo/consulta está em andamento (esqueleto do resultado). */
+  onCalculando?: (calculando: boolean) => void;
 }
 
 function RateModeToggle({
@@ -167,7 +170,7 @@ const BASIS_TOOLTIPS: Record<number, string> = {
   365: 'Dias corridos com ano de 365 dias (calendário real). Padrão para índices de preço.',
 };
 
-export function CalculatorForm({ onResult, onClear, onObsoleto, restaurar, acaoHistorico }: CalculatorFormProps) {
+export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, restaurar, acaoHistorico }: CalculatorFormProps) {
   // Controle de respostas atrasadas: só a requisição mais recente (e da tese atual) pode publicar resultado
   const requisicaoId = React.useRef(0);
   const abortRef = React.useRef<AbortController | null>(null);
@@ -233,6 +236,7 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, restaurar, acaoH
   const [ffGracePeriodMonths, setFfGracePeriodMonths] = useState<number>(0);
 
   const [loading, setLoading] = useState(false);
+  React.useEffect(() => { onCalculando?.(loading); }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
   const [avisoHistorico, setAvisoHistorico] = useState<string | null>(null);
   React.useEffect(() => aoFalharHistorico(setAvisoHistorico), []);
   const [error, setError] = useState<string | null>(null);
@@ -552,6 +556,7 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, restaurar, acaoH
     if (thesis !== 'VALOR_PRESENTE' && thesis !== 'FLUXO_COMPLETO') setAmortTentouEnviar(true);
     const validationError = validate();
     if (validationError) {
+      hapticoErro();
       setError(validationError);
       // leva o primeiro campo com erro à vista (a barra fixa mostra a mensagem)
       (document.activeElement as HTMLElement | null)?.blur?.(); // mostra o erro do campo que estava em edição
@@ -602,6 +607,7 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, restaurar, acaoH
           lastAvailableDate: data.lastAvailableDate ?? null,
         });
       } else {
+        hapticoErro();
         setError(mensagemErro(err, 'Erro ao calcular.') || null);
       }
     } finally {
@@ -1211,7 +1217,7 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, restaurar, acaoH
             </Button>
             <Button
               className="flex-1 h-12 text-sm uppercase tracking-[0.1em] gap-2"
-              onClick={() => submit()}
+              onClick={() => { hapticoToque(); void submit(); }}
               disabled={loading}
               aria-busy={loading}
             >

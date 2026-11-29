@@ -30,7 +30,7 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
     <nav
       aria-label="Navegação principal"
       data-bottom-nav
-      className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card"
+      className="vidro md:hidden fixed inset-x-0 bottom-0 z-40 border-t"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <ul className="grid grid-cols-5" style={{ height: BOTTOM_NAV_HEIGHT }}>

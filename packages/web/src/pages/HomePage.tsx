@@ -4,7 +4,7 @@ import { HelpCircle, X, BarChart2, Menu, GitCompare } from 'lucide-react';
 import { NAV_ITEMS } from '@/lib/navItems';
 import { MobileBottomNav, BOTTOM_NAV_HEIGHT } from '@/components/layout/MobileBottomNav';
 import { InstallBanner } from '@/components/pwa/InstallBanner';
-import { AbaSkeleton } from '@/components/ui/aba-skeleton';
+import { AbaSkeleton, ResultadoSkeleton } from '@/components/ui/aba-skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CalculatorResultados } from '@/lib/precarga';
 import { CompartilharDialog } from '@/components/results/CompartilharDialog';
@@ -123,6 +123,7 @@ export function HomePage({ initialTab }: HomePageProps) {
   /** Entradas e hora do cálculo exibido (memorial e compartilhamento). */
   const [origem, setOrigem] = useState<{ snapshot: FormSnapshot; calculadoEm: Date } | null>(null);
   const [obsoleto, setObsoleto] = useState(false);
+  const [calculando, setCalculando] = useState(false);
   const [pedido, setPedido] = useState<PedidoRestaurar | null>(null);
   // Link de compartilhamento lido UMA vez, antes de o hash ser normalizado pelo efeito abaixo
   const [linkInicial] = useState<CalculoDoLink | null>(() => lerCalculoDoHash(window.location.hash));
@@ -202,7 +203,7 @@ export function HomePage({ initialTab }: HomePageProps) {
   }, [result]);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col relative">
+    <div className="min-h-screen flex flex-col relative">
       {/* ── Background Decorativo ── */}
       <a
         href="#conteudo"
@@ -214,12 +215,12 @@ export function HomePage({ initialTab }: HomePageProps) {
 
 
       {/* ── Cabeçalho Fixo: Cotações + Navbar ── */}
-      <div className="fixed top-0 left-0 right-0 z-50 bg-background" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <div data-vidro-cabecalho className="vidro fixed top-0 left-0 right-0 z-50 border-b" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         {/* ── Cotações em Tempo Real (global) ── */}
         <LiveTickerBar />
       
         {/* ── Navbar Global ── */}
-        <header className="border-b border-border bg-card">
+        <header className="border-b border-border">
         <div className="max-w-[1600px] mx-auto h-12 md:h-16 flex items-center justify-between px-4 sm:px-6">
           <a href="#/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11">
             <span aria-hidden="true" className="marca-logo" />
@@ -260,12 +261,12 @@ export function HomePage({ initialTab }: HomePageProps) {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-[60] md:hidden" role="dialog" aria-modal="true" aria-label="Menu de seções" onKeyDown={e => { if (e.key === 'Escape') setMobileMenuOpen(false); }}>
           <div
-            className="absolute inset-0 bg-black/60 animate-fade-in"
+            className="absolute inset-0 bg-black/55 animate-fade-in"
             onClick={() => setMobileMenuOpen(false)}
           />
           <nav
             aria-label="Todas as seções"
-            className="absolute right-0 top-0 bottom-0 w-[78%] max-w-xs bg-card border-l border-white/10 shadow-2xl flex flex-col animate-slide-in-right"
+            className="absolute right-0 top-0 bottom-0 w-[78%] max-w-xs vidro-modal border-l flex flex-col animate-slide-in-right"
             style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
           >
             <div className="flex items-center justify-between px-4 h-16 border-b border-white/5">
@@ -317,7 +318,7 @@ export function HomePage({ initialTab }: HomePageProps) {
             {/* Tab: Calculadora */}
             <TabsContent value="calculadora" className="flex-1 m-0 data-[state=active]:flex flex-col">
               <div className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr] max-w-[1600px] mx-auto w-full">
-                <aside className="border-r border-border overflow-y-auto bg-card relative">
+                <aside className="border-r border-border overflow-y-auto bg-transparent relative">
                   <div className="p-5 relative">
                     <div className="absolute top-5 right-5 z-10">
                       <button
@@ -341,6 +342,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                       onResult={handleResult}
                       onClear={() => { setResult(null); setOrigem(null); setObsoleto(false); }}
                       onObsoleto={setObsoleto}
+                      onCalculando={setCalculando}
                       restaurar={pedido}
                       acaoHistorico={<HistoricoDialog onReabrir={s => restaurar(s, true)} onDuplicar={s => restaurar(s, false)} />}
                     /></Suspense>
@@ -348,6 +350,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                 </aside>
 
                 <section className="overflow-y-auto bg-transparent relative">
+                  {calculando && !result && <ResultadoSkeleton />}
                   {result ? (
                     <div
                       ref={resultadoRef}
@@ -380,7 +383,7 @@ export function HomePage({ initialTab }: HomePageProps) {
             {/* Tab: Comparador */}
             <TabsContent value="comparador" className="flex-1 m-0 data-[state=active]:flex flex-col">
               <div className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr] max-w-[1600px] mx-auto w-full">
-                <aside className="border-r border-border overflow-y-auto bg-card relative">
+                <aside className="border-r border-border overflow-y-auto bg-transparent relative">
                   <div className="p-5">
                     <Suspense fallback={<AbaSkeleton />}><ComparadorForm onResult={setCompareResult} /></Suspense>
                   </div>
