@@ -26,7 +26,7 @@ export function UpdateToast() {
       role="status"
       aria-live="polite"
       // inset-x + mx-auto (e não translate): a animação fade-in sobrescreve `transform`
-      className="fixed inset-x-4 mx-auto z-[70] max-w-sm rounded-lg border border-primary/30 bg-popover shadow-2xl animate-fade-in bottom-[calc(72px+env(safe-area-inset-bottom))] md:bottom-6"
+      className="fixed inset-x-4 mx-auto z-[70] max-w-sm rounded-lg border border-primary/30 bg-popover shadow-2xl animate-fade-in bottom-[calc(72px+var(--barra-acao-h,0px)+env(safe-area-inset-bottom))] md:bottom-6"
     >
       <div className="flex items-center gap-3 px-4 py-3">
         <RefreshCw className="h-5 w-5 text-primary shrink-0" />

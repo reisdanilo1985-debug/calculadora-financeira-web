@@ -24,7 +24,9 @@ export default defineConfig({
     timezoneId: 'America/Sao_Paulo',
     // service workers bloqueados: o teste não depende de cache do PWA
     serviceWorkers: 'block',
-    launchOptions: channel ? { channel, args: ['--no-sandbox'] } : { executablePath, args: ['--no-sandbox'] },
+    launchOptions: process.env.E2E_BROWSER === 'playwright'
+      ? { args: ['--no-sandbox'] } // chromium baixado por `npx playwright install` (CI)
+      : channel ? { channel, args: ['--no-sandbox'] } : { executablePath, args: ['--no-sandbox'] },
   },
   webServer: [
     {

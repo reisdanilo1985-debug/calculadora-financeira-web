@@ -33,6 +33,12 @@ export function ActionBar({ children, erro, className }: ActionBarProps) {
     return () => ro.disconnect();
   }, []);
 
+  // Altura real da barra para quem se posiciona acima dela (aviso de atualização, item 13 da revisão)
+  React.useEffect(() => {
+    document.documentElement.style.setProperty('--barra-acao-h', `${altura}px`);
+    return () => { document.documentElement.style.removeProperty('--barra-acao-h'); };
+  }, [altura]);
+
   const conteudo = (
     <div
       ref={barraRef}

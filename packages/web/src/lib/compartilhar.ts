@@ -80,6 +80,7 @@ export const semQuery = (hash: string): string => hash.replace(/\?.*$/, '');
 
 export interface ItemCompartilhado { rotulo: string; valor: string }
 
+const PERIODO_PT: Record<string, string> = { MONTHLY: 'mensais', QUARTERLY: 'trimestrais', SEMIANNUAL: 'semestrais', ANNUAL: 'anuais' };
 const sn = (b: boolean) => (b ? 'sim' : 'não');
 const data = (iso: string) => (iso ? exibirSeData(iso) : '—');
 const taxa = (v: number | undefined, modo: 'aa' | 'am') => (v === undefined ? '—' : `${fmtTaxa(v)} ${modo === 'aa' ? 'a.a.' : 'a.m.'}`);
@@ -107,7 +108,7 @@ export function entradasLegiveis(bruto: FormSnapshot, maxLinhas = Infinity): Ite
     it.push({ rotulo: 'Início', valor: data(s.startDate) });
     it.push({ rotulo: 'Remuneração', valor: taxa(s.remunerationRate, s.remunerationRateMode) });
     it.push({ rotulo: 'Sistema', valor: s.amortizationSystem });
-    it.push({ rotulo: 'Parcelas', valor: `${s.numberOfPeriods} (${s.installmentPeriodicity.toLowerCase()})` });
+    it.push({ rotulo: 'Parcelas', valor: `${s.numberOfPeriods} (${PERIODO_PT[s.installmentPeriodicity] ?? s.installmentPeriodicity})` });
     if (s.hasGracePeriod) it.push({ rotulo: 'Carência', valor: `${s.ffGracePeriodMonths} período(s), tipo ${s.ffGracePeriodType}` });
     return it;
   }

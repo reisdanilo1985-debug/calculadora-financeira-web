@@ -97,7 +97,8 @@ test.describe('Etapa 5: compartilhar', () => {
     await expect(previa).toContainText('Entradas');
     await expect(previa).toContainText('Total pago');
     await expect(previa).toContainText('versão do app');
-    await expect(page.getByTestId('compartilhar')).toContainText('nenhum dado pessoal');
+    await expect(previa).toContainText('R$ 100.000,00'); // valores realmente compartilhados
+    await expect(page.getByTestId('compartilhar')).toContainText('podem ser sensíveis');
     await page.getByTestId('compartilhar-enviar').click();
     const d = await page.evaluate(() => (window as any).__share);
     expect(d.url).toMatch(/#\/app\/calculadora\?/);
@@ -120,7 +121,7 @@ test.describe('Etapa 5: compartilhar', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 
-  test('o link reproduz o cálculo ao abrir (e entrada adulterada abre normal)', async ({ page, browser }) => {
+  test('o link PREENCHE as entradas (sem calcular) e o cálculo exige clique; entrada adulterada abre normal', async ({ page, browser }) => {
     await page.addInitScript(() => { (window as any).__share = null; navigator.share = async (d: ShareData) => { (window as any).__share = d; }; });
     await calcularPrice(page);
     await page.getByTestId('abrir-compartilhar').click();
@@ -130,16 +131,25 @@ test.describe('Etapa 5: compartilhar', () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'pt-BR', serviceWorkers: 'block' });
     const p2 = await ctx.newPage();
     await sem(p2);
+    // contagem de cálculos: abrir o link NÃO calcula (item 8 da revisão); só preenche
+    await p2.addInitScript(() => { (window as any).__calculos = 0; window.addEventListener('calculo:local', () => { (window as any).__calculos++; }); });
+    let posts = 0;
+    p2.on('request', (r) => { if (r.method() === 'POST' && /\/api\/calcular/.test(r.url())) posts++; });
     await p2.goto(url);
-    await expect(p2.locator('[data-resultado]')).toBeVisible();
-    await expect(p2.locator('[data-resultado]').getByText(/370\.300,53/).first()).toBeVisible();
     await expect(p2.getByTestId('aviso-link')).toBeVisible();
     await expect(p2.getByLabel('Principal', { exact: true })).toHaveValue(/100\.000/);
-    // o hash é normalizado (sem os dados na barra de endereço depois de abrir)
+    await expect(p2.locator('[data-resultado]')).toHaveCount(0);
+    expect(await p2.evaluate(() => (window as any).__calculos)).toBe(0);
+    // o fragmento sai do endereço e do histórico de navegação (replaceState)
     await expect.poll(() => p2.evaluate(() => location.hash)).toBe('#/app/calculadora');
+    // clique explícito em Calcular → resultado
+    await p2.getByRole('button', { name: 'Calcular', exact: true }).click();
+    await expect(p2.locator('[data-resultado]')).toBeVisible();
+    await expect(p2.locator('[data-resultado]').getByText(/370\.300,53/).first()).toBeVisible();
+    expect(posts).toBe(0); // Fluxo Completo calcula no aparelho
     const p3 = await ctx.newPage();
     await sem(p3);
-    await p3.goto('/#/app/calculadora?v=1&d=%40%40%40');
+    await p3.goto('/#/app/calculadora?s=1&v=1&d=%40%40%40');
     await expect(p3.locator('main h1')).toHaveText('Calculadora de correção');
     await expect(p3.locator('[data-resultado]')).toHaveCount(0);
     await ctx.close();

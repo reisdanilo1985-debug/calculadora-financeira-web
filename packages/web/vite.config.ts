@@ -124,7 +124,12 @@ export default defineConfig({
             // GETs da API (mesma origem no dev, Render em produção — a URL só é conhecida no build).
             // NetworkFirst: online sempre busca dado novo; offline devolve o último em cache.
             // POSTs (cálculos) nunca são cacheados.
-            urlPattern: ({ url, request }) => request.method === 'GET' && /\/api\//.test(url.pathname),
+            // Só origem própria ou Render, e nunca rotas administrativas/de cálculo (item 11 da revisão)
+            urlPattern: ({ url, request, sameOrigin }) =>
+              request.method === 'GET' &&
+              (sameOrigin || /\.onrender\.com$/.test(url.hostname)) &&
+              /^\/api\//.test(url.pathname) &&
+              !/^\/api\/(admin|calcular|tesouraria\/calc)/.test(url.pathname),
             handler: 'NetworkFirst',
             method: 'GET',
             options: {
