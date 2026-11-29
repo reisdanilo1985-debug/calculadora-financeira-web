@@ -879,6 +879,28 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
   box-shadow: 0 8px 24px rgba(0,0,0,0.45);
   position: relative;
 }
+/* Desktop / ponteiro fino / ≥1024: 12C centrada como modal (~20% da viewport, proporção ~1,64:1), fundo escurecido.
+   Largura 45vw, piso 600 px (legendas f ≥ 10 px e teclas ≥ 44 px), teto 960 px; nunca maior que a viewport. */
+@media (pointer: fine), (min-width: 1024px) {
+  .hp-raiz[data-modal='true'] {
+    align-items: center; justify-content: center; overflow: hidden;
+    background: rgba(4, 4, 6, 0.78); backdrop-filter: blur(2px);
+    padding: 12px;
+  }
+  .hp-raiz[data-modal='true'] .hp-caixa {
+    margin: 0; flex: none; height: auto; max-width: none;
+    width: min(clamp(600px, 45vw, 960px), calc(100vw - 24px), calc((100dvh - 24px) * 1.64));
+    aspect-ratio: 1.64 / 1;
+    border-radius: 14px;
+    box-shadow: 0 18px 60px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.08);
+    --hp-faixa-h: 31cqh;
+    --hp-teclado-h: 69cqh;
+  }
+  .hp-raiz[data-modal='true'] .hp-leg,
+  .hp-raiz[data-modal='true'] .hp-colchete-nome { font-size: max(10px, 1.55cqi); }
+  .hp-raiz[data-modal='true'] .hp-ind { font-size: max(10px, 1.4cqi); }
+  .hp-raiz[data-modal='true'] .hp-tecla .hp-leg-g { font-size: max(10px, calc(var(--hp-g-h) * 0.72)); }
+}
 .hp-topo {
   display: flex; gap: 8px; flex: none; align-items: stretch;
   height: var(--hp-faixa-h);

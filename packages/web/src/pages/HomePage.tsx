@@ -16,7 +16,7 @@ import type { CalculationResult, CompareResult } from '@/lib/api';
 import { hapticoToque } from '@/lib/haptico';
 import { useToqueTatil } from '@/lib/useToqueTatil';
 import { useArmadilhaFoco } from '@/lib/armadilhaFoco';
-import { modoPaisagemGlobal } from '@/lib/modoPaisagem';
+import { modoPaisagemGlobal, MODO_MODAL } from '@/lib/modoPaisagem';
 import { LiveTickerBar } from '@/components/dashboard/LiveTickerBar';
 
 // Cada aba vira um chunk próprio (carregado ao abrir a aba; o SW pré-carrega todos para uso offline).
@@ -187,7 +187,11 @@ export function HomePage({ initialTab }: HomePageProps) {
 
   const goTab = (key: string) => {
     // O toque no botão da 12C é o gesto que a tela cheia e a trava de orientação exigem
-    if (key === 'hp12c') void modoPaisagemGlobal().entrar();
+    // No desktop (ponteiro fino ou ≥ 1024 px) a 12C abre como modal, sem tela cheia nem trava de giro
+    if (key === 'hp12c') {
+      if (window.matchMedia(MODO_MODAL).matches) modoPaisagemGlobal().continuarSemTelaCheia();
+      else void modoPaisagemGlobal().entrar();
+    }
     setActiveTab(key);
     setMobileMenuOpen(false);
   };

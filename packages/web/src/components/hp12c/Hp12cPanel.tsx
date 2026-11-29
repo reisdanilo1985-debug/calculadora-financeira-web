@@ -5,6 +5,7 @@ import { HelpCircle, Maximize2, X } from 'lucide-react';
 import { Calculadora12C } from '@correcao/core';
 import { Button } from '@/components/ui/button';
 import { useModoPaisagem } from '@/hooks/useModoPaisagem';
+import { MODO_MODAL } from '@/lib/modoPaisagem';
 import { hapticoToque } from '@/lib/haptico';
 import { Icone12C } from './Icone12C';
 import { TECLAS, codigoDoTeclado, rotuloAria, toqueEmBreve, type Tecla } from './teclas';
@@ -36,22 +37,34 @@ function useRetratoEstreito(): boolean {
   return React.useSyncExternalStore(assinar, () => window.matchMedia(RETRATO_ESTREITO).matches, () => false);
 }
 
-function TelaEntrada({ onEntrar, onContinuar }: { onEntrar: () => void; onContinuar: () => void }) {
+/** Desktop / ponteiro fino (ou largura ≥ 1024): a 12C abre centralizada como modal, sem pedir tela cheia. */
+function useModoModal(): boolean {
+  const assinar = React.useCallback((f: () => void) => {
+    const mq = window.matchMedia(MODO_MODAL);
+    mq.addEventListener('change', f);
+    return () => mq.removeEventListener('change', f);
+  }, []);
+  return React.useSyncExternalStore(assinar, () => window.matchMedia(MODO_MODAL).matches, () => false);
+}
+
+function TelaEntrada({ onEntrar, onContinuar, modal }: { onEntrar: () => void; onContinuar: () => void; modal: boolean }) {
   return (
     <section aria-label="Entrada da calculadora 12C" data-hp12c-entrada className="flex-1 flex flex-col items-center justify-center gap-5 px-6 py-12 text-center">
       <div className="rounded-full bg-primary/10 border border-primary/20 p-5 text-primary"><Icone12C className="h-12 w-12" /></div>
       <div className="max-w-sm">
         <h2 className="text-lg font-semibold">Calculadora 12C</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Calculadora financeira RPN. Funciona melhor com o celular na horizontal e em tela cheia.
+          {modal ? 'Calculadora financeira RPN, aberta no centro da tela. Esc ou o X fecham.' : 'Calculadora financeira RPN. Funciona melhor com o celular na horizontal e em tela cheia.'}
         </p>
       </div>
-      <Button onClick={onEntrar} className="min-h-14 w-full max-w-sm text-base">
-        <Maximize2 aria-hidden className="mr-2 h-5 w-5" /> Entrar em modo 12C (tela cheia)
+      <Button onClick={modal ? onContinuar : onEntrar} className="min-h-14 w-full max-w-sm text-base">
+        <Maximize2 aria-hidden className="mr-2 h-5 w-5" /> {modal ? 'Abrir a calculadora 12C' : 'Entrar em modo 12C (tela cheia)'}
       </Button>
-      <button type="button" onClick={onContinuar} className="min-h-11 px-3 text-sm text-muted-foreground underline underline-offset-4">
-        Continuar sem tela cheia
-      </button>
+      {!modal && (
+        <button type="button" onClick={onContinuar} className="min-h-11 px-3 text-sm text-muted-foreground underline underline-offset-4">
+          Continuar sem tela cheia
+        </button>
+      )}
       <p className="max-w-sm text-xs text-muted-foreground">Emulador independente, não afiliado à Hewlett-Packard.</p>
     </section>
   );
@@ -131,6 +144,7 @@ function Indicador({ id, ligado, children }: { id: string; ligado: boolean; chil
 export function Hp12cPanel({ onSair }: { onSair: () => void }) {
   const modo = useModoPaisagem();
   const retrato = useRetratoEstreito();
+  const modal = useModoModal();
   const [emPe, setEmPe] = React.useState(false);
   const [ajuda, setAjudaEstado] = React.useState(false);
   // Esc que FECHA a ajuda não pode virar CLx: a ref só "solta" um tick depois do fechamento
@@ -175,14 +189,17 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
   }, [mostrarAviso]);
 
   const mostrando = modo.entrou;
+  const sairRef = React.useRef<() => void>(() => undefined);
   // Enquanto o pedido de tela cheia/trava está em andamento (ou a trava vingou) o aparelho está girando: sem aviso
-  const gire = mostrando && retrato && !emPe && !modo.tentando && !modo.travado;
+  const gire = mostrando && !modal && retrato && !emPe && !modo.tentando && !modo.travado;
 
   // Teclado físico (só com a calculadora à vista e sem a ajuda aberta)
   React.useEffect(() => {
     if (!mostrando || ajuda || gire) return;
     const aoTeclar = (e: KeyboardEvent) => {
       if (ajudaRef.current) return;
+      // Modo modal: Esc fecha a calculadora (a ajuda, se aberta, já consumiu o Esc antes); não vira CLx
+      if (modal && e.key === 'Escape') { e.preventDefault(); sairRef.current(); return; }
       const alvo = e.target as HTMLElement | null;
       // Enter/Espaço numa tecla focada por Tab ativam ESSA tecla (nativo); não vira ENTER do motor
       // (e em qualquer controle focado — Ajuda, Tela cheia, Sair, botões do aviso — Enter/Espaço ativam o controle)
@@ -194,7 +211,7 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
     };
     window.addEventListener('keydown', aoTeclar);
     return () => window.removeEventListener('keydown', aoTeclar);
-  }, [mostrando, ajuda, gire, apertar]);
+  }, [mostrando, ajuda, gire, modal, apertar]);
 
   // Leitor de tela: anuncia o visor com debounce (não fala a cada tecla)
   React.useEffect(() => {
@@ -226,12 +243,13 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
     else { caixa?.removeAttribute('inert'); raizRef.current?.focus({ preventScroll: true }); }
   }, [mostrando, gire]);
 
-  if (!mostrando) return <TelaEntrada onEntrar={() => { void modo.entrar(); }} onContinuar={modo.continuarSemTelaCheia} />;
+  if (!mostrando) return <TelaEntrada modal={modal} onEntrar={() => { void modo.entrar(); }} onContinuar={modo.continuarSemTelaCheia} />;
 
   const sair = () => { modo.sair(); setEmPe(false); onSair(); };
+  sairRef.current = sair;
 
   return createPortal(
-    <div ref={raizRef} tabIndex={-1} className="hp-raiz" data-hp12c data-tela-cheia={modo.telaCheia} aria-label="Calculadora 12C" role="region">
+    <div ref={raizRef} tabIndex={-1} className="hp-raiz" data-hp12c data-modal={modal} data-tela-cheia={modo.telaCheia} onPointerDown={modal ? (e) => { if (e.target === e.currentTarget) sair(); } : undefined} aria-label="Calculadora 12C" role="region">
       <div ref={caixaRef} className="hp-caixa">
         <div className="hp-topo">
           <div className="hp-faixa">
