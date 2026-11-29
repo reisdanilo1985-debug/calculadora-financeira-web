@@ -174,6 +174,7 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
       setExec({ titulo: item.titulo, fase: 'pronto', passo: total, total });
     };
     setAjuda(false);
+    ajudaRef.current = false; // não estamos fechando com Esc: o exemplo precisa receber o teclado já neste tick
     execAtivo.current = true;
     if (movimentoReduzido()) { // sem animação: aplica tudo de uma vez e vai ao resultado
       for (const t of teclas) apertar(t, { vibrar: false, auto: true });
@@ -199,11 +200,24 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
   // Enquanto o pedido de tela cheia/trava está em andamento (ou a trava vingou) o aparelho está girando: sem aviso
   const gire = mostrando && !modal && retrato && !emPe && !modo.tentando && !modo.travado;
 
+  // Enquanto o exemplo roda, Esc (fase de captura) só o interrompe — não depende do tick da ajudaRef.
+  React.useEffect(() => {
+    if (exec?.fase !== 'rodando') return;
+    const aoEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      pararExec();
+    };
+    window.addEventListener('keydown', aoEsc, true);
+    return () => window.removeEventListener('keydown', aoEsc, true);
+  }, [exec?.fase, pararExec]);
+
   // Teclado físico (só com a calculadora à vista e sem a ajuda aberta)
   React.useEffect(() => {
     if (!mostrando || ajuda || gire) return;
     const aoTeclar = (e: KeyboardEvent) => {
-      if (ajudaRef.current) return;
+      if (ajudaRef.current && !execAtivo.current) return;
       // Exemplo em andamento: Esc só o interrompe (nunca vira CLx nem fecha a 12C); qualquer tecla física também o interrompe
       if (execAtivo.current) { pararExec(); if (e.key === 'Escape') { e.preventDefault(); return; } }
       // Modo modal: Esc fecha a calculadora (a ajuda, se aberta, já consumiu o Esc antes); não vira CLx
