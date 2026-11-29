@@ -15,13 +15,13 @@ export const TECLA_F: Record<string, string> = {
 export const TECLA_G: Record<string, string> = {
   '12x': 'n', '12div': 'i', CF0: 'PV', CFj: 'PMT', Nj: 'FV', DATE: 'CHS', BEG: '7', END: '8',
   DDYS: 'EEX', 'D.MY': '4', 'M.DY': '5', SQRT: 'y^x', EXP: '1/x', LN: '%T', FRAC: 'Δ%', INTG: '%',
-  MEAN: '0', STDEV: '.', YHAT_R: '1', XW: '2', FACT: '3', LSTx: 'ENTER',
+  MEAN: '0', STDEV: '.', XHAT_R: '1', YHAT_R: '2', XW: '6', FACT: '3', LSTx: 'ENTER',
 };
 export const TECLA_PRIMARIA: Record<string, string> = { yx: 'y^x', DELTA: 'Δ%', 'DELTA%': 'Δ%', RDOWN: 'R↓' };
 
 /** Funções que o motor ainda não tem: o caso inteiro vira "pendente". */
 const PENDENTES: Record<string, string> = {
-  INT: 'INT (juros simples)', PRICE: 'PRICE', YTM: 'YTM', XHAT_R: 'x̂,r', MEM: 'g MEM',
+  INT: 'INT (juros simples)', PRICE: 'PRICE', YTM: 'YTM', MEM: 'g MEM',
   'P/R': 'programação (P/R)', CLEAR_PRGM: 'CLEAR PRGM', 'R/S': 'programação (R/S)', GTO: 'programação (GTO)',
   SST: 'programação (SST)', BST: 'programação (BST)', PSE: 'programação (PSE)', 'x<=y': 'teste x≤y', 'x=0': 'teste x=0',
   OFF: 'OFF / memória contínua', MINUS_HOLD: 'ON+− (Pr Error)', CLEAR_PREFIX: 'CLEAR PREFIX',
@@ -57,6 +57,10 @@ export const ERRATA: Record<string, { teclas?: string[]; idxEsperado?: Record<nu
   'APC-p187-09': {
     idxEsperado: { 13: 12 },
     motivo: 'sequência sintetizada pelo extrator: o erro ocorre já em g ŷ,r (idx 12); a tecla seguinte (x<>y) apenas limpa o erro. Os dados têm x constante (o enunciado dizia y constante); ambos dão Error 2 pelo Apêndice C (p. 187)',
+  },
+  'APC-p187-10': {
+    idxEsperado: { 13: 12 },
+    motivo: 'mesmo caso de APC-p187-09 para x̂,r: com y constante nΣy²−(Σy)² = 0 e o Error 2 já ocorre em g x̂,r (idx 12); o x<>y seguinte apenas limpa o erro (Apêndice C, p. 187)',
   },
   'APC-p188-08': {
     teclas: ['f', 'CLEAR_FIN', '1', 'EEX', '11', 'n', '1000', 'PV', '100', 'FV', '1', 'f', 'SOYD'],

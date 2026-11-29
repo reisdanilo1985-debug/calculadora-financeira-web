@@ -22,9 +22,9 @@ function conferir(r: (typeof RES)[number]): void {
 }
 
 describe('casos do manual (visor após cada token)', () => {
-  it('o JSON tem os 227 casos do Estágio 1 e todos os ids são únicos', () => {
-    expect(CASOS).toHaveLength(227);
-    expect(new Set(CASOS.map((c) => c.id)).size).toBe(227);
+  it('o JSON tem os 229 casos (227 do Estágio 1 + 2 do Estágio 3) e todos os ids são únicos', () => {
+    expect(CASOS).toHaveLength(229);
+    expect(new Set(CASOS.map((c) => c.id)).size).toBe(229);
   });
   for (const r of RES) {
     if (r.pendente) it.skip(`${titulo(r)} — ${r.pendente}`, () => {});

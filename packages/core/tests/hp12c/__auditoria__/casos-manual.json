@@ -18135,5 +18135,244 @@
   "esperados": [],
   "observacoes": "Resumo sem exemplos numéricos: Caso 1 (resposta positiva, única positiva), Caso 2 (negativa; pode haver outras), Caso 3 (Error 3), Caso 4 (Error 7). Continuação: estimativa + RCL g R/S.",
   "origem": "resumo_sem_teclas"
+ },
+ {
+  "id": "S6-p83-03",
+  "secao": "Seção 6 — Desvio padrão da população (continuação)",
+  "pagina_pdf": 83,
+  "pagina_impressa": 83,
+  "funcao": "STAT",
+  "descricao": "Continuar somando pares: g x̄ g Σ− remove o par de médias; n volta a 7 e os desvios amostrais voltam a sx = 4.820,59 e sy = 6,03",
+  "teclas": [
+   "f",
+   "CLEAR_SIGMA",
+   "32",
+   "ENTER",
+   "17000",
+   "SIGMA+",
+   "40",
+   "ENTER",
+   "25000",
+   "SIGMA+",
+   "45",
+   "ENTER",
+   "26000",
+   "SIGMA+",
+   "40",
+   "ENTER",
+   "20000",
+   "SIGMA+",
+   "38",
+   "ENTER",
+   "21000",
+   "SIGMA+",
+   "50",
+   "ENTER",
+   "28000",
+   "SIGMA+",
+   "35",
+   "ENTER",
+   "15000",
+   "SIGMA+",
+   "g",
+   "MEAN",
+   "SIGMA+",
+   "g",
+   "STDEV",
+   "x<>y",
+   "g",
+   "MEAN",
+   "g",
+   "SIGMA-",
+   "RCL",
+   "1",
+   "g",
+   "STDEV",
+   "x<>y"
+  ],
+  "setup": {
+   "fix": null,
+   "modo": null,
+   "data": null,
+   "flagC": null,
+   "registradores": {},
+   "pre_requisito": null
+  },
+  "esperados": [
+   {
+    "apos_token_indice": 1,
+    "visor": "0,00",
+    "valor": 0,
+    "nota": "Apaga registros estatísticos"
+   },
+   {
+    "apos_token_indice": 3,
+    "visor": "32,00",
+    "valor": 32
+   },
+   {
+    "apos_token_indice": 5,
+    "visor": "1,00",
+    "valor": 1,
+    "nota": "Primeiro par"
+   },
+   {
+    "apos_token_indice": 7,
+    "visor": "40,00",
+    "valor": 40
+   },
+   {
+    "apos_token_indice": 9,
+    "visor": "2,00",
+    "valor": 2,
+    "nota": "Segundo par"
+   },
+   {
+    "apos_token_indice": 11,
+    "visor": "45,00",
+    "valor": 45
+   },
+   {
+    "apos_token_indice": 13,
+    "visor": "3,00",
+    "valor": 3,
+    "nota": "Terceiro par"
+   },
+   {
+    "apos_token_indice": 15,
+    "visor": "40,00",
+    "valor": 40
+   },
+   {
+    "apos_token_indice": 17,
+    "visor": "4,00",
+    "valor": 4,
+    "nota": "Quarto par"
+   },
+   {
+    "apos_token_indice": 19,
+    "visor": "38,00",
+    "valor": 38
+   },
+   {
+    "apos_token_indice": 21,
+    "visor": "5,00",
+    "valor": 5,
+    "nota": "Quinto par"
+   },
+   {
+    "apos_token_indice": 23,
+    "visor": "50,00",
+    "valor": 50
+   },
+   {
+    "apos_token_indice": 25,
+    "visor": "6,00",
+    "valor": 6,
+    "nota": "Sexto par"
+   },
+   {
+    "apos_token_indice": 27,
+    "visor": "35,00",
+    "valor": 35
+   },
+   {
+    "apos_token_indice": 29,
+    "visor": "7,00",
+    "valor": 7,
+    "nota": "Número total de pares da amostra"
+   },
+   {
+    "apos_token_indice": 31,
+    "visor": "21.714,29",
+    "valor": 21714.29,
+    "nota": "Médias (reais)"
+   },
+   {
+    "apos_token_indice": 32,
+    "visor": "8,00",
+    "valor": 8,
+    "nota": "Número de pares + 1"
+   },
+   {
+    "apos_token_indice": 34,
+    "visor": "4.463,00",
+    "valor": 4463,
+    "nota": "σx"
+   },
+   {
+    "apos_token_indice": 35,
+    "visor": "5,58",
+    "valor": 5.58,
+    "nota": "σy"
+   },
+   {
+    "apos_token_indice": 41,
+    "visor": "7,00",
+    "valor": 7,
+    "nota": "R1 (n) volta a 7 pares"
+   },
+   {
+    "apos_token_indice": 43,
+    "visor": "4.820,59",
+    "valor": 4820.59,
+    "nota": "sx amostral restaurado"
+   },
+   {
+    "apos_token_indice": 44,
+    "visor": "6,03",
+    "valor": 6.03,
+    "nota": "sy amostral restaurado"
+   }
+  ],
+  "observacoes": "p. 83: 'Para continuar somando pares de dados, aperte g x̄ g Σ− antes de entrar mais dados.' Sequência autônoma (repete o caso S6-p83-02 e continua). Os valores de n, sx e sy são os do exemplo anterior (conclusão do auditor externo; o manual só dá as teclas).",
+  "origem": "derivado"
+ },
+ {
+  "id": "S7-p86-01",
+  "secao": "Seção 7 — Logaritmo comum",
+  "pagina_pdf": 86,
+  "pagina_impressa": 86,
+  "funcao": "MATH",
+  "descricao": "Logaritmo comum de 100: ln(100) ÷ ln(10) = 2",
+  "teclas": [
+   "100",
+   "g",
+   "LN",
+   "10",
+   "g",
+   "LN",
+   "/"
+  ],
+  "setup": {
+   "fix": null,
+   "modo": null,
+   "data": null,
+   "flagC": null,
+   "registradores": {},
+   "pre_requisito": null
+  },
+  "esperados": [
+   {
+    "apos_token_indice": 2,
+    "visor": "4,61",
+    "valor": 4.605170186,
+    "nota": "ln 100"
+   },
+   {
+    "apos_token_indice": 5,
+    "visor": "2,30",
+    "valor": 2.302585093,
+    "nota": "ln 10"
+   },
+   {
+    "apos_token_indice": 6,
+    "visor": "2,00",
+    "valor": 2,
+    "nota": "log10 100 = ln100 / ln10"
+   }
+  ],
+  "observacoes": "p. 86: 'Para calcular o logaritmo comum, calcule o logaritmo natural e depois aperte 10 g LN ÷'. O valor x = 100 é um checkpoint derivado (o manual não traz exemplo numérico).",
+  "origem": "derivado"
  }
 ]

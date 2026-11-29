@@ -1,7 +1,8 @@
 /**
  * Auditoria 12C · Estágio 2: ao menos um teste de comportamento por tecla/função (primária, f, g).
  * Gabarito: Apêndice A (pilha, pp. 174–183), Apêndice C (erros, pp. 186–189) e as seções citadas.
- * `itF` = it.fails: defeito CONFIRMADO do motor contra o manual (registrado em falhas.md, "TK-…");
+ * `itF` = it.fails: diferença CONFIRMADA que continua aberta (Estágio 3: só TK-07 — vírgula final no LCD, fora de escopo; ver triagem.md);
+ * os demais TK-xx foram corrigidos no Estágio 3 e viraram `it` normais;
  * `itP` = it.skip: função ainda não implementada ("pendente: <função> (p. N)").
  */
 import { describe, it, expect } from 'vitest';
@@ -91,18 +92,18 @@ describe('Pilha automática (Apêndice A, pp. 174–183)', () => {
     const c = run('9 ENTER 100000 PV 5');
     expect(pilha(c).slice(2)).toEqual([9, 5]);
   });
-  itF('TK-01 · 12× e 12÷ desligam o lift (p. 176): 9 ENTER 5 g 12× 7 → Y=9, X=7', () => {
+  it('TK-01 · 12× e 12÷ desligam o lift (p. 176): 9 ENTER 5 g 12× 7 → Y=9, X=7', () => {
     expect(pilha(run('9 ENTER 5 g n 7')).slice(2)).toEqual([9, 7]);
   });
-  itF('TK-02 · 12÷ desliga o lift (p. 176)', () => {
+  it('TK-02 · 12÷ desliga o lift (p. 176)', () => {
     expect(pilha(run('9 ENTER 6 g i 7')).slice(2)).toEqual([9, 7]);
   });
-  itF('TK-03 · n/i/PV/PMT/FV calculando NÃO levantam a pilha (Apêndice A p. 180: T,Z,Y preservados)', () => {
+  it('TK-03 · n/i/PV/PMT/FV calculando NÃO levantam a pilha (Apêndice A p. 180: T,Z,Y preservados)', () => {
     // pilha 7,8,9; depois PMT e em seguida FV (calculados em sequência)
     const c = run('7 ENTER 8 ENTER 9 ENTER 100000 PV 1 i 360 n PMT FV');
     expect(pilha(c).slice(0, 3)).toEqual([7, 8, 9]);
   });
-  itF('TK-04 · AMORT deixa na pilha Z = x (nº de parcelas) e T = y anterior (p. 180)', () => {
+  it('TK-04 · AMORT deixa na pilha Z = x (nº de parcelas) e T = y anterior (p. 180)', () => {
     const c = run('7 ENTER 12 n 1 i 1000 PV 100 CHS PMT 3 f n');
     expect(Number(c.estado().pilha.z)).toBe(3);
     expect(Number(c.estado().pilha.t)).toBe(7);
@@ -111,7 +112,7 @@ describe('Pilha automática (Apêndice A, pp. 174–183)', () => {
     const c = run('g 5 9 ENTER 8 ENTER 1.312004 ENTER 3.012004 g EEX');
     expect(pilha(c)).toEqual([9, 8, 31, 30]);
   });
-  itF('TK-05 · SL: X = depreciação, Y = valor remanescente, Z = x, T = y (p. 180)', () => {
+  it('TK-05 · SL: X = depreciação, Y = valor remanescente, Z = x, T = y (p. 180)', () => {
     const c = run('5 n 1000 PV 100 FV 5 ENTER 1 f %T');
     expect(pilha(c)).toEqual([5, 1, 720, 180]);
   });
@@ -283,11 +284,17 @@ describe('Linha 3 — R/S SST R↓ x≷y CLx ENTER 1 2 3 −', () => {
     expect(vis(run('2.5 g 3'))).toBe('Error 0');
     expect(vis(run('3 CHS g 3'))).toBe('Error 0');
   });
-  it('g 1 = ŷ,r e g 2 = x̄w nesta implementação (posição física a confirmar; p. 83–86)', () => {
-    const c = run('f SST 1 ENTER 2 SIGMA+ 2 ENTER 4 SIGMA+ 3 ENTER 6 SIGMA+ 4 g 1');
-    perto(Number(c.estado().pilha.x), 2);          // pares (x,y) = (2,1),(4,2),(6,3): y = x/2 → ŷ(4) = 2
+  // Estágio 3: posições da face da 12C (g 1 = x̂,r; g 2 = ŷ,r; g 6 = x̄w). Antes: 1 = ŷ,r e 2 = x̄w ("a confirmar").
+  it('g 2 = ŷ,r (estimativa de y) e g 1 = x̂,r (estimativa de x) (p. 83–85)', () => {
+    const c = run('f SST 1 ENTER 2 SIGMA+ 2 ENTER 4 SIGMA+ 3 ENTER 6 SIGMA+ 4 g 2');
+    perto(Number(c.estado().pilha.x), 2);          // pares (y,x) = (1,2),(2,4),(3,6): y = x/2 → ŷ(4) = 2
+    const d = run('f SST 1 ENTER 2 SIGMA+ 2 ENTER 4 SIGMA+ 3 ENTER 6 SIGMA+ 2 g 1');
+    perto(Number(d.estado().pilha.x), 4);          // x̂(y = 2) = 4
   });
-  itP('g 2 = x̂,r (estimativa de x) — pendente: x̂,r (p. 83–85)', () => {});
+  it('g 6 = x̄w, média ponderada Σxy/Σx (p. 85)', () => {
+    const c = run('f SST 10 ENTER 1 SIGMA+ 20 ENTER 3 SIGMA+ g 6');
+    perto(Number(c.estado().pilha.x), 17.5);       // (10·1 + 20·3)/(1 + 3)
+  });
   it('− subtrai Y − X: 10 ENTER 4 − = 6', () => { expect(vis(run('10 ENTER 4 -'))).toBe('6,00'); });
 });
 
@@ -306,10 +313,11 @@ describe('Linha 4 — ON f g STO RCL 0 . Σ+ +', () => {
     expect(vis(run('19.8745632 ENTER 5 - f 1'))).toBe('14,9');
     expect(run('f 6').estado().fix).toBe(6);
   });
+  // FORA DE ESCOPO (triagem.md): apresentação do LCD — o texto do visor é consumido por Visor7seg e pelos E2E/testes existentes
   itF('TK-07 · FIX 0 mostra o ponto decimal final ("15,") (p. 75)', () => {
     expect(vis(run('19.8745632 ENTER 5 - f 0'))).toBe('15,');
   });
-  itF('TK-08 · FIX 9 exibe só 8 casas (p. 75)', () => {
+  it('TK-08 · FIX 9 exibe só 8 casas (p. 75)', () => {
     expect(vis(run('19.8745632 ENTER 5 - f 9'))).toBe('14,87456320');
   });
   itP('f . = SCI — pendente: SCI (p. 75–76)', () => {});
@@ -328,7 +336,7 @@ describe('Linha 4 — ON f g STO RCL 0 . Σ+ +', () => {
     expect(vis(run('10 STO 1 0 STO / 1'))).toBe('Error 0');
     expect(vis(run('9.999999999 EEX 99 STO 1 10 STO * 1'))).toBe('Error 1');
   });
-  itF('TK-09 · STO + em R5 (e demais R5–R9/R.0–R.9) → Error 4 (p. 25, 187)', () => {
+  it('TK-09 · STO + em R5 (e demais R5–R9/R.0–R.9) → Error 4 (p. 25, 187)', () => {
     expect(vis(run('1 STO + 5'))).toBe('Error 4');
   });
   it('RCL n/i/PV/PMT/FV (p. 33–34)', () => {
@@ -355,7 +363,7 @@ describe('Linha 4 — ON f g STO RCL 0 . Σ+ +', () => {
   it('+ soma: 2 ENTER 3 + = 5,00 (p. 19)', () => { expect(vis(run('2 ENTER 3 +'))).toBe('5,00'); });
 });
 
-itF('TK-11 · g Σ+ pela API de teclas físicas deveria ser Σ− (p. 81); o motor só aceita o código SIGMA-', () => {
+it('TK-11 · g Σ+ pela API de teclas físicas deveria ser Σ− (p. 81); o motor só aceita o código SIGMA-', () => {
   const c = run('f SST 3 ENTER 5 SIGMA+ 3 ENTER 5 g SIGMA+');
   expect(reg(c, 1)).toBe(0);
 });
@@ -385,7 +393,7 @@ describe('Erros e recuperação (Apêndice C; p. 77)', () => {
   it('Error 8: data inexistente em g ΔDYS / g DATE (p. 188)', () => {
     expect(vis(run('g 5 13.012004 ENTER 1.012004 g EEX'))).toBe('Error 8');
   });
-  itF('TK-10 · estouro (>9,999999999×10⁹⁹) mostra 9,999999 99 e não Error (p. 77)', () => {
+  it('TK-10 · estouro (>9,999999999×10⁹⁹) mostra 9,999999 99 e não Error (p. 77)', () => {
     expect(vis(run('9.999999999 EEX 99 ENTER 10 *'))).toBe('9,999999 99');
   });
   it('resultado < 10⁻⁹⁹ vira 0 sem erro (p. 77)', () => {

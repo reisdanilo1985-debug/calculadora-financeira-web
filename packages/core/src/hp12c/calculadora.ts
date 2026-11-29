@@ -8,11 +8,11 @@ import { CEM, D, Dec, UM, ZERO, arredondar, estoura, r10 } from './numero';
 import { ErroHP, MENSAGENS_ERRO } from './erros';
 import { formatarEntrada, formatarFix } from './formato';
 import { ParamsTVM, VarTVM, resolver } from './tvm';
-import { Fluxo, MAX_FLUXOS, MAX_NJ, irr, npv } from './fluxo';
+import { Fluxo, MAX_NJ, irr, npv } from './fluxo';
 import { amortizar } from './amort';
 import { Data, dias30360, diaDaSemana, diasReais, escreverData, lerData, somarDias } from './datas';
 import { db, sl, soyd } from './depreciacao';
-import { Somas, desvioAmostral, media, mediaPonderada, regressao } from './estatistica';
+import { Somas, desvioAmostral, media, mediaPonderada, regressao, regressaoX } from './estatistica';
 
 interface Entrada {
   mant: string;
@@ -24,6 +24,8 @@ interface Pendente {
   tipo: 'STO' | 'RCL';
   op: '+' | '-' | '*' | '/' | null;
   ponto: boolean;
+  /** RCL g …: aguardando CFj ou Nj (pp. 66–67) */
+  g?: boolean;
 }
 interface Dados {
   x: Dec;
@@ -42,7 +44,8 @@ interface Dados {
   entrada: Entrada | null;
   liftOk: boolean;
   pend: Pendente | null;
-  fluxos: Fluxo[];
+  /** Nj de CF0..CF20 (registradores especiais, p. 63); o valor de CFj fica em R0..R.9 (e CF20 em FV) e a contagem em n */
+  nj: number[];
   amortizados: number;
   /** a última tecla executada foi n/i/PV/PMT/FV/12×/12÷ (a próxima tecla financeira CALCULA) */
   ultimaFin: boolean;
@@ -72,7 +75,7 @@ export interface EstadoCalculadora12C {
 const ALIAS: Record<string, string> = {
   '×': '*', x: '*', '÷': '/', '−': '-', ',': '.', 'X<>Y': 'x<>y', 'x≷y': 'x<>y',
   RDOWN: 'R↓', INV: '1/x', POW: 'y^x', SQRT: '√x', EXP: 'e^x', DPCT: 'Δ%', 'ΔDYS': 'DDYS',
-  'Σ+': 'SIGMA+', 'Σ-': 'SIGMA-', 'ŷ,r': 'YR', 'x̄': 'MEDIA', s: 'DESVIO', 'x̄w': 'XW', 'n!': 'FAT',
+  'Σ+': 'SIGMA+', 'Σ-': 'SIGMA-', 'ŷ,r': 'YR', 'x̄': 'MEDIA', s: 'DESVIO', 'x̄w': 'XW', 'x̂,r': 'XR', 'n!': 'FAT',
   '12×': '12x',
 };
 const FISICAS = new Set([
@@ -87,10 +90,15 @@ const MAPA_F: Record<string, string> = {
 const MAPA_G: Record<string, string> = {
   n: '12x', i: '12÷', PV: 'CF0', PMT: 'CFj', FV: 'Nj', '7': 'BEG', '8': 'END', '4': 'D.MY',
   '5': 'M.DY', EEX: 'DDYS', CHS: 'DATE', 'y^x': '√x', '1/x': 'e^x', '%T': 'LN', 'Δ%': 'FRAC',
-  '%': 'INTG', '0': 'MEDIA', '.': 'DESVIO', '1': 'YR', '2': 'XW', '3': 'FAT', '+': 'SIGMA+',
-  '-': 'SIGMA-', ENTER: 'LSTx',
+  '%': 'INTG', '0': 'MEDIA', '.': 'DESVIO', '1': 'XR', '2': 'YR', '6': 'XW', '3': 'FAT',
+  // '+'/'-' → Σ+/Σ−: atalho legado (a 12C não tem função g nessas teclas; testes existentes o usam). 'SIGMA+' → Σ− (p. 81)
+  '+': 'SIGMA+', '-': 'SIGMA-', 'SIGMA+': 'SIGMA-', ENTER: 'LSTx',
 };
 const VARS_TVM: VarTVM[] = ['n', 'i', 'PV', 'PMT', 'FV'].map((v) => v.toLowerCase() as VarTVM);
+
+const SATURADO = new D('9.999999999e99');
+const N_FLUXOS = 21; // CF0 + até 20 CFj (p. 63)
+const novoNj = (): number[] => Array.from({ length: N_FLUXOS }, () => 1);
 
 function novoDados(): Dados {
   return {
@@ -98,7 +106,7 @@ function novoDados(): Dados {
     reg: Array.from({ length: 20 }, () => ZERO),
     tvm: { n: ZERO, i: ZERO, pv: ZERO, pmt: ZERO, fv: ZERO },
     begin: false, c: false, fix: 2, f: false, g: false, erro: null, entrada: null, liftOk: true,
-    pend: null, fluxos: [], amortizados: 0, ultimaFin: false, dmy: false, diaSemana: null,
+    pend: null, nj: novoNj(), amortizados: 0, ultimaFin: false, dmy: false, diaSemana: null,
   };
 }
 function copiar(d: Dados): Dados {
@@ -108,13 +116,15 @@ function copiar(d: Dados): Dados {
     tvm: { ...d.tvm },
     entrada: d.entrada ? { ...d.entrada } : null,
     pend: d.pend ? { ...d.pend } : null,
-    fluxos: d.fluxos.map((f) => ({ ...f })),
+    nj: [...d.nj],
   };
 }
 
 export class Calculadora12C {
   private s: Dados = novoDados();
   private marcouFin = false;
+  /** g BEG/END/D.MY/M.DY não interrompem a sequência: a tecla financeira seguinte ainda CALCULA (pp. 12, 41) */
+  private mantemFin = false;
 
   /** Restaura de `serializar()`. */
   static restaurar(json: string): Calculadora12C {
@@ -130,7 +140,13 @@ export class Calculadora12C {
     s.begin = !!o.begin; s.c = !!o.c; s.fix = Math.min(9, Math.max(0, o.fix | 0));
     s.f = !!o.f; s.g = !!o.g; s.erro = o.erro ?? null; s.entrada = o.entrada ?? null;
     s.liftOk = !!o.liftOk; s.pend = o.pend ?? null;
-    s.fluxos = (o.fluxos as { valor: string; vezes: number }[]).map((f) => ({ valor: d(f.valor), vezes: f.vezes }));
+    if (Array.isArray(o.nj) && o.nj.length === N_FLUXOS) s.nj = o.nj.map((v: number) => v | 0);
+    else if (Array.isArray(o.fluxos) && o.fluxos.length > 0) {
+      // estado salvo antes da unificação dos fluxos com os registradores (R0..R.9, FV, n)
+      const lista = o.fluxos as { valor: string; vezes: number }[];
+      lista.slice(0, N_FLUXOS).forEach((f, j) => { s.nj[j] = f.vezes | 0; if (j === 20) s.tvm.fv = d(f.valor); else s.reg[j] = d(f.valor); });
+      s.tvm.n = new D(Math.min(lista.length, N_FLUXOS) - 1);
+    }
     s.amortizados = o.amortizados | 0; s.ultimaFin = !!o.ultimaFin; s.dmy = !!o.dmy; s.diaSemana = o.diaSemana ?? null;
     return c;
   }
@@ -142,7 +158,7 @@ export class Calculadora12C {
       v: 1, x: t(s.x), y: t(s.y), z: t(s.z), t: t(s.t), lstx: t(s.lstx), reg: s.reg.map(t),
       tvm: { n: t(s.tvm.n), i: t(s.tvm.i), pv: t(s.tvm.pv), pmt: t(s.tvm.pmt), fv: t(s.tvm.fv) },
       begin: s.begin, c: s.c, fix: s.fix, f: s.f, g: s.g, erro: s.erro, entrada: s.entrada,
-      liftOk: s.liftOk, pend: s.pend, fluxos: s.fluxos.map((f) => ({ valor: t(f.valor), vezes: f.vezes })),
+      liftOk: s.liftOk, pend: s.pend, nj: s.nj,
       amortizados: s.amortizados, ultimaFin: s.ultimaFin, dmy: s.dmy, diaSemana: s.diaSemana,
     });
   }
@@ -165,7 +181,7 @@ export class Calculadora12C {
       entrando: s.entrada !== null,
       registradores: s.reg.map(t),
       tvm: { n: t(s.tvm.n), i: t(s.tvm.i), pv: t(s.tvm.pv), pmt: t(s.tvm.pmt), fv: t(s.tvm.fv) },
-      fluxos: s.fluxos.map((f) => ({ valor: t(f.valor), vezes: f.vezes })),
+      fluxos: this.listaFluxos(false).map((f) => ({ valor: t(f.valor), vezes: f.vezes })),
       formatoData: s.dmy ? 'DMY' : 'MDY',
       amortizados: s.amortizados,
     };
@@ -184,11 +200,12 @@ export class Calculadora12C {
     try {
       s.diaSemana = null;
       this.marcouFin = false;
+      this.mantemFin = false;
       this.despachar(codigo);
       // f/g e prefixos STO/RCL em aberto não mudam a marca; qualquer outra tecla a desliga
       // (as financeiras a ligam via marcouFin).
       if (this.marcouFin) this.s.ultimaFin = true;
-      else if (codigo !== 'f' && codigo !== 'g' && !this.s.pend) this.s.ultimaFin = false;
+      else if (codigo !== 'f' && codigo !== 'g' && !this.s.pend && !this.mantemFin) this.s.ultimaFin = false;
     } catch (e) {
       if (!(e instanceof ErroHP)) throw e;
       this.s = snap;
@@ -219,6 +236,16 @@ export class Calculadora12C {
   private resolverPendente(codigo: string): boolean {
     const s = this.s;
     const p = s.pend as Pendente;
+    if (p.g) {
+      // RCL g CFj / RCL g Nj (pp. 66–67); qualquer outra tecla cancela sem ser executada
+      s.pend = null; s.f = false; s.g = false;
+      if (codigo === 'PMT') this.recuperarFluxo(false);
+      else if (codigo === 'FV') this.recuperarFluxo(true);
+      return true;
+    }
+    if (p.tipo === 'RCL' && !p.op && !p.ponto && codigo === 'g') { p.g = true; return true; }
+    // outra tecla de prefixo cancela o STO/RCL pendente e vale no lugar (p. 17)
+    if (codigo === 'f' || codigo === 'g') { s.pend = null; s.f = codigo === 'f'; s.g = codigo === 'g'; return true; }
     if (p.tipo === 'STO' && !p.op && ['+', '-', '*', '/'].includes(codigo)) { p.op = codigo as Pendente['op']; return true; }
     if (p.tipo === 'STO' && !p.op && !p.ponto && codigo === 'EEX') { s.c = !s.c; s.pend = null; return true; }
     if (codigo === '.' && !p.ponto) { p.ponto = true; return true; }
@@ -227,6 +254,13 @@ export class Calculadora12C {
       s.pend = null;
       if (p.tipo === 'STO') this.armazenar(idx, p.op);
       else this.empurrar(s.reg[idx]);
+      return true;
+    }
+    // STO n/i/PV/PMT/FV guarda X no registrador financeiro, sem calcular (índice de teclas, p. 209: "STO seguida de uma tecla financeira da primeira linha")
+    if (p.tipo === 'STO' && !p.op && !p.ponto && (VARS_TVM as string[]).includes(codigo.toLowerCase()) && FISICAS.has(codigo)) {
+      s.pend = null;
+      s.tvm[codigo.toLowerCase() as VarTVM] = s.x;
+      s.amortizados = 0;
       return true;
     }
     if (p.tipo === 'RCL' && !p.ponto && (VARS_TVM as string[]).includes(codigo.toLowerCase()) && FISICAS.has(codigo)) {
@@ -256,9 +290,17 @@ export class Calculadora12C {
     s.x = this.validar(v);
     s.liftOk = true;
   }
+  /**
+   * Valida/arredonda um resultado. Estouro (|x| > 9,999999999×10^99): com `erro` 0 o cálculo é parado e o
+   * valor satura em ±9,999999999×10^99 (p. 77); com outro código (ex.: 1 = estouro de registrador) vira erro.
+   */
   private validar(v: Dec, erro = 0): Dec {
-    if (!v.isFinite() || estoura(v)) throw new ErroHP(erro);
-    const r = r10(v);
+    if (v.isNaN()) throw new ErroHP(erro);
+    const r = v.isFinite() ? r10(v) : v;
+    if (!r.isFinite() || estoura(r)) {
+      if (erro !== 0) throw new ErroHP(erro);
+      return r.isNeg() ? SATURADO.neg() : SATURADO;
+    }
     return r.abs().lt('1e-99') ? ZERO : r;
   }
   private binaria(fn: (y: Dec, x: Dec) => Dec): void {
@@ -273,11 +315,41 @@ export class Calculadora12C {
     const r = this.validar(fn(s.x));
     s.lstx = s.x; s.x = r; s.liftOk = true;
   }
-  /** Resultado de dois valores (X e Y) consumindo o operando. */
-  private dupla(vx: Dec, vy: Dec): void {
+  /**
+   * Resultado de dois valores (X e Y). Efeito na pilha (Apêndice A, p. 180):
+   *  - 'dois'  (ΔDYS): X e Y são substituídos; Z e T ficam;
+   *  - 'zt'    (AMORT, SL, SOYD, DB): x vai para Z e y para T (a pilha sobe duas posições);
+   *  - 'sobe'  (ŷ,r e x̂,r): consome x e devolve dois valores — Y e Z sobem uma posição (o y anterior fica em Z).
+   */
+  private dupla(vx: Dec, vy: Dec, modo: 'dois' | 'zt' | 'sobe' = 'dois'): void {
     const s = this.s;
     const a = this.validar(vx), b = this.validar(vy);
-    s.lstx = s.x; s.x = a; s.y = b; s.liftOk = true;
+    const x0 = s.x, y0 = s.y, z0 = s.z;
+    s.lstx = x0; s.x = a; s.y = b;
+    if (modo === 'zt') { s.z = x0; s.t = y0; }
+    else if (modo === 'sobe') { s.t = z0; s.z = y0; }
+    s.liftOk = true;
+  }
+  /** n (contagem de CFj) como índice 0..20; senão Error 6 (p. 188). */
+  private contagem(): number {
+    const n = this.s.tvm.n;
+    if (!n.isInteger() || n.isNeg() || n.gt(N_FLUXOS - 1)) throw new ErroHP(6);
+    return n.toNumber();
+  }
+  private valorCF(j: number): Dec { return j === 20 ? this.s.tvm.fv : this.s.reg[j]; }
+  /** CF0..CFn com seus Nj; `estrito` valida n (Error 6), senão trunca silenciosamente (só para o estado). */
+  private listaFluxos(estrito: boolean): Fluxo[] {
+    const vazio = !estrito && this.s.tvm.n.isZero(); // nenhum CFj guardado
+    if (vazio) return [];
+    const n = estrito ? this.contagem() : Math.max(0, Math.min(N_FLUXOS - 1, Math.trunc(this.s.tvm.n.toNumber() || 0)));
+    return Array.from({ length: n + 1 }, (_, j) => ({ valor: this.valorCF(j), vezes: this.s.nj[j] }));
+  }
+  /** RCL g CFj (devolve CFn e decrementa n) / RCL g Nj (devolve Nn) — pp. 66–67. */
+  private recuperarFluxo(nj: boolean): void {
+    const s = this.s;
+    const n = this.contagem();
+    this.empurrar(nj ? new D(s.nj[n]) : this.valorCF(n));
+    if (!nj) s.tvm.n = new D(n - 1);
   }
   private armazenar(idx: number, op: Pendente['op']): void {
     const s = this.s;
@@ -285,6 +357,7 @@ export class Calculadora12C {
     if (idx < 0 || idx > 19) throw new ErroHP(6);
     const x = s.x;
     if (!op) { s.reg[idx] = x; return; }
+    if (idx >= 5) throw new ErroHP(4); // aritmética só em R0–R4 (pp. 25, 187)
     const r0 = s.reg[idx];
     let r: Dec;
     if (op === '+') r = r0.plus(x);
@@ -345,7 +418,8 @@ export class Calculadora12C {
       case 'RND': return this.unaria((x) => arredondar(x, s.fix));
       case 'FAT':
         return this.unaria((x) => {
-          if (!x.isInteger() || x.isNeg() || x.gt(69)) throw new ErroHP(0);
+          if (!x.isInteger() || x.isNeg()) throw new ErroHP(0);
+          if (x.gt(69)) return SATURADO; // 70! estoura: o cálculo para em 9,999999 99 (p. 77)
           let r = UM;
           for (let k = 2; k <= x.toNumber(); k++) r = r.times(k);
           return r;
@@ -364,18 +438,26 @@ export class Calculadora12C {
       case 'STO': this.finalizar(); s.pend = { tipo: 'STO', op: null, ponto: false }; return;
       case 'RCL': this.finalizar(); s.pend = { tipo: 'RCL', op: null, ponto: false }; return;
       case 'n': case 'i': case 'PV': case 'PMT': case 'FV': return this.teclaTVM(nome.toLowerCase() as VarTVM);
-      case '12x': this.finalizar(); { const v = this.validar(s.x.times(12)); s.x = v; s.tvm.n = v; s.amortizados = 0; s.liftOk = true; this.marcouFin = true; } return;
-      case '12÷': this.finalizar(); { const v = this.validar(s.x.div(12)); s.x = v; s.tvm.i = v; s.amortizados = 0; s.liftOk = true; this.marcouFin = true; } return;
-      case 'BEG': s.begin = true; return;
-      case 'END': s.begin = false; return;
+      case '12x': this.finalizar(); { const v = this.validar(s.x.times(12), 1); s.x = v; s.tvm.n = v; s.amortizados = 0; s.liftOk = false; this.marcouFin = true; } return;
+      case '12÷': this.finalizar(); { const v = this.validar(s.x.div(12)); s.x = v; s.tvm.i = v; s.amortizados = 0; s.liftOk = false; this.marcouFin = true; } return;
+      case 'BEG': case 'END': case 'D.MY': case 'M.DY': {
+        // encerram a digitação; sem digitação em curso, a tecla financeira seguinte ainda calcula (pp. 12, 31, 41)
+        const digitando = s.entrada !== null;
+        this.finalizar();
+        if (nome === 'BEG') s.begin = true;
+        else if (nome === 'END') s.begin = false;
+        else s.dmy = nome === 'D.MY';
+        this.mantemFin = !digitando;
+        return;
+      }
       case 'CLEAR_FIN':
         this.finalizar();
         s.tvm = { n: ZERO, i: ZERO, pv: ZERO, pmt: ZERO, fv: ZERO };
-        s.fluxos = []; s.amortizados = 0;
+        s.nj = novoNj(); s.amortizados = 0;
         return;
       case 'CLEAR_REG': {
         const f = novoDados();
-        Object.assign(s, { x: f.x, y: f.y, z: f.z, t: f.t, lstx: f.lstx, reg: f.reg, tvm: f.tvm, fluxos: f.fluxos, amortizados: 0, entrada: null, liftOk: true });
+        Object.assign(s, { x: f.x, y: f.y, z: f.z, t: f.t, lstx: f.lstx, reg: f.reg, tvm: f.tvm, nj: f.nj, amortizados: 0, entrada: null, liftOk: true });
         return;
       }
       case 'CLEAR_SIGMA':
@@ -384,27 +466,42 @@ export class Calculadora12C {
         s.x = s.y = s.z = s.t = ZERO;
         s.liftOk = true;
         return;
-      case 'CF0': this.finalizar(); s.fluxos = [{ valor: s.x, vezes: 1 }]; s.liftOk = true; return;
-      case 'CFj':
+      // Fluxos de caixa (pp. 61–69): CF0 em R0, CFj em Rj (CF10..CF19 em R.0..R.9, CF20 em FV), Nj em registros
+      // próprios e a contagem de CFj no registrador n.
+      case 'CF0': this.finalizar(); s.reg[0] = s.x; s.tvm.n = ZERO; s.nj = novoNj(); s.liftOk = true; return;
+      case 'CFj': {
         this.finalizar();
-        if (s.fluxos.length === 0) throw new ErroHP(3);
-        if (s.fluxos.length >= MAX_FLUXOS) throw new ErroHP(6);
-        s.fluxos.push({ valor: s.x, vezes: 1 });
-        return;
-      case 'Nj': {
-        this.finalizar();
-        if (s.fluxos.length < 2) throw new ErroHP(3);
-        if (s.x.isInteger() && s.x.gt(MAX_NJ)) throw new ErroHP(6);
-        if (!s.x.isInteger() || s.x.lt(1)) throw new ErroHP(3);
-        s.fluxos[s.fluxos.length - 1].vezes = s.x.toNumber();
+        const n = this.contagem();
+        if (n >= N_FLUXOS - 1) throw new ErroHP(6);
+        const j = n + 1;
+        if (j === 20) s.tvm.fv = s.x; else s.reg[j] = s.x;
+        s.nj[j] = 1;
+        s.tvm.n = new D(j);
         return;
       }
-      case 'NPV': this.finalizar(); this.empurrar(npv(s.fluxos, s.tvm.i)); return;
-      case 'IRR': { this.finalizar(); const r = this.validar(irr(s.fluxos), 7); s.tvm.i = r; this.empurrar(r); return; }
+      case 'Nj': {
+        this.finalizar();
+        const n = this.contagem();
+        if (!s.x.isInteger() || s.x.isNeg() || s.x.gt(MAX_NJ)) throw new ErroHP(6);
+        s.nj[n] = s.x.toNumber();
+        return;
+      }
+      case 'NPV': {
+        this.finalizar();
+        const v = this.validar(npv(this.listaFluxos(true), s.tvm.i), 5);
+        s.tvm.pv = v; s.x = v; s.liftOk = true; // o VPL fica também em PV (p. 61) e só substitui X (p. 180)
+        return;
+      }
+      case 'IRR': {
+        this.finalizar();
+        const r = this.validar(irr(this.listaFluxos(true)), 7);
+        s.tvm.i = r; s.x = r; s.liftOk = true;
+        return;
+      }
       case 'AMORT': {
         this.finalizar();
         const q = s.x;
-        if (!q.isInteger() || q.isNeg()) throw new ErroHP(5);
+        if (!q.isInteger() || q.lte(0)) throw new ErroHP(5);
         if (s.tvm.pmt.isZero()) throw new ErroHP(5);
         const nAntes = s.tvm.n.trunc();
         const r = amortizar({
@@ -413,15 +510,12 @@ export class Calculadora12C {
         });
         const novoPv = this.validar(r.saldo, 5);
         const novoN = this.validar(s.tvm.n.plus(q), 5);
-        this.dupla(r.juros, r.principal);
-        s.z = q;
+        this.dupla(r.juros, r.principal, 'zt');
         s.tvm.pv = novoPv;
         s.tvm.n = novoN; // a 12C soma as parcelas amortizadas ao registrador n
         s.amortizados += q.toNumber();
         return;
       }
-      case 'D.MY': s.dmy = true; return;
-      case 'M.DY': s.dmy = false; return;
       case 'DDYS': {
         this.finalizar();
         const d2 = lerData(s.x, s.dmy), d1 = lerData(s.y, s.dmy);
@@ -440,7 +534,7 @@ export class Calculadora12C {
         this.finalizar();
         const { n, pv, fv, i } = s.tvm;
         const r = nome === 'SL' ? sl(n, pv, fv, s.x) : nome === 'SOYD' ? soyd(n, pv, fv, s.x) : db(n, pv, fv, i, s.x);
-        this.dupla(r.depreciacao, r.restante);
+        this.dupla(r.depreciacao, r.restante, 'zt');
         return;
       }
       case 'SIGMA+': case 'SIGMA-': {
@@ -463,7 +557,13 @@ export class Calculadora12C {
       case 'YR': {
         this.finalizar();
         const r = regressao(this.somas(), s.x);
-        this.dupla(r.yEst, r.r);
+        this.dupla(r.yEst, r.r, 'sobe');
+        return;
+      }
+      case 'XR': {
+        this.finalizar();
+        const r = regressaoX(this.somas(), s.x);
+        this.dupla(r.xEst, r.r, 'sobe');
         return;
       }
       default:
@@ -486,15 +586,17 @@ export class Calculadora12C {
     }
     let r = resolver(v, this.params());
     if (v === 'n') {
-      // Como a 12C: n fracionário calculado é arredondado PARA CIMA (com tolerância a ruído numérico).
-      const inteiro = r.toDecimalPlaces(0, D.ROUND_HALF_UP);
-      r = r.minus(inteiro).abs().lt('1e-9') ? inteiro : r.ceil();
+      // Como a 12C: n fracionário calculado é arredondado PARA CIMA (p. 41).
+      // Fração menor que 0,005 arredonda para baixo (nota da p. 41); caso contrário, para o próximo inteiro.
+      const base = r.floor();
+      r = r.minus(base).lt('0.005') ? base : base.plus(1);
     }
     let valido: Dec;
     try { valido = this.validar(r, 5); } catch { throw new ErroHP(5); }
     s.tvm[v] = valido;
     s.amortizados = 0;
-    this.empurrar(valido);
+    // calculando, só X é substituído: Y, Z e T ficam (p. 180)
+    s.x = valido; s.liftOk = true;
     this.marcouFin = true;
   }
 
