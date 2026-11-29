@@ -33,7 +33,7 @@ import axios from 'axios';
 import { precarregarResultados } from '@/lib/precarga';
 import { mensagemErro } from '@/lib/erros';
 import type { FormSnapshot } from '@/lib/snapshot';
-import { salvarNoHistorico } from '@/lib/historico';
+import { salvarNoHistorico, aoFalharHistorico } from '@/lib/historico';
 import { resumirResultado, nomeTese } from '@/lib/resumo';
 
 /** Pedido externo para preencher o formulário (histórico ou link). `id` muda a cada pedido. */
@@ -233,6 +233,8 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, restaurar, acaoH
   const [ffGracePeriodMonths, setFfGracePeriodMonths] = useState<number>(0);
 
   const [loading, setLoading] = useState(false);
+  const [avisoHistorico, setAvisoHistorico] = useState<string | null>(null);
+  React.useEffect(() => aoFalharHistorico(setAvisoHistorico), []);
   const [error, setError] = useState<string | null>(null);
 
   const selectedIndex = INDEX_OPTIONS.find(o => o.value === indexType)!;
@@ -582,6 +584,7 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, restaurar, acaoH
       onResult(result, retrato);
       // histórico local (só neste aparelho); falha de armazenamento nunca atrapalha o cálculo
       const resumo = resumirResultado(result);
+      setAvisoHistorico(null);
       void salvarNoHistorico({
         tese: retrato.thesis,
         titulo: `${nomeTese(retrato.thesis)} · ${retrato.thesis === 'VALOR_PRESENTE' || retrato.thesis === 'FLUXO_COMPLETO' ? 'fluxo' : INDEX_LABELS[retrato.indexType] ?? retrato.indexType}`,
@@ -1192,6 +1195,8 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, restaurar, acaoH
               {error}
             </div>
           )}
+
+          {avisoHistorico && <p role="status" data-testid="aviso-historico" className="mt-2 text-xs text-muted-foreground">{avisoHistorico}</p>}
 
           {/* Barra de ação: fixa no celular (mockup 02), em linha no desktop */}
           <ActionBar erro={error}>

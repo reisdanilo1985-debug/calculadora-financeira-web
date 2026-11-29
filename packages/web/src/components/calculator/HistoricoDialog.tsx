@@ -5,7 +5,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog';
 import {
-  LIMITE_HISTORICO, aoMudarHistorico, apagarDoHistorico, limparHistorico, listarHistorico, type EntradaHistorico,
+  LIMITE_HISTORICO, aoFalharHistorico, aoMudarHistorico, apagarDoHistorico, limparHistorico, listarHistorico, type EntradaHistorico,
 } from '@/lib/historico';
 import type { FormSnapshot } from '@/lib/snapshot';
 
@@ -24,12 +24,14 @@ export function HistoricoDialog({ onReabrir, onDuplicar }: Props) {
   const [lista, setLista] = useState<EntradaHistorico[]>([]);
   const [confirmaLimpar, setConfirmaLimpar] = useState(false);
 
+  const [falha, setFalha] = useState<string | null>(null);
   useEffect(() => {
     let vivo = true;
     const carregar = () => { void listarHistorico().then(l => { if (vivo) setLista(l); }); };
     carregar();
-    const sair = aoMudarHistorico(carregar);
-    return () => { vivo = false; sair(); };
+    const sair = aoMudarHistorico(() => { setFalha(null); carregar(); });
+    const sairFalha = aoFalharHistorico(setFalha);
+    return () => { vivo = false; sair(); sairFalha(); };
   }, []);
 
   const fechar = () => { setAberto(false); setConfirmaLimpar(false); };
@@ -50,6 +52,8 @@ export function HistoricoDialog({ onReabrir, onDuplicar }: Props) {
           </DialogDescription>
         </DialogHeader>
 
+        {falha && <p role="alert" data-testid="historico-falha" className="text-sm text-erro">{falha}</p>}
+        {falha && <p role="alert" data-testid="historico-falha" className="text-sm text-erro">{falha}</p>}
         {lista.length === 0 ? (
           <p className="text-sm text-muted-foreground" data-testid="historico-vazio">
             Nenhum cálculo ainda. Cada cálculo bem-sucedido aparece aqui.
