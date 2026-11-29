@@ -53,7 +53,7 @@ export const TECLAS: Tecla[] = [
   { id: 'EEX', rotulo: 'EEX', codigo: 'EEX', g: 'ΔDYS', aria: 'EEX, expoente', tipo: 'func' },
   n('4', { g: 'D.MY', aria: '4 (com g: data dia, mês e ano)' }),
   n('5', { g: 'M.DY', aria: '5 (com g: data mês, dia e ano)' }),
-  n('6'),
+  n('6', { g: 'x̄w', aria: '6 (com g: x̄w, média ponderada)' }),
   { id: 'mul', rotulo: '×', codigo: '*', aria: 'multiplicar', tipo: 'op' },
   // Linha 3
   { id: 'rs', rotulo: 'R/S', codigo: 'R/S', f: 'P/R', g: 'PSE', aria: 'R/S, executar ou parar programa', tipo: 'func', emBreve: true, fEmBreve: true, gEmBreve: true },
@@ -62,8 +62,8 @@ export const TECLAS: Tecla[] = [
   { id: 'xy', rotulo: 'x↔y', codigo: 'x<>y', f: 'FIN', g: 'x≤y', aria: 'trocar x com y', tipo: 'func', gEmBreve: true },
   { id: 'CLx', rotulo: 'CLx', codigo: 'CLx', f: 'REG', g: 'x=0', aria: 'CLx, limpar x', tipo: 'func', gEmBreve: true },
   { id: 'ENTER', rotulo: 'ENTER', codigo: 'ENTER', g: 'LSTx', aria: 'ENTER', tipo: 'enter', alta: true },
-  n('1', { g: 'ŷ,r' }),
-  n('2', { g: 'x̄w' }),
+  n('1', { g: 'x̂,r' }),
+  n('2', { g: 'ŷ,r' }),
   n('3', { g: 'n!' }),
   { id: 'sub', rotulo: '−', codigo: '-', aria: 'subtrair', tipo: 'op' },
   // Linha 4 (coluna 6 = metade de baixo do ENTER)

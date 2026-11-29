@@ -2,7 +2,7 @@
  * Auditoria 12C · Estágio 2 — E2E pela UI: clica nos botões REAIS do painel (inclusive f/g) e confere o texto
  * do visor (`data-testid="hp12c-visor"`, o mesmo que os E2E das etapas 12/14 leem).
  * Os casos vêm de casos-manual.json (filtrado, 1+ por família); o gabarito é o manual, nunca o motor.
- *  - falha confirmada do motor → test.fail (vira vermelho quando corrigirem; ver falhas.md)
+ *  - falha que continua aberta → test.fail (Estágio 3: só S6-p85-01 e APC-p188-02, com justificativa em triagem.md)
  *  - função pendente → test.skip com motivo.
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -31,7 +31,7 @@ const PRIM: Record<string, string> = {
 const F: Record<string, string> = { AMORT: 'n', NPV: 'PV', RND: 'PMT', IRR: 'FV', SL: 'pt', SOYD: 'dp', DB: 'pc', CLEAR_SIGMA: 'SST', CLEAR_FIN: 'xy', CLEAR_REG: 'CLx' };
 const G: Record<string, string> = {
   '12x': 'n', '12div': 'i', CF0: 'PV', CFj: 'PMT', Nj: 'FV', DATE: 'CHS', BEG: '7', END: '8', DDYS: 'EEX', 'D.MY': '4', 'M.DY': '5',
-  SQRT: 'ypx', EXP: 'inv', LN: 'pt', FRAC: 'dp', INTG: 'pc', MEAN: '0', STDEV: 'dot', YHAT_R: '1', XW: '2', FACT: '3', LSTx: 'ENTER', 'SIGMA-': 'sigma',
+  SQRT: 'ypx', EXP: 'inv', LN: 'pt', FRAC: 'dp', INTG: 'pc', MEAN: '0', STDEV: 'dot', XHAT_R: '1', YHAT_R: '2', XW: '6', FACT: '3', LSTx: 'ENTER', 'SIGMA-': 'sigma',
 };
 function idsDoToken(tok: string, prefixo: 'f' | 'g' | null): string[] {
   if (/^-?\d*\.?\d+$/.test(tok)) {
@@ -102,7 +102,7 @@ const COBERTURA: [string, (c: Caso) => boolean][] = [
   ['ΔDYS', (c) => tem(c, 'DDYS')],
   ['DB', (c) => tem(c, 'DB')],
   ['estatística Σ+ / x̄ / s', (c) => c.funcao === 'STAT' && tem(c, 'SIGMA+')],
-  ['estatística ŷ,r / x̄w', (c) => tem(c, 'YHAT_R', 'XW')],
+  ['estatística ŷ,r / x̂,r / x̄w', (c) => tem(c, 'YHAT_R', 'XHAT_R', 'XW')],
   ['%', (c) => c.funcao === 'PCT' && tem(c, '%')],
   ['%T', (c) => tem(c, '%T')],
   ['Δ%', (c) => tem(c, 'DELTA%')],
@@ -125,10 +125,10 @@ for (const [rotulo, pred] of COBERTURA) {
     ?? cand.filter((c) => !motivoPendente(c) && !escolhidos.has(c.id)).sort((a, b) => a.teclas.length - b.teclas.length)[0];
   if (pick) escolhidos.set(pick.id, { c: pick, rotulo });
 }
-// um representante de cada grupo de falha confirmada (test.fail) — vira vermelho quando o motor for corrigido
-for (const id of ['S3-p46-01', 'S4-p62-01', 'S6-p85-02', 'S5-p75-01', 'APC-p187-13', 'APC-p186-18']) {
+// um representante de cada grupo corrigido no Estágio 3 (regressão) e os dois casos que seguem abertos (test.fail)
+for (const id of ['S3-p46-01', 'S4-p62-01', 'S6-p85-02', 'S6-p84-01', 'S5-p75-01', 'APC-p187-13', 'APC-p186-18', 'S6-p85-01', 'APC-p188-02']) {
   const c = CASOS.map(aplicarErrata).find((x) => x.id === id);
-  if (c && !escolhidos.has(id)) escolhidos.set(id, { c, rotulo: `falha confirmada ${FALHAS_CONHECIDAS[id]?.grupo ?? ''}` });
+  if (c && !escolhidos.has(id)) escolhidos.set(id, { c, rotulo: FALHAS_CONHECIDAS[id] ? `falha aberta ${FALHAS_CONHECIDAS[id].grupo}` : 'corrigido no Estágio 3' });
 }
 
 test.describe('Auditoria 12C · E2E pela UI (casos do manual)', () => {
@@ -141,7 +141,7 @@ test.describe('Auditoria 12C · E2E pela UI (casos do manual)', () => {
   for (const { c, rotulo } of escolhidos.values()) {
     test(`${rotulo} · ${c.id} · p. ${c.pagina_pdf} (PDF) — ${c.descricao.slice(0, 70)}`, async ({ page }) => {
       const k = FALHAS_CONHECIDAS[c.id];
-      if (k) test.fail(true, `falha confirmada do motor (${k.grupo}) — ver falhas.md`);
+      if (k) test.fail(true, `falha aberta (${k.grupo}) — ver triagem.md`);
       await executar(page, c);
     });
   }

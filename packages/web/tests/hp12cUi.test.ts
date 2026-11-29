@@ -31,7 +31,7 @@ describe('layout 12C', () => {
     const DIRETO: Record<string, string> = {
       AMORT: 'AMORT', NPV: 'NPV', RND: 'RND', IRR: 'IRR', SL: 'SL', SOYD: 'SOYD', DB: 'DB', 'Σ': 'CLEAR_SIGMA', REG: 'CLEAR_REG', FIN: 'CLEAR_FIN',
       '12×': '12x', '12÷': '12÷', CF0: 'CF0', CFj: 'CFj', Nj: 'Nj', BEG: 'BEG', END: 'END', 'D.MY': 'D.MY', 'M.DY': 'M.DY', 'ΔDYS': 'DDYS', DATE: 'DATE',
-      '√x': '√x', 'eˣ': 'e^x', LN: 'LN', FRAC: 'FRAC', INTG: 'INTG', 'x̄': 'MEDIA', s: 'DESVIO', 'ŷ,r': 'YR', 'x̄w': 'XW', 'n!': 'FAT', 'Σ−': 'SIGMA-', LSTx: 'LSTx',
+      '√x': '√x', 'eˣ': 'e^x', LN: 'LN', FRAC: 'FRAC', INTG: 'INTG', 'x̄': 'MEDIA', s: 'DESVIO', 'x̂,r': 'XR', 'ŷ,r': 'YR', 'x̄w': 'XW', 'n!': 'FAT', 'Σ−': 'SIGMA-', LSTx: 'LSTx',
     };
     let conferidas = 0;
     for (const t of TECLAS) {
