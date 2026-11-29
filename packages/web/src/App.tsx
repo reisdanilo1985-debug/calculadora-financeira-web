@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { OfflineBanner } from './components/pwa/OfflineBanner';
 import { UpdateToast } from './components/pwa/UpdateToast';
 import { AbaSkeleton } from './components/ui/aba-skeleton';
+import { semQuery } from './lib/compartilhar';
 
 const HomePage = lazy(() => import('./pages/HomePage').then(m => ({ default: m.HomePage })));
 const LandingPage = lazy(() => import('./pages/LandingPage').then(m => ({ default: m.LandingPage })));
@@ -29,7 +30,8 @@ interface Route {
 
 /** Resolve a rota a partir do hash: `#/` → landing; `#/app` ou `#/app/:tab` → terminal. */
 function parseHash(): Route {
-  const hash = window.location.hash.replace(/^#\/?/, ''); // remove "#/" inicial
+  // remove "#/" inicial e a query (links de compartilhamento: #/app/calculadora?d=…)
+  const hash = semQuery(window.location.hash).replace(/^#\/?/, '');
   if (hash === 'app' || hash.startsWith('app/')) {
     const tab = hash.split('/')[1];
     return { page: 'app', tab: tab && VALID_TABS.has(tab) ? tab : undefined };

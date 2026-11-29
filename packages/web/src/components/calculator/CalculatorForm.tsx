@@ -32,9 +32,24 @@ import { hojeISO, somarMesesISO } from '@/lib/datas';
 import axios from 'axios';
 import { precarregarResultados } from '@/lib/precarga';
 import { mensagemErro } from '@/lib/erros';
+import type { FormSnapshot } from '@/lib/snapshot';
+import { salvarNoHistorico } from '@/lib/historico';
+import { resumirResultado, nomeTese } from '@/lib/resumo';
+
+/** Pedido externo para preencher o formulário (histórico ou link). `id` muda a cada pedido. */
+export interface PedidoRestaurar {
+  id: number;
+  snapshot: FormSnapshot;
+  /** true = calcula em seguida ("reabrir"); false = só preenche ("duplicar"). */
+  calcular: boolean;
+}
 
 interface CalculatorFormProps {
-  onResult: (result: CalculationResult) => void;
+  onResult: (result: CalculationResult, snapshot: FormSnapshot) => void;
+  /** Preenche o formulário (e opcionalmente calcula) a partir de um retrato salvo. */
+  restaurar?: PedidoRestaurar | null;
+  /** Botão do histórico, mostrado no cabeçalho do formulário. */
+  acaoHistorico?: React.ReactNode;
   /** Chamado ao trocar de tese: o pai descarta o resultado da tese anterior. */
   onClear?: () => void;
 }
@@ -150,7 +165,7 @@ const BASIS_TOOLTIPS: Record<number, string> = {
   365: 'Dias corridos com ano de 365 dias (calendário real). Padrão para índices de preço.',
 };
 
-export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
+export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: CalculatorFormProps) {
   // Controle de respostas atrasadas: só a requisição mais recente (e da tese atual) pode publicar resultado
   const requisicaoId = React.useRef(0);
   const abortRef = React.useRef<AbortController | null>(null);
@@ -307,6 +322,60 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
     return somarMesesISO(startDate, ffGracePeriodMonths * MESES_POR_PERIODO[installmentPeriodicity]);
   };
 
+  /** Retrato de todos os campos (histórico e link). */
+  const tirarSnapshot = (): FormSnapshot => ({
+    thesis, indexType: indexType as FormSnapshot['indexType'], amount, startDate, endDate,
+    basis: basis as FormSnapshot['basis'], spreadMode, spreadValue, prefixedRate, prefixedRateMode,
+    amortRows, premises, dcfRows, discountRate, discountRateMode, referenceDate, hasPerpetuity,
+    perpGrowth, perpGrowthMode, perpPeriodicity, perpBase, gracePeriodType, gracePeriodEndDate,
+    interestRate, interestRateMode, interestType, amortizationSystem, remunerationRate,
+    remunerationRateMode, numberOfPeriods, installmentPeriodicity, hasGracePeriod,
+    ffGracePeriodType, ffGracePeriodMonths,
+  });
+
+  const aplicarSnapshot = (n: FormSnapshot) => {
+    requisicaoId.current += 1;
+    abortRef.current?.abort();
+    setLoading(false);
+    setError(null);
+    setThesis(n.thesis); setIndexType(n.indexType); setAmount(n.amount);
+    setStartDate(n.startDate); setEndDate(n.endDate); setBasis(n.basis);
+    setSpreadMode(n.spreadMode); setSpreadValue(n.spreadValue);
+    setPrefixedRate(n.prefixedRate); setPrefixedRateMode(n.prefixedRateMode);
+    setAmortRows(n.amortRows.length ? n.amortRows : linhasVazias(2, MODELO_AMORTIZACOES));
+    setAmortTocados({}); setAmortTentouEnviar(false);
+    setPremises(n.premises);
+    setDcfRows(n.dcfRows.length ? n.dcfRows : linhasVazias());
+    setDcfTocados({}); setDcfTentouEnviar(false);
+    setDiscountRate(n.discountRate); setDiscountRateMode(n.discountRateMode);
+    setReferenceDate(n.referenceDate); setHasPerpetuity(n.hasPerpetuity);
+    setPerpGrowth(n.perpGrowth); setPerpGrowthMode(n.perpGrowthMode);
+    setPerpPeriodicity(n.perpPeriodicity); setPerpBase(n.perpBase);
+    setGracePeriodType(n.gracePeriodType); setGracePeriodEndDate(n.gracePeriodEndDate);
+    setInterestRate(n.interestRate); setInterestRateMode(n.interestRateMode); setInterestType(n.interestType);
+    setAmortizationSystem(n.amortizationSystem);
+    setRemunerationRate(n.remunerationRate); setRemunerationRateMode(n.remunerationRateMode);
+    setNumberOfPeriods(n.numberOfPeriods); setInstallmentPeriodicity(n.installmentPeriodicity);
+    setHasGracePeriod(n.hasGracePeriod); setFfGracePeriodType(n.ffGracePeriodType);
+    setFfGracePeriodMonths(n.ffGracePeriodMonths);
+  };
+
+  // Pedido externo (histórico/link): preenche agora e, se pedido, calcula depois que os estados assentarem
+  const [calcularApos, setCalcularApos] = useState(0);
+  const ultimoPedido = React.useRef(0);
+  React.useEffect(() => {
+    if (!restaurar || restaurar.id === ultimoPedido.current) return;
+    ultimoPedido.current = restaurar.id;
+    aplicarSnapshot(restaurar.snapshot);
+    onClear?.();
+    if (restaurar.calcular) setCalcularApos(restaurar.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restaurar]);
+  React.useEffect(() => {
+    if (calcularApos) { setCalcularApos(0); void submit(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calcularApos]);
+
   const buildRequest = (withPremises: FuturePremise[] = premises): CalculationRequest => {
     const base: CalculationRequest = {
       thesisType: thesis,
@@ -459,7 +528,16 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
         precarregarResultados().catch(() => undefined),
       ]);
       if (!atual()) return; // resposta atrasada (tese trocada ou novo cálculo): ignora
-      onResult(result);
+      const retrato = tirarSnapshot();
+      onResult(result, retrato);
+      // histórico local (só neste aparelho); falha de armazenamento nunca atrapalha o cálculo
+      const resumo = resumirResultado(result);
+      void salvarNoHistorico({
+        tese: retrato.thesis,
+        titulo: `${nomeTese(retrato.thesis)} · ${retrato.thesis === 'VALOR_PRESENTE' || retrato.thesis === 'FLUXO_COMPLETO' ? 'fluxo' : INDEX_LABELS[retrato.indexType] ?? retrato.indexType}`,
+        resumo: resumo.linha,
+        snapshot: retrato,
+      });
     } catch (err: any) {
       if (!atual()) return;
       if (axios.isAxiosError(err) && err.response?.status === 422 && err.response.data?.premisesRequiredFrom) {
@@ -534,10 +612,13 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
     <>
       <Card className="animate-fade-in bg-transparent border-0">
         <CardHeader className="p-0 pb-3">
-          <CardTitle className="lbl flex items-center gap-2">
-            <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
-            Parâmetros do cálculo
-          </CardTitle>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle className="lbl flex items-center gap-2">
+              <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
+              Parâmetros do cálculo
+            </CardTitle>
+            {acaoHistorico}
+          </div>
         </CardHeader>
         <CardContent className="space-y-0 p-0">
           <div className="grid gap-2">

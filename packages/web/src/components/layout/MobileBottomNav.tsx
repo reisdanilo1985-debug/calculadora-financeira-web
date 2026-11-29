@@ -22,7 +22,7 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
   const moreActive = !PRIMARY_TABS.includes(activeTab);
 
   const itemClass = (active: boolean) =>
-    `w-full h-full flex flex-col items-center justify-center gap-0.5 text-xs font-semibold uppercase tracking-[0.06em] leading-none ${
+    `w-full h-full flex flex-col items-center justify-center gap-0.5 text-xs font-semibold leading-none ${
       active ? 'text-primary shadow-[inset_0_2px_0_hsl(var(--primary))]' : 'text-muted-foreground'
     }`;
 

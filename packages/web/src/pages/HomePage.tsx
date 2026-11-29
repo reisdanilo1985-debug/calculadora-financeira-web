@@ -6,6 +6,11 @@ import { InstallBanner } from '@/components/pwa/InstallBanner';
 import { AbaSkeleton } from '@/components/ui/aba-skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CalculatorResultados } from '@/lib/precarga';
+import { CompartilharDialog } from '@/components/results/CompartilharDialog';
+import { HistoricoDialog } from '@/components/calculator/HistoricoDialog';
+import type { PedidoRestaurar } from '@/components/calculator/CalculatorForm';
+import { lerCalculoDoHash, versaoApp, type CalculoDoLink } from '@/lib/compartilhar';
+import type { FormSnapshot } from '@/lib/snapshot';
 import type { CalculationResult, CompareResult } from '@/lib/api';
 import { LiveTickerBar } from '@/components/dashboard/LiveTickerBar';
 
@@ -114,6 +119,29 @@ interface HomePageProps {
 
 export function HomePage({ initialTab }: HomePageProps) {
   const [result, setResult] = useState<CalculationResult | null>(null);
+  /** Entradas e hora do cálculo exibido (memorial e compartilhamento). */
+  const [origem, setOrigem] = useState<{ snapshot: FormSnapshot; calculadoEm: Date } | null>(null);
+  const [pedido, setPedido] = useState<PedidoRestaurar | null>(null);
+  // Link de compartilhamento lido UMA vez, antes de o hash ser normalizado pelo efeito abaixo
+  const [linkInicial] = useState<CalculoDoLink | null>(() => lerCalculoDoHash(window.location.hash));
+  const [avisoLink, setAvisoLink] = useState<string | null>(null);
+  const restaurar = React.useCallback((snapshot: FormSnapshot, calcular: boolean) => {
+    setActiveTab('calculadora');
+    setPedido(p => ({ id: (p?.id ?? 0) + 1, snapshot, calcular }));
+  }, []);
+  const abrirLink = React.useCallback((l: CalculoDoLink) => {
+    restaurar(l.snapshot, true);
+    setAvisoLink(l.versao && l.versao !== versaoApp()
+      ? `Cálculo aberto por link (criado na versão ${l.versao}; esta é a ${versaoApp()}). Confira as entradas.`
+      : 'Cálculo aberto por link. Confira as entradas.');
+  }, [restaurar]);
+  React.useEffect(() => {
+    if (linkInicial) abrirLink(linkInicial);
+    const aoMudarHash = () => { const l = lerCalculoDoHash(window.location.hash); if (l) abrirLink(l); };
+    window.addEventListener('hashchange', aoMudarHash);
+    return () => window.removeEventListener('hashchange', aoMudarHash);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [compareResult, setCompareResult] = useState<CompareResult | null>(null);
   const [activeTab, setActiveTab] = useState(initialTab ?? 'calculadora');
   const [showHelp, setShowHelp] = useState(false);
@@ -148,8 +176,9 @@ export function HomePage({ initialTab }: HomePageProps) {
   };
   const activeLabel = NAV_ITEMS.find(i => i.key === activeTab)?.label ?? '';
 
-  const handleResult = (r: CalculationResult) => {
+  const handleResult = (r: CalculationResult, snapshot: FormSnapshot) => {
     setResult(r);
+    setOrigem({ snapshot, calculadoEm: new Date() });
   };
   const resultadoRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -189,7 +218,7 @@ export function HomePage({ initialTab }: HomePageProps) {
         <div className="max-w-[1600px] mx-auto h-12 md:h-16 flex items-center justify-between px-4 sm:px-6">
           <a href="#/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11">
             <span aria-hidden="true" className="marca-logo" />
-            <span className="font-semibold text-sm sm:text-base uppercase text-foreground tracking-[0.08em] truncate">Correção Financeira</span>
+            <span className="font-semibold text-sm sm:text-base sm:uppercase text-foreground sm:tracking-[0.08em] truncate">Correção Financeira</span>
           </a>
 
           {/* Navbar desktop (data-driven) */}
@@ -297,7 +326,18 @@ export function HomePage({ initialTab }: HomePageProps) {
                       </button>
                       {showHelp && <HelpPopover onClose={() => setShowHelp(false)} />}
                     </div>
-                    <Suspense fallback={<AbaSkeleton />}><CalculatorForm onResult={handleResult} onClear={() => setResult(null)} /></Suspense>
+                    <Suspense fallback={<AbaSkeleton />}>{avisoLink && (
+                      <div role="status" data-testid="aviso-link" className="painel mb-3 flex items-start justify-between gap-2 p-3 text-sm">
+                        <span>{avisoLink}</span>
+                        <button type="button" onClick={() => setAvisoLink(null)} className="lbl shrink-0" aria-label="Dispensar aviso">Ok</button>
+                      </div>
+                    )}
+                    <CalculatorForm
+                      onResult={handleResult}
+                      onClear={() => { setResult(null); setOrigem(null); }}
+                      restaurar={pedido}
+                      acaoHistorico={<HistoricoDialog onReabrir={s => restaurar(s, true)} onDuplicar={s => restaurar(s, false)} />}
+                    /></Suspense>
                   </div>
                 </aside>
 
@@ -311,7 +351,11 @@ export function HomePage({ initialTab }: HomePageProps) {
                       className="p-6 space-y-6 animate-slide-in-right scroll-mt-44 outline-none"
                     >
                       <Suspense fallback={<AbaSkeleton />}>
-                        <CalculatorResultados result={result} />
+                        <CalculatorResultados
+                          result={result}
+                          calculadoEm={origem?.calculadoEm}
+                          acoes={origem ? <div className="flex flex-wrap gap-2"><CompartilharDialog result={result} snapshot={origem.snapshot} /></div> : undefined}
+                        />
                       </Suspense>
                     </div>
                   ) : (

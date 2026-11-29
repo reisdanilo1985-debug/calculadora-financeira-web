@@ -1,4 +1,4 @@
-import { lazy, type ComponentType } from 'react';
+import { lazy, type ComponentType, type ReactNode } from 'react';
 import type { CalculationResult } from '@/lib/api';
 
 type Modulo = typeof import('@/components/results/CalculatorResultados');
@@ -9,9 +9,11 @@ const carregar = () => import('@/components/results/CalculatorResultados').then(
 
 const Preguicoso = lazy(carregar);
 
+interface PropsResultados { result: CalculationResult; calculadoEm?: Date; acoes?: ReactNode }
+
 /** Usa o módulo direto quando já foi carregado (sem passar pelo fallback do Suspense no 1º quadro). */
-export function CalculatorResultados(props: { result: CalculationResult }) {
-  const C: ComponentType<{ result: CalculationResult }> = carregado ? carregado.default : Preguicoso;
+export function CalculatorResultados(props: PropsResultados) {
+  const C: ComponentType<PropsResultados> = carregado ? carregado.default : Preguicoso;
   return <C {...props} />;
 }
 
