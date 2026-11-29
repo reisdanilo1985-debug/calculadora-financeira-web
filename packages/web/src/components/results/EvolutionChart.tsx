@@ -88,12 +88,12 @@ export function EvolutionChart({ result }: EvolutionChartProps) {
         <AreaChart data={chartData} margin={{ top: 25, right: 8, bottom: 0, left: 8 }}>
           <defs>
             <linearGradient id="balanceGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="hsl(217, 91%, 60%)" stopOpacity={0.25} />
-              <stop offset="95%" stopColor="hsl(217, 91%, 60%)" stopOpacity={0.02} />
+              <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.25} />
+              <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.02} />
             </linearGradient>
             <linearGradient id="projectedGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="hsl(45, 80%, 50%)" stopOpacity={0.25} />
-              <stop offset="95%" stopColor="hsl(45, 80%, 50%)" stopOpacity={0.02} />
+              <stop offset="5%" stopColor="hsl(var(--ref))" stopOpacity={0.25} />
+              <stop offset="95%" stopColor="hsl(var(--ref))" stopOpacity={0.02} />
             </linearGradient>
           </defs>
           <CartesianGrid
@@ -121,11 +121,11 @@ export function EvolutionChart({ result }: EvolutionChartProps) {
           {projectionStart && (
             <ReferenceLine
               x={projectionStart}
-              stroke="hsl(45, 80%, 50%)"
+              stroke="hsl(var(--ref))"
               strokeDasharray="4 4"
               label={{
                 value: 'Premissas',
-                fill: 'hsl(45, 80%, 50%)',
+                fill: 'hsl(var(--ref))',
                 fontSize: 11,
                 position: 'top',
               }}
@@ -135,11 +135,11 @@ export function EvolutionChart({ result }: EvolutionChartProps) {
           <Area
             type="monotone"
             dataKey="balance"
-            stroke="hsl(217, 91%, 60%)"
+            stroke="hsl(var(--primary))"
             strokeWidth={2}
             fill="url(#balanceGrad)"
             dot={false}
-            activeDot={{ r: 4, fill: 'hsl(217, 91%, 60%)' }}
+            activeDot={{ r: 4, fill: 'hsl(var(--primary))' }}
             name="Saldo"
           />
         </AreaChart>

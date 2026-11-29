@@ -36,11 +36,13 @@ const THESIS_COLORS: Record<string, string> = {
  * a fonte e, no limite, quebram em outra linha (`overflow-wrap:anywhere`). Nunca "…".
  */
 function tamanhoValor(value: string, size: 'normal' | 'large' | 'small'): string {
-  // fonte mono (≈0,6 em por caractere) em célula de meia largura no celular: reduz antes de quebrar o número
+  // O KPI principal ('large') ocupa a linha inteira no celular (`.kpi-heroi`): nunca fica menor que um secundário
+  // (célula de meia largura: ≈0,6 em por caractere; em 4 colunas, ≥ 820 px, reduz um degrau)
   const n = value.length;
+  if (size === 'large') return n >= 16 ? 'text-xl' : 'text-2xl min-[820px]:text-xl';
   if (n >= 12) return 'text-base';
   if (n >= 10) return 'text-lg';
-  return size === 'large' ? 'text-2xl' : size === 'small' ? 'text-lg' : 'text-xl';
+  return size === 'small' ? 'text-lg' : 'text-xl';
 }
 
 export function StatCard({
@@ -52,9 +54,9 @@ export function StatCard({
   // Célula de leitura da faixa de KPIs: rótulo caixa-alta + valor mono; o destaque ('large') vai em âmbar
   const cor = size === 'large' ? 'text-primary' : valueColor || 'text-foreground';
   return (
-    <div data-kpi className="grid content-start gap-2 min-w-0">
+    <div data-kpi className={`grid content-start gap-2 min-w-0${size === 'large' ? ' kpi-heroi' : ''}`}>
       <span className="lbl">{label}</span>
-      <div data-valor className={`num ${tamanhoValor(value, size)} font-medium leading-tight ${cor} [overflow-wrap:anywhere]`}><Contador texto={value} /></div>
+      <div data-valor className={`num ${tamanhoValor(value, size)} font-medium leading-tight ${cor} [overflow-wrap:anywhere]`}>{size === 'large' ? <Contador texto={value} /> : value}</div>
       {sub && <div className="tag [overflow-wrap:anywhere]">{sub}</div>}
     </div>
   );
@@ -82,7 +84,6 @@ function DCFSummary({ result }: { result: CalculationResult }) {
   return (
     <>
       <div className="faixa-kpi vidro-heroi">
-        <StatCard icon={DollarSign} label="Valor Nominal Total" value={formatCurrency(dcf.totalNominal)} sub={nFluxos} size="small" />
         <StatCard
           icon={TrendingUp}
           label={temSaida ? 'VPL' : 'Valor Presente Total'}
@@ -90,6 +91,7 @@ function DCFSummary({ result }: { result: CalculationResult }) {
           sub={tv ? `Fluxos ${formatCurrency(dcf.explicitPV)} + perpetuidade` : `Taxa: ${taxa}`}
           size="large"
         />
+        <StatCard icon={DollarSign} label="Valor Nominal Total" value={formatCurrency(dcf.totalNominal)} sub={nFluxos} size="small" />
         {dcf.irr != null ? (
           <StatCard
             icon={Percent}
@@ -232,14 +234,13 @@ function FluxoCompletoSummary({ result }: { result: CalculationResult }) {
   return (
     <>
       <div className="faixa-kpi vidro-heroi">
-        <StatCard icon={DollarSign} label="Principal" value={formatCurrency(cron.principal)} size="small" />
         <StatCard icon={TrendingUp} label="Total Pago" value={formatCurrency(cron.totalPago)} size="large" />
+        <StatCard icon={DollarSign} label="Principal" value={formatCurrency(cron.principal)} size="small" />
         <StatCard
           icon={Percent}
           label="Total Juros"
           value={formatCurrency(cron.totalJuros)}
           sub={`${fmtTaxa(ff.annualRate)} a.a. | ${ff.amortizationSystem}${periodo}`}
-          valueColor="text-orange-400"
         />
         <StatCard
           icon={Calendar}
@@ -360,7 +361,7 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
               tamanho="heroi"
               rotulo={`Valor corrigido em ${formatDate(new Date(result.endDate))}`}
               prefixo={result.currency === 'USD' ? 'USD' : 'R$'}
-              valor={<><Contador texto={fmtNum(result.finalAmount)} className="heroi-trava" /><span className="cursor-bloco" aria-hidden="true" /></>}
+              valor={<><Contador texto={fmtNum(result.finalAmount)} /><span className="cursor-bloco" aria-hidden="true" /></>}
               data-testid="valor-heroi"
             />
             <ReadoutStrip>

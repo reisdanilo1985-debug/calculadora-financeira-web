@@ -13,6 +13,8 @@ import type { PedidoRestaurar } from '@/components/calculator/CalculatorForm';
 import { lerCalculoDoHash, versaoApp, type CalculoDoLink } from '@/lib/compartilhar';
 import type { FormSnapshot } from '@/lib/snapshot';
 import type { CalculationResult, CompareResult } from '@/lib/api';
+import { hapticoToque } from '@/lib/haptico';
+import { useArmadilhaFoco } from '@/lib/armadilhaFoco';
 import { LiveTickerBar } from '@/components/dashboard/LiveTickerBar';
 
 // Cada aba vira um chunk próprio (carregado ao abrir a aba; o SW pré-carrega todos para uso offline).
@@ -92,7 +94,7 @@ function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {
 
 function HelpPopover({ onClose }: { onClose: () => void }) {
   return (
-    <div role="dialog" aria-label="Como usar" className="absolute top-12 right-4 z-50 w-[calc(100vw-2rem)] max-w-xs rounded-lg border border-border bg-popover shadow-xl animate-fade-in">
+    <div role="dialog" data-nao-modal aria-label="Como usar" className="absolute top-12 right-4 z-50 w-[calc(100vw-2rem)] max-w-xs rounded-lg border border-border bg-popover shadow-xl animate-fade-in">
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <span className="text-sm font-semibold text-foreground">Como usar</span>
         <button onClick={onClose} aria-label="Fechar instruções" className="text-muted-foreground hover:text-foreground h-11 w-11 -m-3 flex items-center justify-center">
@@ -152,6 +154,8 @@ export function HomePage({ initialTab }: HomePageProps) {
   const [activeTab, setActiveTab] = useState(initialTab ?? 'calculadora');
   const [showHelp, setShowHelp] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const gavetaRef = React.useRef<HTMLDivElement | null>(null);
+  useArmadilhaFoco(mobileMenuOpen, gavetaRef);
 
   // Reage a navegação externa (ex.: link do rodapé da landing muda o hash)
   React.useEffect(() => {
@@ -185,6 +189,7 @@ export function HomePage({ initialTab }: HomePageProps) {
   const handleResult = (r: CalculationResult, snapshot: FormSnapshot) => {
     setResult(r);
     setOrigem({ snapshot, calculadoEm: new Date() });
+    hapticoToque(); // detente curto na ENTREGA do resultado (não no toque; erro tem padrão próprio)
   };
   const resultadoRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -220,7 +225,7 @@ export function HomePage({ initialTab }: HomePageProps) {
         <LiveTickerBar />
       
         {/* ── Navbar Global ── */}
-        <header className="border-b border-border">
+        <header>
         <div className="max-w-[1600px] mx-auto h-12 md:h-16 flex items-center justify-between px-4 sm:px-6">
           <a href="#/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11">
             <span aria-hidden="true" className="marca-logo" />
@@ -259,7 +264,7 @@ export function HomePage({ initialTab }: HomePageProps) {
 
       {/* ── Drawer de navegação mobile ── */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-[60] md:hidden" role="dialog" aria-modal="true" aria-label="Menu de seções" onKeyDown={e => { if (e.key === 'Escape') setMobileMenuOpen(false); }}>
+        <div ref={gavetaRef} className="fixed inset-0 z-[60] md:hidden" role="dialog" aria-modal="true" aria-label="Menu de seções" onKeyDown={e => { if (e.key === 'Escape') setMobileMenuOpen(false); }}>
           <div
             className="absolute inset-0 bg-black/55 animate-fade-in"
             onClick={() => setMobileMenuOpen(false)}
@@ -353,11 +358,12 @@ export function HomePage({ initialTab }: HomePageProps) {
                   {calculando && !result && <ResultadoSkeleton />}
                   {result ? (
                     <div
+                      key={origem?.calculadoEm.getTime()}
                       ref={resultadoRef}
                       tabIndex={-1}
                       data-resultado
                       aria-label="Resultado do cálculo"
-                      className="p-6 space-y-6 animate-slide-in-right scroll-mt-44 outline-none"
+                      className={`p-6 space-y-6 scroll-mt-44 outline-none transition-opacity duration-150 ${calculando ? 'opacity-60' : ''}`}
                     >
                       {obsoleto && (
                         <div role="status" data-testid="resultado-obsoleto" className="painel p-3 text-sm text-erro border-erro-borda">

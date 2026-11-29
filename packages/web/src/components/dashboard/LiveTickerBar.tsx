@@ -58,7 +58,7 @@ function TickerConteudo() {
   if (pulse.length === 0) {
     // Mesma altura (32px) em todos os estados: o espaçador do cabeçalho fixo depende dela
     return (
-      <div className="h-8 bg-background border-b border-border flex items-center justify-center">
+      <div className="h-8 border-b border-border flex items-center justify-center">
         {!loading && failed ? (
           <span className="text-[11px] font-mono text-muted-foreground">Cotações indisponíveis</span>
         ) : (
@@ -69,7 +69,7 @@ function TickerConteudo() {
   }
 
   return (
-    <div className="h-8 overflow-hidden bg-background border-b border-border relative group">
+    <div className="h-8 overflow-hidden border-b border-border relative group">
       {/* leitura assistiva: uma única vez, em lista, sem a animação */}
       <ul className="sr-only">
         {pulse.map(a => (

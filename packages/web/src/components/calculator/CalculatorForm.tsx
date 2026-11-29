@@ -1,4 +1,4 @@
-import { hapticoToque, hapticoErro } from '@/lib/haptico';
+import { hapticoErro } from '@/lib/haptico';
 import React, { useState } from 'react';
 import {
   Calculator, CalendarRange, Plus, Loader2, Info, Clock, TrendingDown,
@@ -1217,7 +1217,7 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
             </Button>
             <Button
               className="flex-1 h-12 text-sm uppercase tracking-[0.1em] gap-2"
-              onClick={() => { hapticoToque(); void submit(); }}
+              onClick={() => { void submit(); }}
               disabled={loading}
               aria-busy={loading}
             >
