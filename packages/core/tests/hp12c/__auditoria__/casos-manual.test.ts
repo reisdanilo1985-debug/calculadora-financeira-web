@@ -1,0 +1,57 @@
+/**
+ * Auditoria 12C · Estágio 2: cada caso de casos-manual.json vira um `it` (id + página).
+ *  - pendente → it.skip("pendente: <função> (p. N)")
+ *  - falha confirmada → it.fails (registrada em falhas-conhecidas.ts e falhas.md)
+ * Os valores esperados NUNCA são alterados para passar.
+ */
+import { describe, it, expect } from 'vitest';
+import { Calculadora12C } from '../../../src';
+import { CASOS, executarTodos, type DifFormato } from './runner';
+import { CLASSES_FORMATO, FALHAS_CONHECIDAS } from './falhas-conhecidas';
+
+const RES = executarTodos();
+
+function titulo(r: (typeof RES)[number]): string {
+  const c = r.caso;
+  return `${c.id} · ${c.funcao} · p. ${c.pagina_pdf} (PDF)${c.pagina_impressa !== c.pagina_pdf ? ` / ${c.pagina_impressa} (impr.)` : ''}${r.errata ? ' [errata]' : ''} — ${c.descricao.slice(0, 90)}`;
+}
+function conferir(r: (typeof RES)[number]): void {
+  expect(r.erroRunner, 'erro do runner').toBeUndefined();
+  expect(r.conferidos, 'nenhum esperado conferido').toBeGreaterThan(0);
+  expect(r.falhas.map((f) => `idx ${f.tokenIdx}: esperado "${f.esperado}" obtido "${f.obtido}"`)).toEqual([]);
+}
+
+describe('casos do manual (visor após cada token)', () => {
+  it('o JSON tem os 227 casos do Estágio 1 e todos os ids são únicos', () => {
+    expect(CASOS).toHaveLength(227);
+    expect(new Set(CASOS.map((c) => c.id)).size).toBe(227);
+  });
+  for (const r of RES) {
+    if (r.pendente) it.skip(`${titulo(r)} — ${r.pendente}`, () => {});
+    else if (FALHAS_CONHECIDAS[r.caso.id]) it.fails(`${titulo(r)} — FALHA CONFIRMADA ${FALHAS_CONHECIDAS[r.caso.id].grupo}`, () => conferir(r));
+    else it(titulo(r), () => conferir(r));
+  }
+  it('toda falha conhecida ainda corresponde a um caso executado (sem entradas órfãs)', () => {
+    const ids = new Set(RES.filter((r) => !r.pendente).map((r) => r.caso.id));
+    expect(Object.keys(FALHAS_CONHECIDAS).filter((k) => !ids.has(k))).toEqual([]);
+  });
+});
+
+describe('formato do visor (valor confere; só a apresentação difere do manual)', () => {
+  const todos: DifFormato[] = RES.flatMap((r) => r.formato.map((f) => ({ ...f, esperado: `${r.caso.id}: ${f.esperado}` })));
+  for (const [classe, info] of Object.entries(CLASSES_FORMATO)) {
+    const lista = todos.filter((f) => f.classe === classe);
+    if (classe === 'separador-data') continue; // coberto abaixo com calculadora limpa (nos casos do manual a cascata G1 vem antes)
+    it.fails(`[formato] ${info.titulo} — ${lista.length} ocorrência(s)`, () => {
+      expect(lista.map((f) => `${f.esperado} ≠ "${f.obtido}"`)).toEqual([]);
+    });
+  }
+});
+
+describe('formato de data (p. 30–31)', () => {
+  it.fails(`[formato] ${CLASSES_FORMATO['separador-data'].titulo}`, () => {
+    const c = new Calculadora12C();
+    for (const t of ['g', '4', '1', '4', '.', '0', '5', '2', '0', '0', '4', 'ENTER', '1', '2', '0', 'g', 'CHS']) c.tecla(t);
+    expect(c.estado().display).toBe('11,09,2004 6');
+  });
+});
