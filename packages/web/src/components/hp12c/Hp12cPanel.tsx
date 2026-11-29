@@ -139,7 +139,7 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
   }, []);
 
   // "Executar exemplo": a ajuda se recolhe e as teclas são apertadas sozinhas (sem háptico), uma a uma
-  const [exec, setExec] = React.useState<{ titulo: string; fase: 'rodando' | 'pronto'; passo: number; total: number; visor: string } | null>(null);
+  const [exec, setExec] = React.useState<{ titulo: string; fase: 'rodando' | 'pronto'; passo: number; total: number } | null>(null);
   const execTimer = React.useRef(0);
   const execAtivo = React.useRef(false);
   const pararExec = React.useCallback((limpar = true) => {
