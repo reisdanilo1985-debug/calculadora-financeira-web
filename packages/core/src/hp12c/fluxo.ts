@@ -1,4 +1,4 @@
-/** Fluxo de caixa: NPV e IRR (funções puras). Máximo de 20 fluxos (CF0..CF19), Nj de 1 a 99. */
+/** Fluxo de caixa: NPV e IRR (funções puras). CF0 + até 20 CFj (a calculadora guarda-os nos registradores), Nj de 0 a 99. */
 import { CEM, D, Dec, UM, ZERO } from './numero';
 import { ErroHP } from './erros';
 import { raizMaisProximaDeZero } from './tvm';
@@ -7,7 +7,6 @@ export interface Fluxo {
   valor: Dec;
   vezes: number;
 }
-export const MAX_FLUXOS = 20;
 export const MAX_NJ = 99;
 
 /** Σ valor·v^t, com v = 1/(1+r); grupos repetidos em forma fechada. */

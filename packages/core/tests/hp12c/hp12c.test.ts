@@ -183,15 +183,17 @@ describe('HP12C — fluxo de caixa', () => {
     perto(X(nova(base + ' 8 i f PV')), fx.npv_nj_8, 6);
     expect(nova(base).estado().fluxos.length).toBe(3);
   });
-  it('erros: sem troca de sinal (7), CFj sem CF0 / Nj inválido (3), limite de 20 fluxos (6)', () => {
+  it('erros: sem troca de sinal (7), Nj inválido (6, p. 188), CF0 + 20 CFj (p. 63; o 21º → 6)', () => {
     expect(nova('-100 g PV -50 g PMT f FV').estado().erro?.codigo).toBe(7);
-    expect(nova('5 g PMT').estado().erro?.codigo).toBe(3);
-    expect(nova('-100 g PV 10 g PMT 0 g FV').estado().erro?.codigo).toBe(3);
+    // Auditoria 12C (estágio 3): CFj sem CF0 apenas guarda no próximo registrador (p. 61); Nj fora de 0–99 ou não inteiro → Error 6 (Apêndice C, p. 188)
+    expect(nova('5 g PMT').estado().erro).toBeNull();
+    expect(nova('-100 g PV 10 g PMT 1.5 g FV').estado().erro?.codigo).toBe(6);
+    expect(nova('-100 g PV 10 g PMT 1 CHS g FV').estado().erro?.codigo).toBe(6);
     expect(nova('-100 g PV 10 g PMT 100 g FV').estado().erro?.codigo).toBe(6);
     const c = nova('-100 g PV');
-    for (let k = 0; k < 19; k++) teclas(c, '10 g PMT');
+    for (let k = 0; k < 20; k++) teclas(c, '10 g PMT');
     expect(c.estado().erro).toBeNull();
-    expect(c.estado().fluxos.length).toBe(20);
+    expect(c.estado().fluxos.length).toBe(21); // CF0 + 20 CFj (CF20 fica no registrador FV)
     teclas(c, '10 g PMT');
     expect(c.estado().erro?.codigo).toBe(6);
   });
@@ -253,7 +255,7 @@ describe('HP12C — amortização, datas, depreciação, estatística', () => {
     teclas(c, 'g .');
     expect(X(c)).toBeCloseTo(fx.est.sx, 9);
     expect(Y(c)).toBeCloseTo(fx.est.sy, 9);
-    teclas(c, '6 g 2'); // ŷ,r na tecla 2: estimativa de y dado x=6
+    teclas(c, '6 g 2'); // Estágio 3: ŷ,r na tecla 2 (x̂,r na 1, x̄w na 6) — manual pp. 83–86, face da 12C
     expect(X(c)).toBeCloseTo(fx.est.yhat6, 8);
     expect(Y(c)).toBeCloseTo(fx.est.r, 8);
     teclas(c, `${fx.est.ym} g 1`); // x̂,r na tecla 1: estimativa de x dado y=ȳ → x̄
@@ -261,8 +263,8 @@ describe('HP12C — amortização, datas, depreciação, estatística', () => {
     expect(Y(c)).toBeCloseTo(fx.est.r, 8);
     teclas(c, 'g 6'); // x̄w na tecla 6
     const sxy = fx.est.xs.reduce((a, x, k) => a + x * fx.est.ys[k], 0);
-    const sy = fx.est.ys.reduce((a, y) => a + y, 0);
-    expect(X(c)).toBeCloseTo(sxy / sy, 8);
+    const sx = fx.est.xs.reduce((a, x) => a + x, 0); // x̄w = Σxy/Σx (peso em X; manual p. 85), conforme a auditoria
+    expect(X(c)).toBeCloseTo(sxy / sx, 8);
     teclas(c, 'f SST'); // CLEAR Σ, na tecla SST como na 12C
     expect(c.estado().registradores[1]).toBe('0');
     expect(nova('g 0').estado().erro?.codigo).toBe(2);
