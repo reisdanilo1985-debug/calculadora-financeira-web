@@ -9,16 +9,9 @@ import { Button } from '@/components/ui/button';
 import { NumberField } from '@/components/ui/number-field';
 import { getExchangeRates, getExchangeSummary, getLatestRates, LatestRate, ExchangeRateData, ExchangeSummaryData } from '@/lib/api';
 import { hojeISO, somarDiasISO } from '@/lib/datas';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend
-} from 'recharts';
+import { lazy } from 'react';
+import { GraficoSeguro } from '@/components/ui/grafico-seguro';
+const CambioGrafico = lazy(() => import('./CambioGrafico'));
 import { fmtPct, fmtNum } from '@/lib/formatacao';
 
 const AVAILABLE_CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CNY'];
@@ -429,49 +422,7 @@ export function ExchangePanel() {
                 </CardHeader>
                 <CardContent>
                   <div className="h-[280px] sm:h-[400px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border/50" vertical={false} />
-                        <XAxis 
-                          dataKey="date" 
-                          stroke="currentColor" 
-                          className="text-muted-foreground text-xs" 
-                          tickLine={false} 
-                          axisLine={false}
-                          minTickGap={30}
-                        />
-                        <YAxis 
-                          stroke="currentColor" 
-                          className="text-muted-foreground text-xs" 
-                          tickLine={false} 
-                          axisLine={false}
-                          tickFormatter={(val) => `R$ ${fmtNum(val, 2)}`}
-                          domain={['auto', 'auto']}
-                        />
-                        <Tooltip 
-                          contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
-                          formatter={(value: number) => [`R$ ${fmtNum(value, 4)}`, undefined]}
-                          labelFormatter={(label, payload) => {
-                            const iso = payload?.[0]?.payload?.fullDate;
-                            return iso ? formatDate(iso) : label;
-                          }}
-                          labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600, marginBottom: '4px' }}
-                        />
-                        <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                        {selectedCurrencies.map(c => (
-                          <Line
-                            key={c}
-                            type="monotone"
-                            dataKey={c}
-                            name={c}
-                            stroke={COLORS[c] || '#ffffff'}
-                            strokeWidth={2}
-                            dot={false}
-                            activeDot={{ r: 4, strokeWidth: 0 }}
-                          />
-                        ))}
-                      </LineChart>
-                    </ResponsiveContainer>
+                    <GraficoSeguro><CambioGrafico chartData={chartData} selectedCurrencies={selectedCurrencies} COLORS={COLORS} /></GraficoSeguro>
                   </div>
                 </CardContent>
               </Card>

@@ -9,16 +9,10 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { getPtaxSummary, PtaxSummaryData } from '@/lib/api';
 import { hojeISO, somarDiasISO } from '@/lib/datas';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend
-} from 'recharts';
+import { lazy } from 'react';
+import { isoBrasilia, dataBR } from '@/lib/datasBrasilia';
+import { GraficoSeguro } from '@/components/ui/grafico-seguro';
+const PtaxGrafico = lazy(() => import('./PtaxGrafico'));
 
 const PTAX_LATAM = ['ARS', 'CLP', 'MXN', 'COP', 'PEN', 'UYU', 'PYG'];
 const PTAX_MAJORS = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CNY', 'AUD', 'CAD'];
@@ -39,32 +33,6 @@ const COLORS: Record<string, string> = {
   UYU: '#9bb7d4', 
   PYG: '#ff7a66', 
 };
-
-/**
- * Data civil 'AAAA-MM-DD' de Brasília (fuso em que a PTAX é publicada), sem
- * depender do fuso do navegador nem do servidor:
- *   - "AAAA-MM-DD" ou dataHoraCotacao da Olinda ("AAAA-MM-DD HH:mm:ss.SSS",
- *     já em horário de Brasília) → os 10 primeiros caracteres;
- *   - instante ISO com fuso ("…Z") → convertido para America/Sao_Paulo.
- */
-function isoBrasilia(valor: string): string {
-  if (/^\d{4}-\d{2}-\d{2}(?:$| )/.test(valor)) return valor.slice(0, 10);
-  const d = new Date(valor);
-  if (isNaN(d.getTime())) return String(valor).slice(0, 10);
-  const partes = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(d);
-  const parte = (tipo: string) => partes.find(p => p.type === tipo)?.value ?? '';
-  return `${parte('year')}-${parte('month')}-${parte('day')}`;
-}
-
-/** 'DD/MM/AAAA' da data civil de Brasília */
-function dataBR(valor: string): string {
-  return isoBrasilia(valor).split('-').reverse().join('/');
-}
 
 /** Data civil de uma cotação: dataHoraCotacao publicada pela Olinda (fallback: instante) */
 function diaCotacao(q: { date: string; timestamp?: string }): string {
@@ -565,57 +533,7 @@ export function PtaxPanel() {
                 </CardHeader>
                 <CardContent>
                   <div className="h-[280px] sm:h-[400px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border/50" vertical={false} />
-                        <XAxis 
-                          dataKey="date" 
-                          stroke="currentColor" 
-                          className="text-muted-foreground text-xs" 
-                          tickLine={false} 
-                          axisLine={false}
-                          minTickGap={30}
-                        />
-                        <YAxis 
-                          stroke="currentColor" 
-                          className="text-muted-foreground text-xs" 
-                          tickLine={false} 
-                          axisLine={false}
-                          tickFormatter={(val) => `R$ ${fmtNum(val, 2)}`}
-                          domain={['auto', 'auto']}
-                        />
-                        <Tooltip 
-                          contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
-                          formatter={(value: number, name: string) => [`R$ ${fmtNum(value, 4)}`, name.toLowerCase() === 'compra' ? 'Compra' : 'Venda']}
-                          labelFormatter={(label: string, payload: ReadonlyArray<{ payload?: { fullDate?: string } }>) => {
-                            const bruto = payload?.[0]?.payload?.fullDate;
-                            return bruto ? dataBR(bruto) : label;
-                          }}
-                          labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600, marginBottom: '4px' }}
-                        />
-                        <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                        <Line
-                          type="monotone"
-                          dataKey="compra"
-                          name="Compra"
-                          stroke={'#9bb7d4'}
-                          strokeOpacity={0.8}
-                          strokeWidth={2}
-                          strokeDasharray="5 5"
-                          dot={false}
-                          activeDot={{ r: 4, strokeWidth: 0 }}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="venda"
-                          name="Venda"
-                          stroke={'#6fd6a8'}
-                          strokeWidth={2}
-                          dot={false}
-                          activeDot={{ r: 4, strokeWidth: 0 }}
-                        />
-                      </LineChart>
-                    </ResponsiveContainer>
+                    <GraficoSeguro><PtaxGrafico chartData={chartData} /></GraficoSeguro>
                   </div>
                 </CardContent>
               </Card>

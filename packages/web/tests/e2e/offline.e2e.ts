@@ -1,5 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * P1-8: PWA com cálculo no aparelho. Roda o build de produção COM service worker (vite preview),
@@ -8,8 +12,8 @@ import fs from 'node:fs';
  */
 test.use({ serviceWorkers: 'allow' });
 
-const REF = JSON.parse(fs.readFileSync('../../../scripts/auditoria/saidas/core-obtido.json', 'utf8'));
-const SHOTS = '/workspace/calc-fin/screens/p0p1';
+// fixture versionada junto dos testes (saídas do core) — nada fora do Git
+const REF = JSON.parse(fs.readFileSync(path.join(AQUI, '..', 'fixtures', 'core-obtido.json'), 'utf8'));
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ');
 
 async function prontoComSW(page: Page) {
@@ -39,9 +43,34 @@ async function preencherFluxo(page: Page, o: { principal: string; taxa: string; 
 const calcular = (page: Page) => page.getByRole('button', { name: 'Calcular', exact: true }).click();
 const kpi = (page: Page, nome: string) => page.locator('[data-kpi]').filter({ hasText: nome }).first();
 
+/** Aba → título exato do <h1> + um controle funcional do painel (prova que o chunk e o painel montaram). */
+const ABAS: { hash: string; titulo: string; controle: (p: Page) => ReturnType<Page['locator']> }[] = [
+  { hash: 'calculadora', titulo: 'Calculadora de correção', controle: (p) => p.getByRole('button', { name: 'Calcular', exact: true }) },
+  { hash: 'comparador', titulo: 'Comparador de cenários', controle: (p) => p.getByLabel('Montante inicial') },
+  { hash: 'cambio', titulo: 'Câmbio e conversor', controle: (p) => p.getByLabel('Valor a converter') },
+  { hash: 'ptax', titulo: 'PTAX oficial do BCB', controle: (p) => p.locator('main button').first() },
+  { hash: 'tesouraria', titulo: 'Tesouraria', controle: (p) => p.locator('main [role="combobox"]').first() },
+  { hash: 'opcoes', titulo: 'Opções e estratégias', controle: (p) => p.getByRole('button', { name: /Simular estratégia/ }) },
+  { hash: 'wacc', titulo: 'WACC', controle: (p) => p.getByLabel('Taxa livre de risco') },
+  { hash: 'aposentadoria', titulo: 'Aposentadoria', controle: (p) => p.getByLabel('Idade atual') },
+  { hash: 'indices', titulo: 'Índices e administração', controle: (p) => p.getByRole('button', { name: /Atualizar Status/ }) },
+];
+
+async function abrirTodasAsAbas(page: Page) {
+  for (const aba of ABAS) {
+    await page.evaluate((h) => { window.location.hash = `#/app/${h}`; }, aba.hash);
+    // título EXATO desta aba (não o da anterior) + controle funcional visível e sem tela de erro/skeleton
+    await expect(page.locator('main h1'), aba.hash).toHaveText(aba.titulo);
+    await expect(aba.controle(page).first(), `${aba.hash}: controle do painel`).toBeVisible();
+    await expect(page.getByTestId('aba-indisponivel'), aba.hash).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Carregando…' }), aba.hash).toHaveCount(0);
+  }
+}
+
 test.describe('offline no aparelho', () => {
-  test('cold → warm → offline: abas lazy, Price, SAC e VP batem com o core', async ({ page, context }) => {
+  test('cold → warm → offline: abas lazy, Price, SAC e VP batem com o core', async ({ page, context }, testInfo) => {
     test.setTimeout(120_000);
+    const SHOTS = testInfo.outputDir;
     const erros: string[] = [];
     page.on('pageerror', (e) => erros.push(e.message));
 
@@ -80,6 +109,7 @@ test.describe('offline no aparelho', () => {
     await expect(res.locator('table').last().locator('tbody tr')).toHaveCount(360);
     await expect(page.getByRole('status').filter({ hasText: 'continuam calculando no aparelho' })).toBeVisible();
     await page.waitForTimeout(900); // fim da rolagem suave até o resultado
+    fs.mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: `${SHOTS}/depois-p4-offline-01-price.png` });
 
     // SAC 12 parcelas (recarrega offline: também prova o shell vindo do cache; form limpo)
@@ -106,23 +136,20 @@ test.describe('offline no aparelho', () => {
     await page.waitForTimeout(900); // fim da rolagem suave até o resultado
     await page.screenshot({ path: `${SHOTS}/depois-p4-offline-03-vp.png` });
 
-    // abas lazy já instaladas funcionam offline (sem visitar antes): Câmbio e Opções usam recharts
-    for (const [rotulo, hash] of [['Câmbio', 'cambio'], ['Opções', 'opcoes'], ['Tesouraria', 'tesouraria'], ['WACC', 'wacc'], ['Aposentadoria', 'aposentadoria'], ['PTAX', 'ptax']] as const) {
-      await page.evaluate((h) => { window.location.hash = `#/app/${h}`; }, hash);
-      await expect(page.locator('main h1'), rotulo).toHaveCount(1);
-      await expect(page.getByText('Carregando…'), rotulo).toHaveCount(0);
-      await expect(page.locator('main')).not.toBeEmpty();
-    }
+    // todas as abas abrem offline, com título exato e um controle funcional de cada painel
+    await abrirTodasAsAbas(page);
     await page.evaluate(() => { window.location.hash = '#/app/cambio'; });
     await expect(page.locator('main h1')).toHaveText('Câmbio e conversor');
+    fs.mkdirSync(SHOTS, { recursive: true });
     await page.waitForTimeout(900); // fim da rolagem suave até o resultado
     await page.screenshot({ path: `${SHOTS}/depois-p4-offline-04-cambio.png` });
 
     expect(erros).toEqual([]);
   });
 
-  test('tese com índice offline: mensagem clara de que precisa de internet', async ({ page, context }) => {
+  test('tese com índice offline: mensagem clara de que precisa de internet', async ({ page, context }, testInfo) => {
     test.setTimeout(90_000);
+    const SHOTS = testInfo.outputDir;
     await prontoComSW(page);
     await context.setOffline(true);
     await page.reload();
@@ -137,4 +164,38 @@ test.describe('offline no aparelho', () => {
     await page.waitForTimeout(900); // fim da rolagem suave até o resultado
     await page.screenshot({ path: `${SHOTS}/depois-p4-offline-05-indice-sem-rede.png` });
   });
+
+  test('offline logo após a instalação e com economia de dados: abas pesadas não derrubam a tela', async ({ page, context }) => {
+    test.setTimeout(120_000);
+    const erros: string[] = [];
+    page.on('pageerror', (e) => erros.push(e.message));
+    // economia de dados: o aquecimento do cache de runtime NÃO roda
+    await context.addInitScript(() => {
+      Object.defineProperty(navigator, 'connection', { value: { saveData: true, effectiveType: '4g' }, configurable: true });
+    });
+    await prontoComSW(page);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Calcular', exact: true })).toBeVisible();
+    for (const aba of ABAS) {
+      await page.evaluate((h) => { window.location.hash = `#/app/${h}`; }, aba.hash);
+      // com ou sem o chunk em cache: a tela principal continua de pé (nav + título) e a aba monta OU avisa indisponibilidade
+      await expect(page.getByRole('navigation').first(), aba.hash).toBeVisible();
+      const montou = aba.controle(page).first();
+      const aviso = page.getByTestId('aba-indisponivel');
+      await expect(montou.or(aviso).first(), aba.hash).toBeVisible({ timeout: 15_000 });
+    }
+    // gráfico sem o chunk: aviso isolado no painel (Câmbio), nunca tela em branco
+    await page.evaluate(() => { window.location.hash = '#/app/cambio'; });
+    await expect(page.locator('main h1')).toHaveText('Câmbio e conversor');
+    // reconectar: a aba indisponível (se houver) carrega sozinha
+    await context.setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    for (const aba of ABAS) {
+      await page.evaluate((h) => { window.location.hash = `#/app/${h}`; }, aba.hash);
+      await expect(aba.controle(page).first(), `${aba.hash} após reconectar`).toBeVisible({ timeout: 20_000 });
+    }
+    expect(erros).toEqual([]);
+  });
 });
+

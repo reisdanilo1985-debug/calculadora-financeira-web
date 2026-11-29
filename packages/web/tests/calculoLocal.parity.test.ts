@@ -141,9 +141,9 @@ describe('cálculo local × rota POST /api/calcular (mesmas entradas, mesma resp
   });
 });
 
-describe('valores de referência do core (auditoria/core-obtido.json)', () => {
+describe('valores de referência do core (tests/fixtures/core-obtido.json, versionada)', () => {
   it('Price/SAC 12 e 360 parcelas e VP', async () => {
-    const ref = (await import('../../../../scripts/auditoria/saidas/core-obtido.json')).default as any;
+    const ref = (await import('./fixtures/core-obtido.json')).default as any;
     for (const [chave, sist, n] of [['ff_PRICE_12', 'PRICE', 12], ['ff_SAC_12', 'SAC', 12], ['ff_PRICE_360', 'PRICE', 360], ['ff_SAC_360', 'SAC', 360]] as const) {
       const r = await calcularLocal(fluxo(sist, n, { remunerationRate: ref.aa_equiv }) as any);
       const f = r.fullFlowResult!;

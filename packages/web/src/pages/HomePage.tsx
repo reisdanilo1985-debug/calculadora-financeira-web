@@ -1,3 +1,4 @@
+import { abaLazy } from '@/components/ui/aba-lazy';
 import React, { Suspense, lazy, useState } from 'react';
 import { HelpCircle, X, BarChart2, Menu, GitCompare } from 'lucide-react';
 import { NAV_ITEMS } from '@/lib/navItems';
@@ -15,16 +16,16 @@ import type { CalculationResult, CompareResult } from '@/lib/api';
 import { LiveTickerBar } from '@/components/dashboard/LiveTickerBar';
 
 // Cada aba vira um chunk próprio (carregado ao abrir a aba; o SW pré-carrega todos para uso offline).
-const CalculatorForm = lazy(() => import('@/components/calculator/CalculatorForm').then(m => ({ default: m.CalculatorForm })));
-const ComparadorForm = lazy(() => import('@/components/comparador/ComparadorForm').then(m => ({ default: m.ComparadorForm })));
-const ComparadorResult = lazy(() => import('@/components/comparador/ComparadorResult').then(m => ({ default: m.ComparadorResult })));
-const IndexAdmin = lazy(() => import('@/components/admin/IndexAdmin').then(m => ({ default: m.IndexAdmin })));
-const ExchangePanel = lazy(() => import('@/components/exchange/ExchangePanel').then(m => ({ default: m.ExchangePanel })));
-const PtaxPanel = lazy(() => import('@/components/ptax/PtaxPanel').then(m => ({ default: m.PtaxPanel })));
-const WaccPanel = lazy(() => import('@/components/wacc/WaccPanel').then(m => ({ default: m.WaccPanel })));
-const RetirementPanel = lazy(() => import('@/components/retirement/RetirementPanel').then(m => ({ default: m.RetirementPanel })));
-const TesourariaPanel = lazy(() => import('@/components/tesouraria/TesourariaPanel').then(m => ({ default: m.TesourariaPanel })));
-const OptionsPanel = lazy(() => import('@/components/options/OptionsPanel').then(m => ({ default: m.OptionsPanel })));
+const CalculatorForm = abaLazy(() => import('@/components/calculator/CalculatorForm').then(m => ({ default: m.CalculatorForm })));
+const ComparadorForm = abaLazy(() => import('@/components/comparador/ComparadorForm').then(m => ({ default: m.ComparadorForm })));
+const ComparadorResult = abaLazy(() => import('@/components/comparador/ComparadorResult').then(m => ({ default: m.ComparadorResult })));
+const IndexAdmin = abaLazy(() => import('@/components/admin/IndexAdmin').then(m => ({ default: m.IndexAdmin })));
+const ExchangePanel = abaLazy(() => import('@/components/exchange/ExchangePanel').then(m => ({ default: m.ExchangePanel })));
+const PtaxPanel = abaLazy(() => import('@/components/ptax/PtaxPanel').then(m => ({ default: m.PtaxPanel })));
+const WaccPanel = abaLazy(() => import('@/components/wacc/WaccPanel').then(m => ({ default: m.WaccPanel })));
+const RetirementPanel = abaLazy(() => import('@/components/retirement/RetirementPanel').then(m => ({ default: m.RetirementPanel })));
+const TesourariaPanel = abaLazy(() => import('@/components/tesouraria/TesourariaPanel').then(m => ({ default: m.TesourariaPanel })));
+const OptionsPanel = abaLazy(() => import('@/components/options/OptionsPanel').then(m => ({ default: m.OptionsPanel })));
 
 const HELP_STEPS = [
   { step: '1', text: 'Selecione o indexador de correção (CDI, IPCA, Selic…)' },

@@ -11,10 +11,9 @@ import {
   AlertTriangle, BarChart3, CandlestickChart, Copy, Download, Loader2, Plus,
   RefreshCw, Save, Trash2, Upload,
 } from 'lucide-react';
-import {
-  CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer,
-  Tooltip, XAxis, YAxis,
-} from 'recharts';
+import { lazy } from 'react';
+import { GraficoSeguro } from '@/components/ui/grafico-seguro';
+const OptionsGrafico = lazy(() => import('./OptionsGrafico'));
 
 const STORAGE_KEY = 'correcao-financeira:options-simulations:v1';
 const SCHEMA_VERSION = 1;
@@ -230,7 +229,7 @@ export function OptionsPanel() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[['Prêmio líquido', money(result.summary.netPremium)], ['Valor teórico', money(result.summary.currentValue)], ['Lucro máximo', result.summary.profitUnlimited ? 'Ilimitado' : money(result.summary.maxProfit)], ['Perda máxima', result.summary.lossUnlimited ? 'Ilimitada' : money(result.summary.maxLoss)]].map(([label, value]) => <Card key={label}><CardContent className="p-4"><div className="text-xs text-muted-foreground">{label}</div><div className="text-lg font-bold tabular-nums mt-1">{value}</div></CardContent></Card>)}
           </div>
-          <Card><CardHeader><CardTitle className="text-sm">Resultado por preço e data</CardTitle></CardHeader><CardContent><div className="h-[330px]"><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData}><CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,.08)" /><XAxis dataKey="spot" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} tickFormatter={v => `R$${Number(v).toLocaleString('pt-BR', { notation: 'compact' })}`} /><Tooltip formatter={(v: number) => money(v)} labelFormatter={v => `Spot: ${money(Number(v))}`} /><Legend /><ReferenceLine y={0} stroke="#94a3b8" />{result.valuationCurves.map((curve, i) => <Line key={curve.date} type="monotone" dataKey={curve.date} name={formatDate(curve.date)} stroke={['#22c55e', '#38bdf8', '#f59e0b'][i]} dot={false} strokeWidth={2} />)}</LineChart></ResponsiveContainer></div></CardContent></Card>
+          <Card><CardHeader><CardTitle className="text-sm">Resultado por preço e data</CardTitle></CardHeader><CardContent><div className="h-[330px]"><GraficoSeguro altura="h-[330px]"><OptionsGrafico chartData={chartData} curves={result.valuationCurves} /></GraficoSeguro></div></CardContent></Card>
           <Card><CardHeader><CardTitle className="text-sm">Mapa de resultado — preço × data</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><div className="min-w-[680px]"><div className="grid gap-1 mb-1" style={{ gridTemplateColumns: `90px repeat(${result.spots.length}, minmax(11px, 1fr))` }}><span />{result.spots.map((s, i) => <span key={s} className="text-xs text-muted-foreground text-center">{i % Math.max(1, Math.floor(result.spots.length / 8)) === 0 ? s.toFixed(0) : ''}</span>)}</div>{result.heatmap.map(row => <div key={row.date} className="grid gap-1 mb-1" style={{ gridTemplateColumns: `90px repeat(${result.spots.length}, minmax(11px, 1fr))` }}><span className="text-xs text-muted-foreground pr-2">{formatDate(row.date)}</span>{row.values.map((v, i) => { const alpha = .12 + .78 * Math.min(1, Math.abs(v) / maxAbsHeat); return <span key={i} className="h-5 rounded-[2px]" style={{ backgroundColor: v >= 0 ? `rgba(34,197,94,${alpha})` : `rgba(239,68,68,${alpha})` }} title={`${formatDate(row.date)} · Spot ${money(result.spots[i])} · P&L ${money(v)}`} />; })}</div>)}</div></div><p className="text-xs text-muted-foreground mt-2">Verde: lucro · vermelho: prejuízo. Passe o cursor sobre uma célula para detalhes.</p></CardContent></Card>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <Card><CardHeader><CardTitle className="text-sm">Gregas consolidadas</CardTitle></CardHeader><CardContent><div className="grid grid-cols-5 gap-2">{Object.entries(result.summary.greeks).map(([key, value]) => <div key={key} className="rounded border border-white/10 p-2 text-center"><div className="text-xs uppercase text-muted-foreground">{key}</div><div className="text-sm font-semibold tabular-nums">{value.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}</div></div>)}</div><div className="mt-4 text-xs text-muted-foreground">Break-even: {result.summary.breakEvens.length ? result.summary.breakEvens.map(money).join(' · ') : 'não identificado na faixa'}</div></CardContent></Card>
