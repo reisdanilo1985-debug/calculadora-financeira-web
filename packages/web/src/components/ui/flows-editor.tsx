@@ -209,7 +209,7 @@ export function FlowsEditor({
             <button
               type="button"
               onClick={() => remove(i)}
-              className="text-muted-foreground hover:text-destructive h-11 w-11 flex items-center justify-center"
+              className="botao-tatil botao-tatil--suave h-11 w-11 flex items-center justify-center"
               title="Remover"
             >
               <Trash2 className="h-4 w-4" />

@@ -171,7 +171,7 @@ test('haptic: 10 ms só na ENTREGA do resultado; envio inválido vibra o padrão
   await btn.tap(); // formulário vazio: inválido
   expect(await btn.evaluate((e) => (e as HTMLElement).style.getPropertyValue('--x'))).toMatch(/px$/);
   const vib0: unknown[] = await page.evaluate(() => (window as any).__vib);
-  expect(vib0).toEqual([[30, 60, 30]]);
+  expect(vib0).toEqual([10, [30, 60, 30]]); // 10 do toque (pointerdown) + padrão de erro da entrega inválida
   await calcularPrice(page);
   const vib: unknown[] = await page.evaluate(() => (window as any).__vib);
   expect(vib).toContain(10);

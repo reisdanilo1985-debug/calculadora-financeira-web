@@ -326,11 +326,8 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
                 key={label}
                 type="button"
                 onClick={() => { setStartDate(start); setEndDate(end); }}
-                className={`text-xs font-mono px-2 py-0.5 rounded border transition-colors ${
-                  startDate === start && endDate === end
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border/50 text-muted-foreground hover:border-border hover:text-foreground'
-                }`}
+                aria-pressed={startDate === start && endDate === end}
+                className="botao-tatil text-xs font-mono px-2 py-0.5 min-h-11 md:min-h-8"
               >
                 {label}
               </button>
@@ -348,7 +345,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
               <button
                 type="button"
                 onClick={addScenario}
-                className="flex items-center gap-1 text-xs text-primary hover:text-primary transition-colors"
+                className="botao-tatil botao-tatil--suave flex items-center gap-1 text-xs text-primary min-h-11 md:min-h-9 px-3"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Adicionar
@@ -379,7 +376,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
                     type="button"
                     onClick={() => removeScenario(idx)}
                     aria-label={`Remover cenário ${idx + 1}`}
-                    className="text-muted-foreground hover:text-destructive transition-colors"
+                    className="botao-tatil botao-tatil--suave min-h-11 min-w-11 md:min-h-9 md:min-w-9 flex items-center justify-center"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

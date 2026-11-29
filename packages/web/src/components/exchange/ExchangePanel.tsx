@@ -112,7 +112,7 @@ function CurrencyConverter() {
           </select>
         </div>
 
-        <button onClick={swap} aria-label="Inverter moedas (De ⇄ Para)" className="self-center md:mt-5 p-2 rounded-md hover:bg-white/10 transition-colors text-muted-foreground hover:text-primary">
+        <button onClick={swap} aria-label="Inverter moedas (De ⇄ Para)" className="botao-tatil botao-tatil--suave self-center md:mt-5 p-2 min-h-11 min-w-11 md:min-h-9 md:min-w-9 flex items-center justify-center">
           <ArrowLeftRight className="h-4 w-4" />
         </button>
 
@@ -294,11 +294,8 @@ export function ExchangePanel() {
                 <button
                   key={c}
                   onClick={() => toggleCurrency(c)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-colors ${
-                    selectedCurrencies.includes(c) 
-                    ? 'bg-primary/20 border-primary/40 text-primary' 
-                    : 'bg-background/50 border-border text-muted-foreground hover:bg-background/80'
-                  }`}
+                  aria-pressed={selectedCurrencies.includes(c)}
+                  className="botao-tatil px-3 py-1.5 min-h-11 md:min-h-9 text-xs font-medium"
                 >
                   {c}
                 </button>
