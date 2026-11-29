@@ -78,6 +78,8 @@ test.describe('offline no aparelho', () => {
       (Math.round(REF.ff_PRICE_360.first.totalPayment * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
     );
     await expect(res.locator('table').last().locator('tbody tr')).toHaveCount(360);
+    await expect(page.getByRole('status').filter({ hasText: 'continuam calculando no aparelho' })).toBeVisible();
+    await page.waitForTimeout(900); // fim da rolagem suave até o resultado
     await page.screenshot({ path: `${SHOTS}/depois-p4-offline-01-price.png` });
 
     // SAC 12 parcelas (recarrega offline: também prova o shell vindo do cache; form limpo)
@@ -89,6 +91,7 @@ test.describe('offline no aparelho', () => {
     await expect(res.locator('table').last().locator('tbody tr').first()).toContainText(
       (Math.round(REF.ff_SAC_12.first.totalPayment * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
     );
+    await page.waitForTimeout(900); // fim da rolagem suave até o resultado
     await page.screenshot({ path: `${SHOTS}/depois-p4-offline-02-sac.png` });
 
     // Valor Presente: 1 fluxo de R$ 1.000 em 01/01/2026, 12% a.a., ref. 01/01/2025 (base 365)
@@ -100,6 +103,7 @@ test.describe('offline no aparelho', () => {
     await calcular(page);
     await expect(page.locator('[data-resultado]')).toBeVisible();
     await expect(page.locator('[data-resultado]')).toContainText(brl(Math.round(REF.vp_1fluxo_365.totalPV * 100) / 100));
+    await page.waitForTimeout(900); // fim da rolagem suave até o resultado
     await page.screenshot({ path: `${SHOTS}/depois-p4-offline-03-vp.png` });
 
     // abas lazy já instaladas funcionam offline (sem visitar antes): Câmbio e Opções usam recharts
@@ -111,6 +115,7 @@ test.describe('offline no aparelho', () => {
     }
     await page.evaluate(() => { window.location.hash = '#/app/cambio'; });
     await expect(page.locator('main h1')).toHaveText('Câmbio e conversor');
+    await page.waitForTimeout(900); // fim da rolagem suave até o resultado
     await page.screenshot({ path: `${SHOTS}/depois-p4-offline-04-cambio.png` });
 
     expect(erros).toEqual([]);
@@ -129,6 +134,7 @@ test.describe('offline no aparelho', () => {
     await calcular(page);
     await expect(page.getByText(/precisa de internet/i).first()).toBeVisible();
     await expect(page.locator('[data-resultado]')).toHaveCount(0);
+    await page.waitForTimeout(900); // fim da rolagem suave até o resultado
     await page.screenshot({ path: `${SHOTS}/depois-p4-offline-05-indice-sem-rede.png` });
   });
 });

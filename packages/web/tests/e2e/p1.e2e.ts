@@ -113,12 +113,11 @@ test.describe('P1-1 barra fixa Calcular', () => {
     await sem(page);
     await page.route('**/api/calcular*', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.abort(); });
     await page.goto('/#/app/calculadora');
-    await page.getByRole('button', { name: 'Fluxo Completo' }).first().click();
-    await page.getByLabel('Principal', { exact: true }).fill('100000');
-    await page.getByPlaceholder('dd/mm/aaaa').first().fill('01/01/2025');
-    await page.getByLabel('Taxa de remuneração').fill('10');
-    await page.getByLabel('Número de parcelas').fill('12');
-    await page.getByRole('button', { name: 'Price' }).last().click();
+    // CDI depende da API (Fluxo Completo/VP calculam no aparelho, sem estado de espera)
+    await page.getByLabel('Data Inicial', { exact: true }).fill('02/01/2025');
+    await page.getByLabel('Data Final', { exact: true }).fill('03/02/2025');
+    await page.getByRole('button', { name: /Montante e Spread/ }).click();
+    await page.getByLabel('Valor', { exact: true }).fill('10000');
     await page.getByRole('button', { name: 'Calcular', exact: true }).click();
     const ocupado = page.getByRole('button', { name: /Calculando/ });
     await expect(ocupado).toBeDisabled();

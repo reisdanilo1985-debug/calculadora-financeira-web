@@ -193,12 +193,15 @@ test.describe('P0-7 erros, resultado obsoleto e rolagem', () => {
     // 2) trocar de tese limpa
     await page.getByRole('button', { name: 'Valor Presente' }).first().click();
     await expect(page.locator('[data-resultado]')).toHaveCount(0);
-    // 3) resposta atrasada: dispara cálculo de VP (lento) e troca de tese antes de chegar
-    await page.getByRole('button', { name: 'Fluxo Completo' }).first().click();
-    await preencherFluxo(page, { principal: '100000', taxa: '10', parcelas: '12' });
+    // 3) resposta atrasada (tese com índice, que ainda passa pela API): dispara o cálculo lento e troca de tese antes de chegar
+    await page.getByRole('button', { name: 'Simples' }).first().click();
+    await page.getByLabel('Data Inicial', { exact: true }).fill('02/01/2025');
+    await page.getByLabel('Data Final', { exact: true }).fill('03/02/2025');
+    await page.getByRole('button', { name: /Montante e Spread/ }).click();
+    await page.getByLabel('Valor', { exact: true }).fill('10000');
     await page.route('**/api/calcular', async (r) => {
       await new Promise((ok) => setTimeout(ok, 1500));
-      await r.continue().catch(() => undefined);
+      await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ initialAmount: 10000, finalAmount: 10100, accumulatedFactor: 1.01, variationPercent: 1, startDate: '2025-01-02T03:00:00.000Z', endDate: '2025-02-03T03:00:00.000Z', indexType: 'CDI', dayCountBasis: 252, totalAmortized: 0, memoryRows: [], signChanges: 0 }) });
     });
     await calcular(page);
     await page.getByRole('button', { name: 'Valor Presente' }).first().click();
