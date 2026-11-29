@@ -53,9 +53,8 @@ export function StatCard({
   return (
     <div
       data-kpi
-      className="rounded-lg p-4 animate-fade-in card-hover relative overflow-hidden flex flex-col justify-center glass-card border-primary/40 border-l-2 border-l-primary shadow-[0_8px_30px_rgba(16,185,129,0.15)] min-w-0"
+      className="rounded-lg p-4 animate-fade-in card-hover relative overflow-hidden flex flex-col justify-center glass-card border-primary/40 border-l-2 border-l-primary min-w-0"
     >
-      <div className="absolute -top-10 right-0 w-32 h-32 bg-primary/20 blur-[40px] rounded-full pointer-events-none mix-blend-screen" />
       <div className="flex items-center gap-1.5 mb-2 relative z-10">
         <Icon className={`h-3.5 w-3.5 shrink-0 ${size === 'large' ? 'text-primary' : 'text-muted-foreground'}`} />
         <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>

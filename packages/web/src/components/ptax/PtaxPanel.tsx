@@ -25,19 +25,19 @@ const PTAX_MAJORS = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CNY', 'AUD', 'CAD'];
 
 // Identidade visual mantendo paleta emerald/primary da aplicação
 const COLORS: Record<string, string> = {
-  USD: '#10b981', // primary/emerald
-  EUR: '#3b82f6', // blue
-  GBP: '#8b5cf6', // violet
-  JPY: '#f43f5e', // rose
-  CHF: '#f59e0b', // amber
-  CNY: '#ef4444', // red
-  ARS: '#60a5fa', 
-  CLP: '#ef4444', 
-  MXN: '#22c55e', 
-  COP: '#facc15', 
-  PEN: '#ef4444', 
-  UYU: '#3b82f6', 
-  PYG: '#ef4444', 
+  USD: '#6fd6a8', // primary/emerald
+  EUR: '#9bb7d4', // blue
+  GBP: '#b8a6e0', // violet
+  JPY: '#ff7a66', // rose
+  CHF: '#ffb224', // amber
+  CNY: '#ff7a66', // red
+  ARS: '#9bb7d4', 
+  CLP: '#ff7a66', 
+  MXN: '#6fd6a8', 
+  COP: '#ffb224', 
+  PEN: '#ff7a66', 
+  UYU: '#9bb7d4', 
+  PYG: '#ff7a66', 
 };
 
 /**
@@ -104,7 +104,7 @@ function BulletinHelpModal({ onClose }: { onClose: () => void }) {
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-black/60" />
       <div
         className="relative z-10 w-full max-w-lg glass-card rounded-xl border border-white/10 shadow-2xl p-6 space-y-5 max-h-[80vh] overflow-y-scroll scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent"
         onClick={e => e.stopPropagation()}
@@ -274,7 +274,7 @@ export function PtaxPanel() {
     {showHelp && <BulletinHelpModal onClose={() => setShowHelp(false)} />}
     <div className="flex-1 grid grid-cols-1 lg:grid-cols-[380px_1fr] max-w-[1600px] mx-auto w-full">
       {/* Sidebar: Form */}
-      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm glass-panel mb-0 rounded-none border-y-0 border-l-0 p-5">
+      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 glass-panel mb-0 rounded-none border-y-0 border-l-0 p-5">
         <h2 className="text-lg font-semibold flex items-center gap-2 mb-1">
           <Landmark className="h-5 w-5 text-primary" />
           Câmbio PTAX Oficial
@@ -377,7 +377,7 @@ export function PtaxPanel() {
             </div>
 
             {/* ── Conversão de Demonstrações Contábeis ── */}
-            <Card className="glass-card ring-1 ring-primary/30 bg-gradient-to-br from-primary/[0.06] to-transparent">
+            <Card className="glass-card ring-1 ring-primary/30">
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
@@ -598,7 +598,7 @@ export function PtaxPanel() {
                           type="monotone"
                           dataKey="compra"
                           name="Compra"
-                          stroke={'#3b82f6'}
+                          stroke={'#9bb7d4'}
                           strokeOpacity={0.8}
                           strokeWidth={2}
                           strokeDasharray="5 5"
@@ -609,7 +609,7 @@ export function PtaxPanel() {
                           type="monotone"
                           dataKey="venda"
                           name="Venda"
-                          stroke={'#10b981'}
+                          stroke={'#6fd6a8'}
                           strokeWidth={2}
                           dot={false}
                           activeDot={{ r: 4, strokeWidth: 0 }}

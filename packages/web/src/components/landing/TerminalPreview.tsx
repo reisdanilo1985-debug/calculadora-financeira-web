@@ -30,7 +30,7 @@ export function TerminalPreview() {
   return (
     <section className="relative w-full max-w-[1000px] mx-auto px-6 pb-20 z-10">
       <div ref={ref} className={`animate-on-scroll ${inView ? 'in-view' : ''}`}>
-        <div className="terminal-tilt glass-panel rounded-xl overflow-hidden shadow-[0_25px_80px_-20px_rgba(16,185,129,0.25)]">
+        <div className="terminal-tilt glass-panel rounded-xl overflow-hidden">
           {/* Barra de janela */}
           <div className="flex items-center gap-2 px-4 py-3 bg-black/40 border-b border-white/5">
             <span className="h-3 w-3 rounded-full bg-red-500/70" />
@@ -61,22 +61,15 @@ export function TerminalPreview() {
                 </span>
               </div>
               <svg viewBox="0 0 400 70" className="w-full h-auto" aria-hidden="true">
-                <defs>
-                  <linearGradient id="landing-chart-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="hsl(158 64% 52%)" stopOpacity="0.35" />
-                    <stop offset="100%" stopColor="hsl(158 64% 52%)" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <polygon points={`0,70 ${CHART_POINTS} 400,70`} fill="url(#landing-chart-fill)" />
                 <polyline
                   points={CHART_POINTS}
                   fill="none"
-                  stroke="hsl(158 64% 52%)"
+                  stroke="hsl(39 100% 57%)"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                <circle cx="400" cy="12" r="3.5" fill="hsl(158 64% 52%)" />
+                <circle cx="400" cy="12" r="3.5" fill="hsl(39 100% 57%)" />
               </svg>
               <div className="flex items-baseline justify-between mt-3">
                 <span className="text-xs text-muted-foreground font-mono">R$ 1.000.000,00</span>

@@ -29,7 +29,7 @@ export function RetirementPanel() {
   return (
     <div className="flex-1 grid grid-cols-1 lg:grid-cols-[420px_1fr] max-w-[1600px] mx-auto w-full h-full">
       {/* ── Sidebar: Formulário ── */}
-      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
+      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
         <div className="p-5">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-lg font-bold tracking-tight">Planejamento de Aposentadoria</h2>

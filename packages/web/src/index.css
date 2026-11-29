@@ -1,4 +1,5 @@
-/* Fontes self-host (somente subconjunto latin: cobre pt-BR). Sem Google Fonts. */
+/* Fontes self-host (somente subconjunto latin: cobre pt-BR). Sem Google Fonts.
+   Inter (texto) + IBM Plex Mono (números/memorial; 3 pesos estáticos, ~45 KB no total). */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
@@ -7,18 +8,25 @@
   src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
 }
 @font-face {
-  font-family: 'Manrope';
+  font-family: 'IBM Plex Mono';
   font-style: normal;
   font-display: swap;
-  font-weight: 600 800;
-  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 400;
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'JetBrains Mono';
+  font-family: 'IBM Plex Mono';
   font-style: normal;
   font-display: swap;
-  font-weight: 400 500;
-  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 500;
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2') format('woff2');
 }
 
 @tailwind base;
@@ -27,35 +35,37 @@
 
 @layer base {
   :root {
-    /* Tech-Trust Editorial — Surface Hierarchy (Stitch/Sovereign Analyst) */
-    /* Level 0 — Canvas:          #0b1326 */
-    /* Level 1 — Content areas:   #131b2e */
-    /* Level 2 — Interactive:     #222a3d */
-    /* Level 3 — Floating:        #2d3449 */
-    --background: 220 56% 10%;          /* #0b1326 */
-    --foreground: 213 31% 91%;
-    --card: 220 44% 13%;                /* #131b2e */
-    --card-foreground: 213 31% 91%;
-    --popover: 220 30% 19%;             /* #222a3d */
-    --popover-foreground: 213 31% 91%;
-    --primary: 158 64% 52%;             /* Vibrant Emerald #4edea3 / #10b981 */
-    --primary-foreground: 144 70% 10%;
-    --secondary: 220 28% 23%;           /* #2d3449 */
-    --secondary-foreground: 213 31% 80%;
-    --muted: 220 30% 19%;
-    --muted-foreground: 217 18% 68%;
-    --accent: 220 30% 19%;
-    --accent-foreground: 213 31% 80%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --erro: 0 91% 76%;                  /* texto de erro: ≥ 4,5:1 sobre #0b1326 e sobre cards */
-    --erro-borda: 0 84% 60%;
-    --border: 220 25% 22%;
-    --input: 220 30% 19%;
-    --ring: 158 64% 52%;
-    --radius: 0.5rem;                   /* Mais crisp: md=0.375rem */
-    --projected: 43 74% 49%;
-    --projected-foreground: 222 47% 5%;
+    /* Instrumento de precisão: grafite + âmbar (#ffb224) como único sinal.
+       Fonte da verdade dos valores: mockups/base.css. Pares de contraste checados por
+       `npm run contraste` (scripts/contraste-tokens.mjs). Sem gradiente, glow ou vidro. */
+    --background: 200 13% 4.5%;         /* #0a0c0d  bg */
+    --foreground: 180 9% 85.3%;         /* #d6dddd  tx */
+    --card: 195 12% 6.7%;               /* #0f1213  panel */
+    --card-foreground: 180 9% 85.3%;
+    --popover: 192 11% 8.8%;            /* #141819  raise */
+    --popover-foreground: 180 9% 85.3%;
+    --primary: 39 100% 57.1%;           /* #ffb224  âmbar */
+    --primary-foreground: 39 100% 5.1%; /* #1a1100  tinta sobre âmbar */
+    --secondary: 200 15% 12%;           /* #1a2023 */
+    --secondary-foreground: 180 9% 85.3%;
+    --muted: 192 11% 8.8%;              /* #141819 */
+    --muted-foreground: 193 8% 57.6%;   /* #8a989c  dim */
+    --accent: 200 15% 12%;
+    --accent-foreground: 180 9% 85.3%;
+    --destructive: 8 60% 30%;
+    --destructive-foreground: 180 9% 93%;
+    --erro: 8 100% 70%;                 /* #ff7a66  dn */
+    --erro-borda: 8 100% 70%;
+    --up: 153 56% 63.7%;                /* #6fd6a8  semântico positivo */
+    --ref: 211 40% 72%;                 /* #9bb7d4  referência fria (foco, série comparativa) */
+    --border: 198 13% 14.9%;            /* #21282b  line */
+    --border-strong: 197 13% 20.4%;     /* #2d373b  line2 */
+    --input: 196 10% 39.5%;             /* ≈#5b696e  borda de controle (≥ 3:1, WCAG 1.4.11) */
+    --ring: 211 40% 72%;                /* foco = ref */
+    --radius: 2px;
+    --projected: 39 100% 57.1%;
+    --projected-foreground: 39 100% 5.1%;
+    --u: 8px;                           /* grid de 8 px */
   }
 }
 
@@ -93,13 +103,13 @@
     }
   }
   h1, h2, h3, .font-display {
-    font-family: 'Manrope', 'Inter', system-ui, sans-serif;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
-  code, .font-mono {
-    font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-    font-variant-numeric: tabular-nums;
+  code, .font-mono, .num {
+    font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums slashed-zero;
   }
 }
 
@@ -157,7 +167,7 @@ button, [role="button"] {
     animation: slide-in-right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .animate-pulse-glow {
-    animation: pulse-glow 2s infinite;
+    animation: none; /* sem glow */
   }
   .animate-marquee {
     animation: marquee 15s linear infinite;
@@ -166,49 +176,38 @@ button, [role="button"] {
     font-variant-numeric: tabular-nums;
   }
   
-  /* Glassmorphism Utilities */
+  /* Superfícies planas (nomes antigos mantidos; sem vidro/sombra): painel com borda de 1 px */
   .glass-panel {
-    @apply bg-white/[0.03] backdrop-blur-xl border border-white/10 shadow-2xl;
+    @apply bg-card border border-border;
   }
   .glass-card {
-    @apply bg-card/60 backdrop-blur-md border border-white/5 shadow-lg relative overflow-hidden;
-  }
-  .glass-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    pointer-events: none;
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
-    z-index: 10;
+    @apply bg-card border border-border relative;
   }
 
-  /* Focus and Glow effects */
+  /* Foco: borda âmbar de 1 px (sem glow) */
   .input-glow:focus-within {
-    border-color: hsl(var(--primary) / 0.5);
-    box-shadow: 0 0 0 1px hsl(var(--primary) / 0.5), 0 0 12px 0 hsl(var(--primary) / 0.15);
+    border-color: hsl(var(--primary));
+    box-shadow: 0 0 0 1px hsl(var(--primary));
   }
-  
+
   .card-hover {
-    transition: border-color 300ms ease, background-color 300ms ease, transform 300ms ease, box-shadow 300ms ease;
+    transition: border-color 120ms ease;
   }
   .card-hover:hover {
-    border-color: hsl(var(--primary) / 0.3);
-    background-color: hsl(var(--secondary) / 0.4);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px -8px hsl(var(--primary) / 0.2);
+    border-color: hsl(var(--input));
   }
 
   .projected-row {
-    background-color: hsl(43 74% 49% / 0.05);
-    border-left: 2px solid hsl(43 74% 49% / 0.5);
-  }
-  .amortization-row {
     background-color: hsl(var(--primary) / 0.05);
     border-left: 2px solid hsl(var(--primary) / 0.5);
   }
+  .amortization-row {
+    background-color: hsl(var(--erro) / 0.05);
+    border-left: 2px solid hsl(var(--erro) / 0.5);
+  }
   .contribution-row {
-    background-color: hsl(188 86% 53% / 0.05);
-    border-left: 2px solid hsl(188 86% 53% / 0.5);
+    background-color: hsl(var(--up) / 0.05);
+    border-left: 2px solid hsl(var(--up) / 0.5);
   }
   
   .scrollbar-thin {
@@ -235,17 +234,13 @@ button, [role="button"] {
     animation: float 7s ease-in-out infinite;
   }
   .text-gradient-primary {
-    @apply text-transparent bg-clip-text bg-gradient-to-r from-primary to-cyan-400;
-    background-size: 200% 200%;
-    animation: gradient-shift 6s ease infinite;
+    @apply text-primary; /* sem gradiente: âmbar sólido */
   }
   .bg-grid {
     background-image:
-      linear-gradient(to right, hsl(var(--border) / 0.35) 1px, transparent 1px),
-      linear-gradient(to bottom, hsl(var(--border) / 0.35) 1px, transparent 1px);
-    background-size: 44px 44px;
-    -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, black 40%, transparent 100%);
-    mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, black 40%, transparent 100%);
+      linear-gradient(to right, hsl(var(--border)) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--border)) 1px, transparent 1px);
+    background-size: 64px 64px; /* grid de 8 px × 8 */
   }
   /* Brilho diagonal que atravessa o card no hover */
   .shine-on-hover {
@@ -259,8 +254,8 @@ button, [role="button"] {
     bottom: 0;
     left: 0;
     width: 40%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
-    transform: translateX(-100%) skewX(-12deg);
+    display: none; /* sem brilho decorativo */
+    transform: none;
     pointer-events: none;
   }
   .shine-on-hover:hover::after {
@@ -278,11 +273,7 @@ button, [role="button"] {
   }
   /* Mock de terminal com leve perspectiva 3D */
   .terminal-tilt {
-    transform: perspective(1200px) rotateX(3deg);
-    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .terminal-tilt:hover {
-    transform: perspective(1200px) rotateX(0deg);
+    transform: none;
   }
 }
 
@@ -344,16 +335,16 @@ button, [role="button"] {
     margin: 0;
     flex-shrink: 0;
     background: center / 22px 22px no-repeat;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='1' y='1' width='20' height='20' rx='4' fill='none' stroke='%238a94a8' stroke-width='2'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='1' y='1' width='20' height='20' rx='2' fill='none' stroke='%235b696e' stroke-width='2'/%3E%3C/svg%3E");
   }
   input[type='radio'] {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Ccircle cx='11' cy='11' r='10' fill='none' stroke='%238a94a8' stroke-width='2'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Ccircle cx='11' cy='11' r='10' fill='none' stroke='%235b696e' stroke-width='2'/%3E%3C/svg%3E");
   }
   input[type='checkbox']:checked {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='1' y='1' width='20' height='20' rx='4' fill='%2310b981' stroke='%2310b981' stroke-width='2'/%3E%3Cpath d='M6 11.5l3.5 3.5L16 8' fill='none' stroke='%23052e1f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='1' y='1' width='20' height='20' rx='2' fill='%23ffb224' stroke='%23ffb224' stroke-width='2'/%3E%3Cpath d='M6 11.5l3.5 3.5L16 8' fill='none' stroke='%231a1100' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
   input[type='radio']:checked {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Ccircle cx='11' cy='11' r='10' fill='none' stroke='%2310b981' stroke-width='2'/%3E%3Ccircle cx='11' cy='11' r='5' fill='%2310b981'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Ccircle cx='11' cy='11' r='10' fill='none' stroke='%23ffb224' stroke-width='2'/%3E%3Ccircle cx='11' cy='11' r='5' fill='%23ffb224'/%3E%3C/svg%3E");
   }
   input[type='checkbox']:focus-visible,
   input[type='radio']:focus-visible {

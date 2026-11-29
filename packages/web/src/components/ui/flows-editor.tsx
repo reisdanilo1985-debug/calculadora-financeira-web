@@ -44,7 +44,7 @@ function UnidadeToggle({ value, onChange }: { value: UnidadeFluxo; onChange: (u:
           onClick={() => onChange(u)}
           className={`px-2.5 py-1.5 text-xs font-medium transition-colors ${
             value === u
-              ? 'bg-primary text-primary-foreground shadow-[0_0_8px_rgba(16,185,129,0.25)]'
+              ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-white/5'
           }`}
         >

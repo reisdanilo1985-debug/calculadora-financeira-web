@@ -11,7 +11,7 @@ export function OfflineBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed left-0 right-0 z-40 bg-amber-500/15 border-b border-amber-500/30 backdrop-blur-md"
+      className="fixed left-0 right-0 z-40 bg-amber-500/15 border-b border-amber-500/30"
       style={{ top: 'calc(96px + env(safe-area-inset-top))' }}
     >
       <p className="mx-auto max-w-[1600px] px-4 py-1.5 text-xs sm:text-xs text-amber-200 flex items-center gap-2">

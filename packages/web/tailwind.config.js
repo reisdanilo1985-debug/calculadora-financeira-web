@@ -1,4 +1,14 @@
 /** @type {import('tailwindcss').Config} */
+
+/** Paleta restrita (instrumento de precisão): os matizes do Tailwind usados no código apontam para os
+ *  tokens do tema — âmbar = sinal; verde/vermelho = semântica (alta/queda, erro); azul-frio = referência. */
+const todosOsTons = (cor) =>
+  Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((n) => [n, cor]));
+const AMBAR = "hsl(var(--primary) / <alpha-value>)";
+const VERDE = "hsl(var(--up) / <alpha-value>)";
+const VERMELHO = "hsl(var(--erro) / <alpha-value>)";
+const FRIO = "hsl(var(--ref) / <alpha-value>)";
+
 export default {
   darkMode: ["class"],
   content: [
@@ -15,6 +25,14 @@ export default {
     },
     extend: {
       colors: {
+        amber: todosOsTons(AMBAR), yellow: todosOsTons(AMBAR), orange: todosOsTons(AMBAR),
+        emerald: todosOsTons(VERDE), green: todosOsTons(VERDE), teal: todosOsTons(VERDE),
+        red: todosOsTons(VERMELHO), rose: todosOsTons(VERMELHO), pink: todosOsTons(VERMELHO),
+        blue: todosOsTons(FRIO), cyan: todosOsTons(FRIO), sky: todosOsTons(FRIO),
+        violet: todosOsTons(FRIO), purple: todosOsTons(FRIO), indigo: todosOsTons(FRIO),
+        up: "hsl(var(--up) / <alpha-value>)",
+        ref: "hsl(var(--ref) / <alpha-value>)",
+        "border-strong": "hsl(var(--border-strong) / <alpha-value>)",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -57,10 +75,14 @@ export default {
           foreground: "hsl(var(--projected-foreground))",
         },
       },
+      // raio ~2 px em tudo (rounded-full segue circular: pontos, spinners)
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        sm: "var(--radius)", DEFAULT: "var(--radius)", md: "var(--radius)", lg: "var(--radius)",
+        xl: "var(--radius)", "2xl": "var(--radius)", "3xl": "var(--radius)",
+      },
+      boxShadow: {
+        // sem sombras difusas: tudo vira linha de 1 px
+        sm: "none", DEFAULT: "none", md: "none", lg: "none", xl: "none", "2xl": "none",
       },
       keyframes: {
         "accordion-down": {
@@ -82,9 +104,9 @@ export default {
         "fade-in": "fade-in 0.3s ease-out",
       },
       fontFamily: {
-        display: ["Manrope", "Inter", "system-ui", "sans-serif"],
+        display: ["Inter", "system-ui", "sans-serif"],
         sans: ["Inter", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "Fira Code", "monospace"],
+        mono: ["IBM Plex Mono", "ui-monospace", "SF Mono", "Menlo", "Consolas", "monospace"],
       },
     },
   },

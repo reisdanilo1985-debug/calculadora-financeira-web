@@ -24,12 +24,12 @@ import { fmtPct, fmtNum } from '@/lib/formatacao';
 const AVAILABLE_CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CNY'];
 
 const COLORS: Record<string, string> = {
-  USD: '#10b981', // emerald
-  EUR: '#3b82f6', // blue
-  GBP: '#8b5cf6', // violet
-  JPY: '#f43f5e', // rose
-  CHF: '#f59e0b', // amber
-  CNY: '#ef4444', // red
+  USD: '#6fd6a8', // emerald
+  EUR: '#9bb7d4', // blue
+  GBP: '#b8a6e0', // violet
+  JPY: '#ff7a66', // rose
+  CHF: '#ffb224', // amber
+  CNY: '#ff7a66', // red
 };
 
 const ALL_CURRENCIES = ['BRL', 'USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CNY'];
@@ -277,7 +277,7 @@ export function ExchangePanel() {
   return (
     <div className="flex-1 grid grid-cols-1 lg:grid-cols-[380px_1fr] max-w-[1600px] mx-auto w-full">
       {/* Sidebar: Form */}
-      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm glass-panel mb-0 rounded-none border-y-0 border-l-0 p-5">
+      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 glass-panel mb-0 rounded-none border-y-0 border-l-0 p-5">
         <h2 className="text-lg font-semibold flex items-center gap-2 mb-1">
           <Globe className="h-5 w-5 text-primary" />
           Central de Câmbio

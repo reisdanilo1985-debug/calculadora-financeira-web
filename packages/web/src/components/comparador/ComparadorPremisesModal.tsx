@@ -194,7 +194,7 @@ export function ComparadorPremisesModal({
               >
                 <div
                   className="h-1.5 w-1.5 rounded-full shrink-0"
-                  style={{ background: scenarioColors[s.label] ?? '#94a3b8' }}
+                  style={{ background: scenarioColors[s.label] ?? '#8a989c' }}
                 />
                 {s.label}
                 {s.premises.length > 0 && (

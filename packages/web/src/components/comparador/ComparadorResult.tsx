@@ -248,7 +248,7 @@ function HighlightCards({ result }: { result: CompareResult }) {
           label: 'Spread Máx.',
           value: fmtPct(spread),
           sub: `${formatCurrency(result.initialAmount * spread / 100)} de diferença`,
-          color: '#94a3b8',
+          color: '#8a989c',
           icon: Minus,
           positive: true,
         },

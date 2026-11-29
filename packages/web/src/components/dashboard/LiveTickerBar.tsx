@@ -77,8 +77,6 @@ function TickerConteudo() {
         ))}
       </ul>
       {/* Sombreamento lateral */}
-      <div className="absolute left-0 top-0 bottom-0 w-12 bg-gradient-to-r from-black/80 to-transparent z-10 pointer-events-none" />
-      <div className="absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-black/80 to-transparent z-10 pointer-events-none" />
 
       <div aria-hidden="true" className="flex h-full items-center animate-marquee group-hover:[animation-play-state:paused] motion-reduce:animate-none motion-reduce:overflow-x-auto">
         {[...pulse, ...pulse, ...pulse].map((asset, i) => {

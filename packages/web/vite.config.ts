@@ -62,8 +62,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui'],
-        background_color: '#0b1326',
-        theme_color: '#0b1326',
+        background_color: '#0a0c0d',
+        theme_color: '#0a0c0d',
         categories: ['finance', 'business', 'productivity'],
         icons: [
           { src: '/pwa-64x64.png', sizes: '64x64', type: 'image/png' },

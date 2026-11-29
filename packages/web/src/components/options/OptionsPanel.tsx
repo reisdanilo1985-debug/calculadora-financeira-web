@@ -158,7 +158,7 @@ export function OptionsPanel() {
 
   return (
     <div className="flex-1 grid grid-cols-1 xl:grid-cols-[470px_1fr] max-w-[1800px] mx-auto w-full h-full">
-      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm glass-panel rounded-none border-y-0 border-l-0">
+      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 glass-panel rounded-none border-y-0 border-l-0">
         <div className="p-5 space-y-5">
           <div><h2 className="text-lg font-bold flex items-center gap-2"><CandlestickChart className="h-5 w-5 text-primary" /> Estratégias com opções</h2><p className="text-xs text-muted-foreground mt-1">B3 · Black-Scholes · análise teórica</p></div>
 

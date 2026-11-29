@@ -177,8 +177,6 @@ export function HomePage({ initialTab }: HomePageProps) {
       >
         Ir para o conteúdo
       </a>
-      <div className="fixed top-0 right-1/4 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[120px] pointer-events-none mix-blend-screen" />
-      <div className="fixed bottom-[-10%] left-[-10%] w-[600px] h-[600px] bg-secondary/20 rounded-full blur-[120px] pointer-events-none mix-blend-screen" />
 
 
       {/* ── Cabeçalho Fixo: Cotações + Navbar ── */}
@@ -187,7 +185,7 @@ export function HomePage({ initialTab }: HomePageProps) {
         <LiveTickerBar />
       
         {/* ── Navbar Global ── */}
-        <header className="border-b border-white/5 bg-background/80 backdrop-blur-xl">
+        <header className="border-b border-white/5 bg-background/80">
         <div className="max-w-[1600px] mx-auto h-12 md:h-16 flex items-center justify-between px-4 sm:px-6">
           <a href="#/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11">
             <TrendingUp className="h-5 w-5 text-primary shrink-0" />
@@ -228,7 +226,7 @@ export function HomePage({ initialTab }: HomePageProps) {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-[60] md:hidden" role="dialog" aria-modal="true" aria-label="Menu de seções" onKeyDown={e => { if (e.key === 'Escape') setMobileMenuOpen(false); }}>
           <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in"
+            className="absolute inset-0 bg-black/60 animate-fade-in"
             onClick={() => setMobileMenuOpen(false)}
           />
           <nav
@@ -285,7 +283,7 @@ export function HomePage({ initialTab }: HomePageProps) {
             {/* Tab: Calculadora */}
             <TabsContent value="calculadora" className="flex-1 m-0 data-[state=active]:flex flex-col">
               <div className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr] max-w-[1600px] mx-auto w-full">
-                <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
+                <aside className="border-r border-white/5 overflow-y-auto bg-card/20 relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
                   <div className="p-5 relative">
                     <div className="absolute top-5 right-5 z-10">
                       <button
@@ -326,7 +324,7 @@ export function HomePage({ initialTab }: HomePageProps) {
             {/* Tab: Comparador */}
             <TabsContent value="comparador" className="flex-1 m-0 data-[state=active]:flex flex-col">
               <div className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr] max-w-[1600px] mx-auto w-full">
-                <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
+                <aside className="border-r border-white/5 overflow-y-auto bg-card/20 relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
                   <div className="p-5">
                     <Suspense fallback={<AbaSkeleton />}><ComparadorForm onResult={setCompareResult} /></Suspense>
                   </div>
@@ -401,7 +399,7 @@ export function HomePage({ initialTab }: HomePageProps) {
           </Tabs>
         </main>
 
-      <footer className="border-t border-white/5 py-4 text-center bg-card/20 backdrop-blur-md relative z-10">
+      <footer className="border-t border-white/5 py-4 text-center bg-card/20 relative z-10">
         <p className="text-xs text-muted-foreground">
           CDI · Selic · IPCA · IGP-M · INCC via{' '}
           <span className="text-primary font-medium">BCB SGS</span>

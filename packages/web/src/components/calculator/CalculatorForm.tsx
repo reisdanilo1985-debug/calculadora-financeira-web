@@ -56,7 +56,7 @@ function RateModeToggle({
           onClick={() => onChange(m)}
           className={`px-2.5 py-1.5 text-xs font-medium transition-colors ${
             value === m
-              ? 'bg-primary text-primary-foreground shadow-[0_0_8px_rgba(16,185,129,0.25)]'
+              ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-white/5'
           }`}
         >
@@ -537,7 +537,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                           onClick={() => handleThesisChange(opt.value)}
                           className={`flex flex-col items-center gap-1 px-2 py-2.5 rounded-lg border text-center transition-all ${
                             active
-                              ? 'bg-primary/15 border-primary/50 text-primary shadow-[0_0_12px_rgba(16,185,129,0.15)]'
+                              ? 'bg-primary/15 border-primary/50 text-primary'
                               : 'border-white/5 hover:bg-white/5 hover:border-white/10 text-muted-foreground'
                           }`}
                         >
@@ -563,7 +563,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                           onClick={() => handleThesisChange(opt.value)}
                           className={`flex flex-col items-center gap-1 px-2 py-2.5 rounded-lg border text-center transition-all ${
                             active
-                              ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.15)]'
+                              ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-400'
                               : 'border-white/5 hover:bg-white/5 hover:border-white/10 text-muted-foreground'
                           }`}
                         >
@@ -627,7 +627,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                             title={BASIS_TOOLTIPS[b]}
                             onClick={() => setBasis(b)}
                             className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors ${
-                              basis === b ? 'bg-primary text-primary-foreground border-primary shadow-[0_0_10px_rgba(16,185,129,0.3)]' : 'border-white/10 hover:bg-white/5 text-muted-foreground'
+                              basis === b ? 'bg-primary text-primary-foreground border-primary' : 'border-white/10 hover:bg-white/5 text-muted-foreground'
                             }`}
                           >
                             {BASIS_LABELS[b]}
@@ -783,7 +783,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                             onClick={() => setAmortizationSystem(sys)}
                             className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm border transition-colors text-left ${
                               amortizationSystem === sys
-                                ? 'bg-primary/20 border-primary/50 text-primary font-medium shadow-[0_0_10px_rgba(16,185,129,0.2)]'
+                                ? 'bg-primary/20 border-primary/50 text-primary font-medium'
                                 : 'border-white/10 hover:bg-white/5 text-muted-foreground'
                             }`}
                           >
@@ -864,7 +864,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                             title={BASIS_TOOLTIPS[b]}
                             onClick={() => setBasis(b)}
                             className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors ${
-                              basis === b ? 'bg-primary text-primary-foreground border-primary shadow-[0_0_10px_rgba(16,185,129,0.3)]' : 'border-white/10 hover:bg-white/5 text-muted-foreground'
+                              basis === b ? 'bg-primary text-primary-foreground border-primary' : 'border-white/10 hover:bg-white/5 text-muted-foreground'
                             }`}
                           >
                             {BASIS_LABELS[b]}
@@ -972,7 +972,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                             onClick={() => setSpreadMode(opt.value as any)}
                             className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors ${
                               spreadMode === opt.value
-                                ? 'bg-primary text-primary-foreground border-primary shadow-[0_0_10px_rgba(16,185,129,0.3)]'
+                                ? 'bg-primary text-primary-foreground border-primary'
                                 : 'border-white/10 hover:bg-white/5'
                             }`}
                           >
@@ -1067,7 +1067,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                           onClick={() => setInterestType(t)}
                           className={`rounded-lg border px-3 py-2 text-sm text-left transition-colors ${
                             interestType === t
-                              ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.2)]'
+                              ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
                               : 'border-white/10 text-muted-foreground hover:bg-white/5'
                           }`}
                         >

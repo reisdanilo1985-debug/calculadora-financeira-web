@@ -31,12 +31,12 @@ const INDEX_OPTIONS = [
 ];
 
 const SCENARIO_COLORS = [
-  '#3b82f6', // blue
-  '#10b981', // emerald
-  '#f59e0b', // amber
-  '#a855f7', // purple
-  '#ef4444', // red
-  '#06b6d4', // cyan
+  '#9bb7d4', // blue
+  '#6fd6a8', // emerald
+  '#ffb224', // amber
+  '#b8a6e0', // purple
+  '#ff7a66', // red
+  '#d6dddd', // cyan
 ];
 
 const DAILY_BR_INDICES = ['CDI', 'SELIC_OVER', 'SELIC_META'];
