@@ -5,27 +5,17 @@
  */
 import { Calculadora12C } from '../../../src';
 import { readFileSync } from 'node:fs';
-import { ERRATA, TECLA_F, TECLA_G, TECLA_PRIMARIA, aplicarErrata, motivoPendente, type Caso, type Esperado } from './casos-util';
+import { teclasDoToken } from '../../../src/hp12c/tokens';
+import { ERRATA, aplicarErrata, motivoPendente, type Caso, type Esperado } from './casos-util';
 export { ERRATA, aplicarErrata, motivoPendente, type Caso, type Esperado } from './casos-util';
 import { fileURLToPath } from 'node:url';
 
 /** Lido por fs (e não `import`) para funcionar igual no vitest e no loader ESM do Playwright. */
 export const CASOS = JSON.parse(readFileSync(fileURLToPath(new URL('./casos-manual.json', import.meta.url)), 'utf8')) as Caso[];
 
-/** Pressiona UM token; devolve true se executou. */
+/** Pressiona UM token (tradução compartilhada com a ajuda da 12C: src/hp12c/tokens.ts). */
 function pressionar(calc: Calculadora12C, tok: string, prefixo: 'f' | 'g' | null): void {
-  if (/^-?\d*\.?\d+$/.test(tok)) {
-    const neg = tok.startsWith('-');
-    for (const ch of neg ? tok.slice(1) : tok) calc.tecla(ch);
-    if (neg) calc.tecla('CHS');
-    return;
-  }
-  if (tok === 'f' || tok === 'g') { calc.tecla(tok); return; }
-  if (prefixo === 'f') {
-    const m = /^FIX(\d)$/.exec(tok);
-    calc.tecla(m ? m[1] : TECLA_F[tok] ?? tok);
-  } else if (prefixo === 'g') calc.tecla(TECLA_G[tok] ?? tok); // 'SIGMA-' segue direto: é o código que o painel envia (codigoG)
-  else calc.tecla(TECLA_PRIMARIA[tok] ?? tok);
+  for (const t of teclasDoToken(tok, prefixo)) calc.tecla(t);
 }
 
 export interface Falha { esperadoIdx: number; tokenIdx: number; esperado: string; obtido: string; nota?: string }

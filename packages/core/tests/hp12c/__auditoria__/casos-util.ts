@@ -7,17 +7,8 @@ export interface Caso {
   esperados: Esperado[]; observacoes: string; origem: string;
 }
 
-/** nome da função (vocabulário do JSON) → tecla física do painel (a função f/g vem DEPOIS do token f/g). */
-export const TECLA_F: Record<string, string> = {
-  AMORT: 'n', NPV: 'PV', RND: 'PMT', IRR: 'FV', SL: '%T', SOYD: 'Δ%', DB: '%',
-  CLEAR_SIGMA: 'SST', CLEAR_FIN: 'x<>y', CLEAR_REG: 'CLx',
-};
-export const TECLA_G: Record<string, string> = {
-  '12x': 'n', '12div': 'i', CF0: 'PV', CFj: 'PMT', Nj: 'FV', DATE: 'CHS', BEG: '7', END: '8',
-  DDYS: 'EEX', 'D.MY': '4', 'M.DY': '5', SQRT: 'y^x', EXP: '1/x', LN: '%T', FRAC: 'Δ%', INTG: '%',
-  MEAN: '0', STDEV: '.', XHAT_R: '1', YHAT_R: '2', XW: '6', FACT: '3', LSTx: 'ENTER',
-};
-export const TECLA_PRIMARIA: Record<string, string> = { yx: 'y^x', DELTA: 'Δ%', 'DELTA%': 'Δ%', RDOWN: 'R↓' };
+import { TECLA_F, TECLA_G, TECLA_PRIMARIA } from '../../../src/hp12c/tokens';
+export { TECLA_F, TECLA_G, TECLA_PRIMARIA };
 
 /** Funções que o motor ainda não tem: o caso inteiro vira "pendente". */
 const PENDENTES: Record<string, string> = {

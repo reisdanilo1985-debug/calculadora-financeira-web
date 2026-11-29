@@ -10,3 +10,5 @@ export { amortizar } from './amort';
 export { sl as depreciacaoSL, soyd as depreciacaoSOYD, db as depreciacaoDB } from './depreciacao';
 export { lerData, escreverData, diasReais, dias30360, somarDias, diaDaSemana } from './datas';
 export { media as estatMedia, desvioAmostral as estatDesvio, regressao as estatRegressao } from './estatistica';
+export { TECLA_F, TECLA_G, TECLA_PRIMARIA, teclasDoToken, proximoPrefixo, tokensParaTeclas } from './tokens';
+export type { PrefixoToken } from './tokens';
