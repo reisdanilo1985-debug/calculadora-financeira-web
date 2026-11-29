@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
@@ -19,9 +19,31 @@ function cabecalhosSegurancaVercel(): Record<string, string> {
   return Object.fromEntries((geral?.headers ?? []).map(h => [h.key, h.value]))
 }
 
+/** Chunks (prefixo do nome) carregados sob demanda e fora do precache. */
+const PESADOS = ['xlsx', 'jspdf*', 'html2canvas*', 'purify*', 'index.es', 'generateCategoricalChart', 'LineChart'];
+
+/**
+ * Emite `warm.json` com os chunks do recharts (fora do precache, mas usados por 4 abas).
+ * O app os baixa em ociosidade (src/lib/aquecerCache.ts) para o cache de runtime do SW: as abas
+ * com gráficos funcionam offline sem inflar o precache.
+ */
+function listaAquecimento(): Plugin {
+  return {
+    name: 'lista-aquecimento',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      const arquivos = Object.values(bundle)
+        .filter(c => c.type === 'chunk' && /^(generateCategoricalChart|LineChart)/.test(c.name))
+        .map(c => `/${c.fileName}`);
+      this.emitFile({ type: 'asset', fileName: 'warm.json', source: JSON.stringify(arquivos) });
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
+    listaAquecimento(),
     VitePWA({
       // Nova versão fica "waiting" até o usuário aceitar no toast (UpdateToast.tsx)
       registerType: 'prompt',
@@ -59,8 +81,10 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff2}'],
-        // chunks de xlsx / jspdf / recharts passam do limite padrão de 2 MiB
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // Bibliotecas pesadas e só sob demanda ficam FORA do precache (meta: precache <= 1 MiB);
+        // entram no cache de runtime (CacheFirst, abaixo) no primeiro uso online.
+        // Fontes também ficam de fora: são baixadas no 1º carregamento online e guardadas no cache de runtime.
+        globIgnores: [...PESADOS.map(n => `assets/${n}-*.js`), 'assets/*.woff2'],
         // O hash (#/app/...) nunca chega ao SW: toda navegação cai no shell
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
@@ -70,20 +94,26 @@ export default defineConfig({
         inlineWorkboxRuntime: true,
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'StaleWhileRevalidate',
+            // Fontes self-host (hash no nome): CacheFirst
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/.+\.woff2$/.test(url.pathname),
+            handler: 'CacheFirst',
             options: {
-              cacheName: 'google-fonts-css',
+              cacheName: 'fontes',
+              matchOptions: { ignoreVary: true },
               expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [200] },
             },
           },
           {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            // Chunks JS fora do precache (xlsx, jspdf, recharts...): imutáveis (hash no nome) → CacheFirst.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/.+\.js$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'google-fonts-files',
-              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
+              cacheName: 'chunks-sob-demanda',
+              // Vary: Origin (vite preview/CDNs) fazia o <script type=module> não casar com o fetch() do aquecimento
+              matchOptions: { ignoreVary: true },
+              expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [200] },
             },
           },
           {
@@ -113,6 +143,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // Motor de cálculo compilado a partir do fonte (ESM, tree-shaking); carregado só no cálculo local
+      '@correcao/core': path.resolve(__dirname, '../core/src/index.ts'),
     },
   },
   server: {

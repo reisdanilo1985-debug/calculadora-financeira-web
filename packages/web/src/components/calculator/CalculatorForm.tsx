@@ -31,6 +31,7 @@ import { INDEX_LABELS, BASIS_LABELS, formatCurrency } from '@/lib/utils';
 import { toAnnual, RateMode } from '@/lib/rateConversion';
 import { hojeISO, somarMesesISO } from '@/lib/datas';
 import axios from 'axios';
+import { precarregarResultados } from '@/lib/precarga';
 import { mensagemErro } from '@/lib/erros';
 
 interface CalculatorFormProps {
@@ -462,7 +463,11 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
     const atual = () => meuId === requisicaoId.current;
 
     try {
-      const result = await runCalculation(buildRequest(withPremises), controle.signal);
+      // O chunk do resultado carrega em paralelo à requisição: a tela de resultado já nasce pronta
+      const [result] = await Promise.all([
+        runCalculation(buildRequest(withPremises), controle.signal),
+        precarregarResultados().catch(() => undefined),
+      ]);
       if (!atual()) return; // resposta atrasada (tese trocada ou novo cálculo): ignora
       onResult(result);
     } catch (err: any) {

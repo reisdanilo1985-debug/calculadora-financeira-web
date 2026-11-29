@@ -1,27 +1,25 @@
-import React, { useState } from 'react';
-import { BarChart3, TrendingUp, HelpCircle, X, BarChart2, Menu, GitCompare } from 'lucide-react';
+import React, { Suspense, lazy, useState } from 'react';
+import { TrendingUp, HelpCircle, X, BarChart2, Menu, GitCompare } from 'lucide-react';
 import { NAV_ITEMS } from '@/lib/navItems';
 import { MobileBottomNav, BOTTOM_NAV_HEIGHT } from '@/components/layout/MobileBottomNav';
 import { InstallBanner } from '@/components/pwa/InstallBanner';
-import { CalculatorForm } from '@/components/calculator/CalculatorForm';
-import { ResultsSummary } from '@/components/results/ResultsSummary';
-import { EvolutionChart } from '@/components/results/EvolutionChart';
-import { MemoryTable } from '@/components/results/MemoryTable';
-import { ExportButtons } from '@/components/results/ExportButtons';
-import { FullFlowTable } from '@/components/results/FullFlowTable';
-import { ComparadorForm } from '@/components/comparador/ComparadorForm';
-import { ComparadorResult } from '@/components/comparador/ComparadorResult';
-import { IndexAdmin } from '@/components/admin/IndexAdmin';
-import { ExchangePanel } from '@/components/exchange/ExchangePanel';
-import { PtaxPanel } from '@/components/ptax/PtaxPanel';
-import { WaccPanel } from '@/components/wacc/WaccPanel';
-import { RetirementPanel } from '@/components/retirement/RetirementPanel';
-import { TesourariaPanel } from '@/components/tesouraria/TesourariaPanel';
-import { OptionsPanel } from '@/components/options/OptionsPanel';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AbaSkeleton } from '@/components/ui/aba-skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CalculationResult, CompareResult } from '@/lib/api';
+import { CalculatorResultados } from '@/lib/precarga';
+import type { CalculationResult, CompareResult } from '@/lib/api';
 import { LiveTickerBar } from '@/components/dashboard/LiveTickerBar';
+
+// Cada aba vira um chunk próprio (carregado ao abrir a aba; o SW pré-carrega todos para uso offline).
+const CalculatorForm = lazy(() => import('@/components/calculator/CalculatorForm').then(m => ({ default: m.CalculatorForm })));
+const ComparadorForm = lazy(() => import('@/components/comparador/ComparadorForm').then(m => ({ default: m.ComparadorForm })));
+const ComparadorResult = lazy(() => import('@/components/comparador/ComparadorResult').then(m => ({ default: m.ComparadorResult })));
+const IndexAdmin = lazy(() => import('@/components/admin/IndexAdmin').then(m => ({ default: m.IndexAdmin })));
+const ExchangePanel = lazy(() => import('@/components/exchange/ExchangePanel').then(m => ({ default: m.ExchangePanel })));
+const PtaxPanel = lazy(() => import('@/components/ptax/PtaxPanel').then(m => ({ default: m.PtaxPanel })));
+const WaccPanel = lazy(() => import('@/components/wacc/WaccPanel').then(m => ({ default: m.WaccPanel })));
+const RetirementPanel = lazy(() => import('@/components/retirement/RetirementPanel').then(m => ({ default: m.RetirementPanel })));
+const TesourariaPanel = lazy(() => import('@/components/tesouraria/TesourariaPanel').then(m => ({ default: m.TesourariaPanel })));
+const OptionsPanel = lazy(() => import('@/components/options/OptionsPanel').then(m => ({ default: m.OptionsPanel })));
 
 const HELP_STEPS = [
   { step: '1', text: 'Selecione o indexador de correção (CDI, IPCA, Selic…)' },
@@ -301,7 +299,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                       </button>
                       {showHelp && <HelpPopover onClose={() => setShowHelp(false)} />}
                     </div>
-                    <CalculatorForm onResult={handleResult} onClear={() => setResult(null)} />
+                    <Suspense fallback={<AbaSkeleton />}><CalculatorForm onResult={handleResult} onClear={() => setResult(null)} /></Suspense>
                   </div>
                 </aside>
 
@@ -314,44 +312,9 @@ export function HomePage({ initialTab }: HomePageProps) {
                       aria-label="Resultado do cálculo"
                       className="p-6 space-y-6 animate-slide-in-right scroll-mt-44 outline-none"
                     >
-                      <ResultsSummary result={result} />
-                      <Card className="glass-card">
-                        <CardHeader className="pb-3 border-b border-white/5">
-                          <CardTitle className="text-sm font-semibold flex items-center gap-2 text-muted-foreground tracking-wide">
-                            <BarChart3 className="h-4 w-4 text-primary" />
-                            Evolução do Saldo
-                          </CardTitle>
-                        </CardHeader>
-                        <CardContent className="pt-4">
-                          <EvolutionChart result={result} />
-                        </CardContent>
-                      </Card>
-
-                      {result.thesisType === 'FLUXO_COMPLETO' && result.fullFlowResult ? (
-                        <Card className="glass-card">
-                          <CardHeader className="pb-3 border-b border-white/5">
-                            <div className="flex items-center justify-between flex-wrap gap-2">
-                              <CardTitle className="text-sm font-semibold tracking-wide text-muted-foreground">Cronograma de Amortização</CardTitle>
-                              <ExportButtons result={result} />
-                            </div>
-                          </CardHeader>
-                          <CardContent className="pt-3">
-                            <FullFlowTable result={result.fullFlowResult} />
-                          </CardContent>
-                        </Card>
-                      ) : (
-                        <Card className="glass-card">
-                          <CardHeader className="pb-3 border-b border-white/5">
-                            <div className="flex items-center justify-between flex-wrap gap-2">
-                              <CardTitle className="text-sm font-semibold tracking-wide text-muted-foreground">Memória de Cálculo</CardTitle>
-                              <ExportButtons result={result} />
-                            </div>
-                          </CardHeader>
-                          <CardContent className="pt-3">
-                            <MemoryTable rows={result.memoryRows} indexType={result.indexType} />
-                          </CardContent>
-                        </Card>
-                      )}
+                      <Suspense fallback={<AbaSkeleton />}>
+                        <CalculatorResultados result={result} />
+                      </Suspense>
                     </div>
                   ) : (
                     <EmptyResultsPanel onHelp={() => setShowHelp(true)} />
@@ -365,7 +328,7 @@ export function HomePage({ initialTab }: HomePageProps) {
               <div className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr] max-w-[1600px] mx-auto w-full">
                 <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
                   <div className="p-5">
-                    <ComparadorForm onResult={setCompareResult} />
+                    <Suspense fallback={<AbaSkeleton />}><ComparadorForm onResult={setCompareResult} /></Suspense>
                   </div>
                 </aside>
                 <section className="overflow-y-auto bg-transparent relative">
@@ -380,7 +343,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                           </p>
                         </div>
                       </div>
-                      <ComparadorResult result={compareResult} />
+                      <Suspense fallback={<AbaSkeleton />}><ComparadorResult result={compareResult} /></Suspense>
                     </div>
                   ) : (
                     <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
@@ -402,37 +365,37 @@ export function HomePage({ initialTab }: HomePageProps) {
 
             {/* Tab: Índices */}
             <TabsContent value="indices" className="m-0 p-6 max-w-[1600px] mx-auto w-full">
-              <IndexAdmin />
+              <Suspense fallback={<AbaSkeleton />}><IndexAdmin /></Suspense>
             </TabsContent>
 
             {/* Tab: Câmbio */}
             <TabsContent value="cambio" className="flex-1 m-0 data-[state=active]:flex flex-col">
-              <ExchangePanel />
+              <Suspense fallback={<AbaSkeleton />}><ExchangePanel /></Suspense>
             </TabsContent>
 
             {/* Tab: PTAX Oficial */}
             <TabsContent value="ptax" className="flex-1 m-0 data-[state=active]:flex flex-col">
-              <PtaxPanel />
+              <Suspense fallback={<AbaSkeleton />}><PtaxPanel /></Suspense>
             </TabsContent>
 
             {/* Tab: Tesouraria */}
             <TabsContent value="tesouraria" className="flex-1 m-0 data-[state=active]:flex flex-col">
-              <TesourariaPanel />
+              <Suspense fallback={<AbaSkeleton />}><TesourariaPanel /></Suspense>
             </TabsContent>
 
             {/* Tab: Opções */}
             <TabsContent value="opcoes" className="flex-1 m-0 data-[state=active]:flex flex-col">
-              <OptionsPanel />
+              <Suspense fallback={<AbaSkeleton />}><OptionsPanel /></Suspense>
             </TabsContent>
 
             {/* Tab: WACC */}
             <TabsContent value="wacc" className="flex-1 m-0 data-[state=active]:flex flex-col">
-              <WaccPanel />
+              <Suspense fallback={<AbaSkeleton />}><WaccPanel /></Suspense>
             </TabsContent>
 
             {/* Tab: Aposentadoria */}
             <TabsContent value="aposentadoria" className="flex-1 m-0 data-[state=active]:flex flex-col">
-              <RetirementPanel />
+              <Suspense fallback={<AbaSkeleton />}><RetirementPanel /></Suspense>
             </TabsContent>
 
           </Tabs>

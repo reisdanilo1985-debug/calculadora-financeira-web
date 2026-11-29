@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { HomePage } from './pages/HomePage';
-import { LandingPage } from './pages/LandingPage';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { OfflineBanner } from './components/pwa/OfflineBanner';
 import { UpdateToast } from './components/pwa/UpdateToast';
+import { AbaSkeleton } from './components/ui/aba-skeleton';
+
+const HomePage = lazy(() => import('./pages/HomePage').then(m => ({ default: m.HomePage })));
+const LandingPage = lazy(() => import('./pages/LandingPage').then(m => ({ default: m.LandingPage })));
 
 /** Service worker só existe no build de produção (ou em dev com VITE_PWA_DEV=1). */
 const PWA_ENABLED = import.meta.env.PROD || import.meta.env.VITE_PWA_DEV === '1';
@@ -54,7 +56,9 @@ export default function App() {
 
   return (
     <>
-      {route.page === 'app' ? <HomePage initialTab={route.tab} /> : <LandingPage onNavigate={navigateToApp} />}
+      <Suspense fallback={<AbaSkeleton />}>
+        {route.page === 'app' ? <HomePage initialTab={route.tab} /> : <LandingPage onNavigate={navigateToApp} />}
+      </Suspense>
       <OfflineBanner />
       {PWA_ENABLED && <UpdateToast />}
     </>
