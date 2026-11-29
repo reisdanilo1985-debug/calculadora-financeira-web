@@ -1,14 +1,15 @@
 /**
  * Toque sensível das teclas (compartilhado com a 12C): realce verde que some em ~200 ms (fade CSS)
- * e háptico de 10 ms só em toque/ponteiro grosso. A ação continua no click nativo do botão.
+ * e háptico de 25 ms só em toque/ponteiro grosso. A ação continua no click nativo do botão.
+ * No Chrome Android o vibrate costuma falhar no pointerdown — tenta de novo no pointerup.
  */
 
 /** Fade CSS do realce verde (~150–250 ms) depois que a classe sai. */
 export const DURACAO_TOQUE_MS = 200;
 /** Tempo que a classe fica ligada para o verde aparecer (o fade é o CSS). */
 export const HOLD_TOQUE_MS = 32;
-/** Duração pedida do tátil (hapticoToque usa o mesmo valor). */
-export const VIBRACAO_TOQUE_MS = 10;
+/** Duração do tátil (fonte de verdade: haptico.ts, 20–30 ms). */
+export { VIBRACAO_TOQUE_MS } from '@/lib/haptico';
 export const CLASSE_TOQUE = 'hp-toque';
 
 export function movimentoReduzido(): boolean {
@@ -41,6 +42,23 @@ export function aoPointerDownTecla(e: { button: number; currentTarget: HTMLEleme
   if (e.button !== 0) return false;
   e.currentTarget.dataset.hpTratado = '1';
   return true;
+}
+
+/**
+ * Se o pointerdown não conseguiu vibrar (Chrome Android só autoriza em
+ * pointerup/click/touchend), tenta de novo neste gesto de ativação.
+ */
+export function aoPointerUpTecla(e: { button: number; currentTarget: HTMLElement }, vibrar: () => boolean): void {
+  if (e.button !== 0) return;
+  if (e.currentTarget.dataset.hpVib === '0') {
+    vibrar();
+    e.currentTarget.dataset.hpVib = '1';
+  }
+}
+
+/** Marca se o vibrate do pointerdown vingou, para o pointerup saber se precisa tentar de novo. */
+export function marcarVibDoPointerDown(el: HTMLElement, ok: boolean): void {
+  el.dataset.hpVib = ok ? '1' : '0';
 }
 
 /**
@@ -81,6 +99,7 @@ export function alvoDoToque(t: EventTarget | null): HTMLButtonElement | null {
 /**
  * Liga o toque em `doc` (captura): sem preventDefault, sem repetir a ação.
  * `vibrar` é injetável para teste. Devolve a função de desligar.
+ * Tenta o háptico no pointerdown; se falhar ou não houver ativação, tenta no pointerup.
  */
 export function ligarToqueTatil(doc: Document, vibrar: () => unknown): () => void {
   const timers = new WeakMap<HTMLElement, { current: number }>();
@@ -95,7 +114,13 @@ export function ligarToqueTatil(doc: Document, vibrar: () => unknown): () => voi
     const el = alvoDoToque(e.target);
     if (!el || !aoPointerDownTecla({ button: pe.button, currentTarget: el })) return;
     acender(el);
-    if (deveHapticoNoPonteiro(pe)) vibrar();
+    if (deveHapticoNoPonteiro(pe)) marcarVibDoPointerDown(el, !!vibrar());
+  };
+  const up = (e: Event) => {
+    const pe = e as PointerEvent;
+    const el = alvoDoToque(e.target);
+    if (!el || !deveHapticoNoPonteiro(pe)) return;
+    aoPointerUpTecla({ button: pe.button, currentTarget: el }, () => !!vibrar());
   };
   const click = (e: Event) => {
     const el = alvoDoToque(e.target);
@@ -105,6 +130,11 @@ export function ligarToqueTatil(doc: Document, vibrar: () => unknown): () => voi
     if (deveHapticoNoPonteiro({})) vibrar(); // teclado: só com ponteiro grosso (coarse)
   };
   doc.addEventListener('pointerdown', down, true);
+  doc.addEventListener('pointerup', up, true);
   doc.addEventListener('click', click, true);
-  return () => { doc.removeEventListener('pointerdown', down, true); doc.removeEventListener('click', click, true); };
+  return () => {
+    doc.removeEventListener('pointerdown', down, true);
+    doc.removeEventListener('pointerup', up, true);
+    doc.removeEventListener('click', click, true);
+  };
 }

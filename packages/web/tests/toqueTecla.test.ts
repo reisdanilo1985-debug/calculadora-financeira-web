@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { hapticoToque } from '@/lib/haptico';
 import {
-  aoPointerDownTecla, aoClickTecla, agendaFimDoToque, movimentoReduzido, deveHapticoNoPonteiro,
+  aoPointerDownTecla, aoClickTecla, aoPointerUpTecla, marcarVibDoPointerDown, agendaFimDoToque, movimentoReduzido, deveHapticoNoPonteiro,
   alvoDoToque, ALVOS_TOQUE, ligarToqueTatil, DURACAO_TOQUE_MS, HOLD_TOQUE_MS, VIBRACAO_TOQUE_MS, CLASSE_TOQUE,
 } from '@/lib/toqueTecla';
 
@@ -10,12 +10,13 @@ afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 const elFake = () => ({ dataset: {} as Record<string, string> }) as unknown as HTMLElement;
 
 describe('toque da tecla (util compartilhado)', () => {
-  it('vibração 10 ms e hapticoToque usa esse valor', () => {
-    expect(VIBRACAO_TOQUE_MS).toBe(10);
+  it('vibração do toque está na faixa 20–30 ms e hapticoToque usa esse valor', () => {
+    expect(VIBRACAO_TOQUE_MS).toBeGreaterThanOrEqual(20);
+    expect(VIBRACAO_TOQUE_MS).toBeLessThanOrEqual(30);
     const v = vi.fn(() => true);
     vi.stubGlobal('navigator', { vibrate: v });
     expect(hapticoToque()).toBe(true);
-    expect(v).toHaveBeenLastCalledWith(10);
+    expect(v).toHaveBeenLastCalledWith(VIBRACAO_TOQUE_MS);
   });
   it('iOS sem API e exceção não lançam', () => {
     vi.stubGlobal('navigator', {});
@@ -24,13 +25,13 @@ describe('toque da tecla (util compartilhado)', () => {
     expect(() => hapticoToque()).not.toThrow();
     expect(hapticoToque()).toBe(false);
   });
-  it('reduced-motion não vibra', () => {
+  it('prefers-reduced-motion reduz o fade visual, mas o tátil continua (no Samsung “remover animações” liga esse media e não deve silenciar o clique)', () => {
     const v = vi.fn(() => true);
     vi.stubGlobal('navigator', { vibrate: v });
     vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
     expect(movimentoReduzido()).toBe(true);
-    expect(hapticoToque()).toBe(false);
-    expect(v).not.toHaveBeenCalled();
+    expect(hapticoToque()).toBe(true);
+    expect(v).toHaveBeenCalledWith(VIBRACAO_TOQUE_MS);
   });
   it('deveHapticoNoPonteiro: mouse nunca; touch sempre; resto depende de pointer: coarse', () => {
     vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
@@ -48,6 +49,17 @@ describe('toque da tecla (util compartilhado)', () => {
     expect(aoPointerDownTecla({ button: 0, currentTarget: el })).toBe(true);
     expect(aoClickTecla({ currentTarget: el })).toBe('suprimido');
     expect(aoClickTecla({ currentTarget: el })).toBe('ativado');
+  });
+  it('pointerup tenta vibrar de novo só se o pointerdown falhou (ativação do Chrome Android)', () => {
+    const el = elFake();
+    const v = vi.fn(() => true);
+    marcarVibDoPointerDown(el, false);
+    aoPointerUpTecla({ button: 1, currentTarget: el }, v);
+    expect(v).not.toHaveBeenCalled();
+    aoPointerUpTecla({ button: 0, currentTarget: el }, v);
+    expect(v).toHaveBeenCalledTimes(1);
+    aoPointerUpTecla({ button: 0, currentTarget: el }, v);
+    expect(v).toHaveBeenCalledTimes(1); // já vingou
   });
   it('agendaFimDoToque: 150–250 ms; imediato com reduced-motion', () => {
     expect(DURACAO_TOQUE_MS).toBeGreaterThanOrEqual(150);
@@ -103,6 +115,24 @@ describe('ligarToqueTatil (DOM mínimo)', () => {
     expect(alvoDoToque(alvo as unknown as EventTarget)).toBeNull();
     off();
     expect(Object.keys(listeners)).toHaveLength(0);
+  });
+  it('pointerup retenta o háptico só se o pointerdown falhou; não duplica se já vingou', () => {
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+    const { listeners, doc, alvo } = montar();
+    const vib = vi.fn();
+    vib.mockReturnValueOnce(false).mockReturnValue(true);
+    ligarToqueTatil(doc, vib);
+    listeners.pointerdown({ target: alvo, button: 0, pointerType: 'touch' } as unknown as Event);
+    expect(vib).toHaveBeenCalledTimes(1);
+    listeners.pointerup({ target: alvo, button: 0, pointerType: 'touch' } as unknown as Event);
+    expect(vib).toHaveBeenCalledTimes(2);
+    listeners.pointerup({ target: alvo, button: 0, pointerType: 'touch' } as unknown as Event);
+    expect(vib).toHaveBeenCalledTimes(2);
+    vib.mockClear();
+    vib.mockReturnValue(true);
+    listeners.pointerdown({ target: alvo, button: 0, pointerType: 'touch' } as unknown as Event);
+    listeners.pointerup({ target: alvo, button: 0, pointerType: 'touch' } as unknown as Event);
+    expect(vib).toHaveBeenCalledTimes(1);
   });
   it('teclado (click sem pointerdown) acende e não quebra; sem coarse não vibra', () => {
     vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });

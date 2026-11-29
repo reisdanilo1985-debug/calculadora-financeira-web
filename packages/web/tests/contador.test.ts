@@ -113,9 +113,9 @@ describe('iniciarContagem', () => {
 });
 
 describe('haptico', () => {
-  it('com API: toque 10 ms e padrão curto de erro', () => {
+  it('com API: toque 25 ms e padrão curto de erro', () => {
     const v = vi.fn(() => true); vi.stubGlobal('navigator', { vibrate: v });
-    expect(hapticoToque()).toBe(true); expect(v).toHaveBeenLastCalledWith(10);
+    expect(hapticoToque()).toBe(true); expect(v).toHaveBeenLastCalledWith(25);
     hapticoErro(); expect(v).toHaveBeenLastCalledWith([30, 60, 30]);
   });
   it('sem API (iOS) ou com exceção: não lança', () => {
