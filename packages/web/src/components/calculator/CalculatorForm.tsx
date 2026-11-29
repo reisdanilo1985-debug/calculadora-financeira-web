@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { NumberField } from '@/components/ui/number-field';
+import { NumberField, valorCampo } from '@/components/ui/number-field';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -468,7 +468,33 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
     return req;
   };
 
+  /** Campos numéricos com texto inválido (NaN), só os visíveis na tese atual, com a seção que os contém. */
+  const camposInvalidos = (): { secao: string; nome: string }[] => {
+    const lista: { secao: string; nome: string; v: number | undefined }[] = [];
+    if (thesis === 'VALOR_PRESENTE') {
+      lista.push({ secao: 'params', nome: 'Taxa de desconto', v: discountRate });
+      if (hasPerpetuity) lista.push({ secao: 'params', nome: 'Crescimento da perpetuidade', v: perpGrowth });
+    } else if (thesis === 'FLUXO_COMPLETO') {
+      lista.push({ secao: 'params', nome: 'Principal', v: amount }, { secao: 'params', nome: 'Taxa de remuneração', v: remunerationRate },
+        { secao: 'params', nome: 'Número de parcelas', v: numberOfPeriods });
+      if (hasGracePeriod) lista.push({ secao: 'params', nome: 'Duração da carência', v: ffGracePeriodMonths });
+    } else {
+      lista.push({ secao: 'montante', nome: 'Montante inicial', v: amount });
+      if (indexType === 'PREFIXADA') lista.push({ secao: 'params', nome: 'Taxa pré-fixada', v: prefixedRate });
+      if (spreadMode !== 'none') lista.push({ secao: 'montante', nome: 'Spread', v: spreadValue });
+      if (thesis === 'CORRECAO_COM_JUROS') lista.push({ secao: 'juros', nome: 'Taxa de juros', v: interestRate });
+    }
+    return lista.filter(c => typeof c.v === 'number' && Number.isNaN(c.v));
+  };
+
   const validate = (): string | null => {
+    // Entrada inválida NUNCA vira 0: bloqueia mesmo com a seção recolhida (abre a seção com o erro)
+    const invalidos = camposInvalidos();
+    if (invalidos.length) {
+      const secoes = Array.from(new Set(invalidos.map(c => c.secao)));
+      setAbertas(a => Array.from(new Set([...a, ...secoes])));
+      return `Corrija o campo inválido: ${invalidos.map(c => c.nome).join(', ')}.`;
+    }
     if (thesis === 'VALOR_PRESENTE') {
       if (dcfRows.some((_, i) => erroLinhaFluxo(i))) return 'Corrija os fluxos de caixa destacados.';
       if (!fluxosDcf().length) return 'Adicione ao menos um fluxo de caixa.';
@@ -508,8 +534,12 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
     if (validationError) {
       setError(validationError);
       // leva o primeiro campo com erro à vista (a barra fixa mostra a mensagem)
-      window.requestAnimationFrame(() =>
-        document.querySelector('[aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+      (document.activeElement as HTMLElement | null)?.blur?.(); // mostra o erro do campo que estava em edição
+      window.setTimeout(() => {
+        const el = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+        el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        el?.focus({ preventScroll: true });
+      }, 60);
       return;
     }
 
@@ -667,6 +697,7 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
                       <Label>Taxa de Desconto ({discountRateMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                       <div className="flex gap-2">
                         <NumberField
+ bloquearInvalido
                           tipo="taxa" min={0} aria-label="Taxa de desconto"
                           value={discountRate}
                           onValueChange={setDiscountRate}
@@ -727,6 +758,7 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
                             <Label className="text-sm">Crescimento na perpetuidade ({perpGrowthMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                             <div className="flex gap-2">
                               <NumberField
+ bloquearInvalido
                                 tipo="taxa" negativo aria-label="Crescimento na perpetuidade"
                                 value={perpGrowth}
                                 onValueChange={setPerpGrowth}
@@ -779,9 +811,10 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
                     <div className="space-y-1.5">
                       <Label>Principal</Label>
                       <NumberField
+ bloquearInvalido
                         tipo="monetario" prefixo="R$ " aria-label="Principal"
                         placeholder="R$ 100.000,00"
-                        value={amount || ''}
+                        value={valorCampo(amount)}
                         onValueChange={v => setAmount(v ?? 0)}
                         className="font-mono"
                       />
@@ -794,6 +827,7 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
                       <Label>Taxa de Remuneração ({remunerationRateMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                       <div className="flex gap-2">
                         <NumberField
+ bloquearInvalido
                           tipo="taxa" min={0} aria-label="Taxa de remuneração"
                           value={remunerationRate}
                           onValueChange={setRemunerationRate}
@@ -818,8 +852,9 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
                       <div className="space-y-1.5">
                         <Label>Nº de parcelas</Label>
                         <NumberField
+ bloquearInvalido
                           tipo="inteiro" min={1} max={600} aria-label="Número de parcelas"
-                          value={numberOfPeriods || ''}
+                          value={valorCampo(numberOfPeriods)}
                           onValueChange={v => setNumberOfPeriods(v ?? 0)}
                           className="font-mono"
                         />
@@ -864,8 +899,9 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
                           <div className="space-y-1.5">
                             <Label className="text-sm">Duração da Carência ({PERIODO_PLURAL[installmentPeriodicity]})</Label>
                             <NumberField
+ bloquearInvalido
                               tipo="inteiro" min={0} max={Math.max(0, numberOfPeriods - 1)} aria-label="Duração da carência"
-                              value={ffGracePeriodMonths}
+                              value={valorCampo(ffGracePeriodMonths)}
                               onValueChange={v => setFfGracePeriodMonths(v ?? 0)}
                               className="font-mono"
                             />
@@ -965,8 +1001,9 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
                         <Label>Taxa Pré-fixada ({prefixedRateMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                         <div className="flex gap-2">
                           <NumberField
+ bloquearInvalido
                             tipo="taxa" min={0} aria-label="Taxa pré-fixada"
-                            value={prefixedRate || ''}
+                            value={valorCampo(prefixedRate)}
                             onValueChange={v => setPrefixedRate(v ?? 0)}
                             placeholder={prefixedRateMode === 'aa' ? 'ex: 12,5' : 'ex: 0,95'}
                             className="font-mono" wrapperClassName="flex-1"
@@ -988,10 +1025,11 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
                   <div className="space-y-1.5">
                     <Label>Montante Inicial</Label>
                     <NumberField
+ bloquearInvalido
                       tipo="monetario" aria-label="Valor"
                       prefixo={indexType === 'SOFR' ? 'USD ' : 'R$ '}
                       placeholder={indexType === 'SOFR' ? 'USD 1.000.000,00' : 'R$ 100.000,00'}
-                      value={amount || ''}
+                      value={valorCampo(amount)}
                       onValueChange={v => setAmount(v ?? 0)}
                       className="font-mono"
                     />
@@ -1026,8 +1064,9 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
                       {spreadMode !== 'none' && (
                         <div className="flex items-center gap-2">
                           <NumberField
+ bloquearInvalido
                             tipo="taxa" min={0} aria-label="Valor do spread"
-                            value={spreadValue || ''}
+                            value={valorCampo(spreadValue)}
                             onValueChange={v => setSpreadValue(v ?? 0)}
                             placeholder={spreadMode === 'percentage' ? 'ex: 110' : 'ex: 6'}
                             className="font-mono" wrapperClassName="max-w-32"
@@ -1077,9 +1116,10 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
                     <Label className="text-sm">Taxa de Juros ({interestRateMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                     <div className="flex gap-2">
                       <NumberField
+ bloquearInvalido
                         tipo="taxa" min={0} aria-label="Taxa de juros"
                         placeholder={interestRateMode === 'aa' ? 'ex: 6' : 'ex: 0,5'}
-                        value={interestRate || ''}
+                        value={valorCampo(interestRate)}
                         onValueChange={v => setInterestRate(v ?? 0)}
                         wrapperClassName="flex-1"
                       />

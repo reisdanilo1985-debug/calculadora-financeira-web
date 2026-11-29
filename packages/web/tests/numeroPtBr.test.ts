@@ -28,7 +28,29 @@ describe('lerCampo — formas aceitas', () => {
     expect(val('R$ 1.234,56', din)).toBe(1234.56);
     expect(val('R$ 1.234,56', din)).toBe(1234.56);
     expect(val(' 12,5 % ', taxa)).toBe(12.5);
-    expect(val('USD 1.000.000,00', din)).toBe(1000000);
+    // moeda do campo (item 4 da revisão): USD só em campo USD
+    expect(val('USD 1.000.000,00', din)).toBe('erro');
+    expect(val('USD 1.000.000,00', { ...din, moeda: 'USD' })).toBe(1000000);
+    expect(val('R$ 10,00', { ...din, moeda: 'USD' })).toBe('erro');
+    expect(val('R$ -1.234,56', { ...din, negativo: true })).toBe(-1234.56);
+  });
+  it('colagem malformada vira erro, nunca outro número (item 4)', () => {
+    for (const t of ['1 2', '1%2', '1 000', '12 %%', 'R$ R$ 5', '1,5 2', '1.2 3', '-- 5', '- -5', '5 -']) {
+      expect(val(t, { ...taxa, negativo: true })).toBe('erro');
+      expect(val(t, { ...din, negativo: true })).toBe('erro');
+    }
+    expect(val('12%', din)).toBe('erro'); // % fora de taxa
+    expect(val('R$ 5', taxa)).toBe('erro'); // moeda em taxa
+  });
+  it('ponto ambíguo traz aviso explicando a convenção', () => {
+    const t = lerCampo('1.234', taxa);
+    expect(t.tipo === 'ok' && t.valor).toBe(1.234);
+    expect(t.tipo === 'ok' && t.aviso).toMatch(/decimal/);
+    const m = lerCampo('1.234', din);
+    expect(m.tipo === 'ok' && m.valor).toBe(1234);
+    expect(m.tipo === 'ok' && m.aviso).toMatch(/milhar/);
+    const n = lerCampo('1.234,5', din);
+    expect(n.tipo === 'ok' && n.aviso).toBeUndefined();
   });
   it('vazio', () => {
     expect(val('', taxa)).toBe('vazio');

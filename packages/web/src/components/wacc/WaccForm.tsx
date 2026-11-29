@@ -9,7 +9,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { NumberField } from '@/components/ui/number-field';
+import { NumberField, valorCampo } from '@/components/ui/number-field';
 import { datasNoTextoBR } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { 
@@ -141,13 +141,24 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
   const fmtPct = (v: number) => `${v.toFixed(2).replace('.', ',')}%`;
   const dataBaseCRP = paises.find(item => item.codigo === formData.pais)?.dataBase;
 
+  const [erroEnvio, setErroEnvio] = useState<string | null>(null);
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Entrada inválida nunca vira 0: bloqueia o envio e leva o foco ao campo com erro
+    const invalido = Object.values(formData).some(v => typeof v === 'number' && Number.isNaN(v));
+    if (invalido) {
+      setErroEnvio('Corrija os campos numéricos inválidos antes de calcular.');
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      window.setTimeout(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 60);
+      return;
+    }
+    setErroEnvio(null);
     onCalculate(formData);
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {erroEnvio && <p role="alert" className="text-sm text-erro">{erroEnvio}</p>}
       {/* ── Seção 1: Identificação ── */}
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-primary">
@@ -240,9 +251,10 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
             </Label>
             <div className="relative">
               <NumberField
+                bloquearInvalido
                 tipo="taxa" negativo aria-label="Taxa livre de risco"
                 className="pr-8"
-                value={formData.taxaLivreDeRisco || ''}
+                value={valorCampo(formData.taxaLivreDeRisco)}
                 onValueChange={(v) => setFormData(prev => ({ ...prev, taxaLivreDeRisco: v ?? 0 }))}
                 placeholder="ex: 4,20"
                 required
@@ -269,9 +281,10 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
             </Label>
             <div className="relative">
               <NumberField
+                bloquearInvalido
                 tipo="taxa" aria-label="Equity Risk Premium"
                 className="pr-8"
-                value={formData.premioRiscoMercado || ''}
+                value={valorCampo(formData.premioRiscoMercado)}
                 onValueChange={(v) => setFormData(prev => ({ ...prev, premioRiscoMercado: v ?? 0 }))}
                 placeholder="ex: 5,80"
                 required
@@ -295,8 +308,9 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
               </TooltipProvider>
             </Label>
             <NumberField
+                bloquearInvalido
               tipo="taxa" aria-label="Beta desalavancado"
-              value={formData.betaDesalavancado || ''}
+              value={valorCampo(formData.betaDesalavancado)}
               onValueChange={(v) => setFormData(prev => ({ ...prev, betaDesalavancado: v ?? 0 }))}
               placeholder="ex: 1,05"
               required
@@ -319,9 +333,10 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
             </Label>
             <div className="relative">
               <NumberField
+                bloquearInvalido
                 tipo="taxa" aria-label="Prêmio de risco-país"
                 className="pr-8"
-                value={formData.premioRiscoPais || ''}
+                value={valorCampo(formData.premioRiscoPais)}
                 onValueChange={(v) => setFormData(prev => ({ ...prev, premioRiscoPais: v ?? 0 }))}
                 placeholder="ex: 4,30"
                 required
@@ -346,8 +361,9 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Market Cap (Equity)</Label>
               <NumberField
+                bloquearInvalido
                 tipo="monetario" aria-label="Valor de mercado do patrimônio"
-                value={formData.marketCap || ''}
+                value={valorCampo(formData.marketCap)}
                 onValueChange={(v) => setFormData(prev => ({ ...prev, marketCap: v ?? 0 }))}
                 placeholder="Valor de Mercado"
                 required
@@ -356,8 +372,9 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Dívida Bruta (Market Value)</Label>
               <NumberField
+                bloquearInvalido
                 tipo="monetario" aria-label="Dívida bruta"
-                value={formData.dividaBruta || ''}
+                value={valorCampo(formData.dividaBruta)}
                 onValueChange={(v) => setFormData(prev => ({ ...prev, dividaBruta: v ?? 0 }))}
                 placeholder="Dívida de Mercado"
                 required
@@ -380,9 +397,10 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
             </Label>
             <div className="relative">
               <NumberField
+                bloquearInvalido
                 tipo="taxa" aria-label="Alíquota de IR"
                 className="pr-8"
-                value={formData.aliquotaIR || ''}
+                value={valorCampo(formData.aliquotaIR)}
                 onValueChange={(v) => setFormData(prev => ({ ...prev, aliquotaIR: v ?? 0 }))}
                 placeholder="ex: 34"
                 required
@@ -418,9 +436,10 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
           </Label>
           <div className="relative">
             <NumberField
+                bloquearInvalido
               tipo="taxa" aria-label="Custo da dívida pré-impostos"
               className="pr-8"
-              value={formData.custoDividaPreTax || ''}
+              value={valorCampo(formData.custoDividaPreTax)}
               onValueChange={(v) => setFormData(prev => ({ ...prev, custoDividaPreTax: v ?? 0 }))}
               placeholder="ex: 12,50"
               required
