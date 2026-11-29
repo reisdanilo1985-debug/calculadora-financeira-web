@@ -736,3 +736,271 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
 }
 /* Mobile: o rodapé fixo (ação + abas) não esconde o que recebe foco/rolagem */
 @media (max-width: 767px) { html { scroll-padding-bottom: 9rem; } }
+
+/* ══ Calculadora 12C: LCD, layout 10×4 e legendas f/g (desenhados do zero) ══ */
+:root {
+  --hp-f: 24 82% 52%;           /* laranja das legendas f e da tecla f ≈ #e87822 */
+  --hp-g: 199 73% 64%;          /* azul-claro das legendas g e da tecla g ≈ #5fb8e6 */
+  --hp-toque: 130 42% 42%;
+  --hp-lcd: #b9c2a8;
+  --hp-lcd-2: #c7cdb4;
+  --hp-digito: #161616;
+}
+.hp-raiz {
+  position: fixed; inset: 0; z-index: 65; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: none;
+  background: #111;
+  padding-top: max(4px, var(--hp-sai-t, env(safe-area-inset-top, 0px)));
+  padding-right: max(6px, var(--hp-sai-r, env(safe-area-inset-right, 0px)));
+  padding-bottom: max(4px, var(--hp-sai-b, env(safe-area-inset-bottom, 0px)));
+  padding-left: max(6px, var(--hp-sai-l, env(safe-area-inset-left, 0px)));
+}
+.hp-caixa {
+  margin: auto; flex: 0 1 auto; min-height: 0; min-width: 0;
+  height: 100%; width: auto; max-width: 100%;
+  aspect-ratio: 1.81 / 1;
+  container-type: size;
+  display: flex; flex-direction: column; gap: 0; padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #d9d5c9;
+  /* Faixa prata ~33%; teclas 72% da célula, quase quadradas (1,15:1), vão ~26 px em 1024. */
+  --hp-faixa-h: 30.5cqh;
+  --hp-teclado-h: 69.5cqh;
+  --hp-row: calc(var(--hp-teclado-h) / 4);
+  --hp-leg-f-h: max(14px, 12px);
+  --hp-colchete-h: max(16px, 14px);
+  --hp-tecla-w-frac: 0.72;
+  --hp-tecla-h: calc(10cqi * var(--hp-tecla-w-frac) / 1.15);
+  --hp-g-h: max(14px, calc(var(--hp-tecla-h) * 0.30));
+  --hp-aro: max(2px, 0.2cqi);
+  --hp-face: #212224;
+  --hp-face-topo: #2c2d30;
+  --hp-face-base: #1f2022;
+  --hp-aro-cor: #5a5d61;
+  --hp-g-faixa: #161718;
+  --hp-corpo: #151515;
+  --hp-prata: #d9d5c9;
+  --hp-friso: #c4a46a;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  position: relative;
+}
+.hp-topo {
+  display: flex; gap: 8px; flex: none; align-items: stretch;
+  height: var(--hp-faixa-h);
+  padding: 2.6cqh 2.2cqi;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #f3f0e8 0%, #d9d5c9 45%, #c8c3b6 100%);
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(80,70,50,0.18);
+}
+.hp-faixa {
+  flex: 1; min-width: 0; min-height: 0; padding: 1.1cqh 1.1cqi; border-radius: 6px;
+  background: linear-gradient(180deg, #e8d9a8 0%, #c4a46a 48%, #8a6a3a 100%);
+  box-shadow: inset 0 1px 0 #f6eac8, inset 0 -1px 0 #5a4020, 0 1px 3px rgba(0,0,0,0.28);
+  display: flex; flex-direction: column;
+}
+.hp-visor {
+  flex: 1; min-height: 0; height: auto; position: relative; display: block;
+  padding: 0; border-radius: 6px;
+  background: linear-gradient(180deg, var(--hp-lcd-2), var(--hp-lcd));
+  box-shadow: inset 0 3px 8px rgba(0,0,0,0.38), inset 0 0 0 1px rgba(0,0,0,0.18);
+}
+.hp-valor { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 2.5%; }
+.hp-segs { display: flex; align-items: flex-end; height: 55%; flex: none; gap: 0; }
+.hp-seg-dig, .hp-seg-pt, .hp-seg-esp, .hp-seg-menos, .hp-seg-um { transform: skewX(-9deg); transform-origin: 50% 100%; height: 100%; }
+.hp-seg-dig { width: auto; aspect-ratio: 15 / 24; flex: none; }
+.hp-seg-um { width: auto; aspect-ratio: 8 / 24; flex: none; }
+.hp-seg-menos { width: auto; aspect-ratio: 10 / 24; flex: none; margin-right: 1px; }
+.hp-seg-pt { width: auto; aspect-ratio: 3.6 / 24; flex: none; }
+.hp-seg-esp { width: 0.8em; flex: none; }
+.hp-seg-on { fill: var(--hp-digito); }
+.hp-inds { position: absolute; left: 2.5%; right: 2.5%; bottom: 4px; z-index: 2; display: flex; gap: 10px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 9px; line-height: 1.2; }
+.hp-ind { visibility: hidden; font-weight: 700; color: var(--hp-digito); }
+.hp-ind[data-on='true'] { visibility: visible; }
+.hp-ind[data-ind='FIX'] { margin-left: auto; font-weight: 700; }
+
+.hp-barra { display: flex; gap: 4px; flex: none; align-items: center; }
+.hp-ico {
+  width: 44px; height: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid #9a9488; border-radius: 8px; color: #3a3834; background: linear-gradient(180deg, #e8e4da, #c5c0b4);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.6), inset 0 1px 0 rgba(255,255,255,0.35);
+}
+.hp-ico:hover { color: #1a1916; }
+.hp-ico:focus-visible, .hp-tecla:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+
+.hp-breve {
+  position: absolute; top: 8px; right: 96px; z-index: 2;
+  padding: 3px 8px; border-radius: 4px; font-size: 11px; line-height: 14px;
+  background: rgba(20,20,20,0.85); color: #e8d9a8; pointer-events: none;
+}
+
+.hp-teclado-caixa {
+  flex: none; height: var(--hp-teclado-h); min-height: 0;
+  box-sizing: border-box;
+  background: var(--hp-corpo);
+  border: max(2px, 0.22cqi) solid var(--hp-friso);
+  box-shadow: inset 0 0 0 1px #8a6a3a;
+  border-radius: 0 0 11px 11px;
+  padding: 0.6cqh 1.1cqi 0.8cqh;
+  display: flex; flex-direction: column;
+}
+.hp-teclado {
+  flex: 1 1 auto; height: auto; min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows:
+    var(--hp-leg-f-h) minmax(0, 1fr)
+    var(--hp-colchete-h) var(--hp-leg-f-h) minmax(0, 1fr)
+    var(--hp-colchete-h) var(--hp-leg-f-h) minmax(0, 1fr)
+    var(--hp-leg-f-h) minmax(0, 1fr);
+  column-gap: 0; row-gap: 0;
+}
+.hp-legs {
+  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0;
+  min-width: 0; min-height: 0; align-items: end; pointer-events: none;
+}
+.hp-legs-1 { grid-column: 1 / -1; grid-row: 1; }
+.hp-colchetes-2 { grid-column: 1 / -1; grid-row: 3; }
+.hp-legs-2 { grid-column: 1 / -1; grid-row: 4; align-items: end; }
+.hp-colchetes-3 { grid-column: 1 / -1; grid-row: 6; }
+.hp-legs-3 { grid-column: 1 / -1; grid-row: 7; align-items: end; }
+.hp-legs-4 { grid-column: 1 / -1; grid-row: 9; }
+.hp-leg-pr { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0; height: 100%; }
+.hp-leg { font-size: 12px; line-height: 1; white-space: nowrap; max-width: 100%; overflow: hidden; text-align: center; }
+.hp-leg-f { color: #e87822; font-weight: 700; }
+.hp-leg-g { color: #5fb8e6; }
+/* Título centrado SOBRE o colchete, interrompendo a linha (── BOND ──), numa faixa própria. */
+.hp-colchetes {
+  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0;
+  min-width: 0; min-height: 0; align-items: stretch; pointer-events: none;
+}
+.hp-colchete {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  min-width: 0; height: 100%;
+}
+.hp-colchete-linha {
+  position: absolute; left: 0; right: 0; top: 50%;
+  height: 4px; margin-top: -0.5px;
+  border-top: 1px solid #e87822;
+  border-left: 1px solid #e87822;
+  border-right: 1px solid #e87822;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.hp-colchete-nome {
+  position: relative; z-index: 1;
+  padding: 0 5px; background: var(--hp-corpo); color: #e87822;
+  font-size: 12px; line-height: 1; font-weight: 700; letter-spacing: 0.04em;
+  white-space: nowrap; text-align: center;
+}
+
+/* O botão preenche a célula (alvo ≥ 44 px, área clicável além da face). A face visível é menor, nas razões da foto. */
+.hp-tecla {
+  position: relative; isolation: isolate; min-width: 44px; min-height: 0;
+  width: 100%; height: max(44px, 100%);
+  align-self: start;
+  display: flex; align-items: center; justify-content: flex-start; flex-direction: column;
+  margin: 0; padding: 2px 0 0; border: 0; background: transparent; box-shadow: none;
+  box-sizing: border-box;
+  color: #f3f3f3;
+  touch-action: manipulation;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  overflow: visible;
+  border-radius: 0;
+}
+.hp-tecla-face {
+  width: 72%;
+  aspect-ratio: 1.15 / 1;
+  height: auto;
+  flex: none;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: stretch;
+  border: var(--hp-aro) solid var(--hp-aro-cor);
+  border-bottom-color: #3a3c40;
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--hp-face-topo) 0%, var(--hp-face) 18%, var(--hp-face-base) 100%);
+  box-shadow:
+    0 2px 0 #0a0a0a,
+    0 3px 5px rgba(0,0,0,0.45),
+    inset 0 0 0 1px #141516,
+    inset 0 1px 0 rgba(255,255,255,0.08);
+  overflow: hidden;
+  position: relative;
+}
+.hp-tecla:active { transform: none; }
+.hp-tecla:active .hp-tecla-face { transform: translateY(1px); box-shadow: 0 1px 0 #000, inset 0 1px 3px rgba(0,0,0,0.5); }
+.hp-tecla-face::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: hsl(var(--hp-toque) / 0.42); opacity: 0; pointer-events: none; z-index: 3;
+}
+.hp-tecla.hp-toque .hp-tecla-face::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .hp-tecla-face::after { transition: opacity 200ms ease-out; }
+  .hp-tecla.hp-toque .hp-tecla-face::after { transition: opacity 0ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-tecla.hp-toque .hp-tecla-face::after { opacity: 0.4; }
+}
+.hp-rot {
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: center;
+  height: 45%;
+  font-size: max(13px, calc(var(--hp-tecla-h) * 0.38)); line-height: 1; font-weight: 700; white-space: nowrap; position: relative; z-index: 2;
+}
+.hp-rot-serif {
+  font-family: Georgia, 'Palatino Linotype', Palatino, 'Times New Roman', Times, serif;
+  font-style: italic;
+  font-weight: 600;
+}
+.hp-tecla[data-tipo='op'] .hp-rot { font-size: max(16px, calc(var(--hp-tecla-h) * 0.46)); font-weight: 700; }
+.hp-tecla .hp-leg-g {
+  flex: none; height: var(--hp-g-h); display: flex; align-items: center; justify-content: center;
+  background: var(--hp-g-faixa); width: 100%; position: relative; z-index: 2; font-weight: 600;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  font-size: max(12px, calc(var(--hp-g-h) * 0.72));
+}
+.hp-tecla[data-tipo='f'] .hp-tecla-face {
+  background: #e87822; color: #1a1008; border-color: #f3c090; border-bottom-color: #a54e12;
+  box-shadow: 0 2px 0 #0a0a0a, 0 3px 5px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+.hp-tecla[data-tipo='g'] .hp-tecla-face {
+  background: #5fb8e6; color: #0a2030; border-color: #b3e0f5; border-bottom-color: #2e7fa8;
+  box-shadow: 0 2px 0 #0a0a0a, 0 3px 5px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+.hp-tecla[data-tipo='f'] .hp-leg-g,
+.hp-tecla[data-tipo='g'] .hp-leg-g { display: none; }
+.hp-tecla[aria-pressed='true'] .hp-tecla-face { box-shadow: 0 0 0 2px #f3f3f3, 0 2px 0 #000, inset 0 1px 0 rgba(255,255,255,0.2); }
+.hp-alta {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  justify-items: center;
+  align-items: start;
+}
+.hp-alta .hp-tecla-face {
+  grid-row: 1 / 3;
+  justify-self: center;
+  width: 72%;
+  max-width: 72%;
+  min-width: 0;
+  aspect-ratio: auto;
+  /* faixa das teclas L3 + legenda L4 + altura da face L4 */
+  height: calc(100% + var(--hp-tecla-h));
+  max-height: none;
+}
+.hp-enter-letras {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0; font-size: max(11px, calc(var(--hp-tecla-h) * 0.26)); font-weight: 700; line-height: 1.05; letter-spacing: 0.06em; z-index: 2;
+}
+
+.hp-ajuda { max-height: 85dvh; padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)); }
+
+/* ── "Gire o celular": sem API de giro (iOS/Safari) ou lock recusado; animação só se o usuário aceitar movimento ── */
+.hp-gire {
+  position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  padding: max(24px, env(safe-area-inset-top, 0px)) 24px max(24px, env(safe-area-inset-bottom, 0px)); text-align: center;
+  background: hsl(var(--background)); color: hsl(var(--foreground));
+}
+.hp-gire-icone { width: 88px; height: 88px; color: hsl(var(--primary)); }
+@media (prefers-reduced-motion: no-preference) {
+  .hp-gire-icone { animation: hp-gira 2.4s ease-in-out infinite; transform-origin: 50% 50%; }
+}
+@keyframes hp-gira { 0%, 15% { transform: rotate(0deg); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }

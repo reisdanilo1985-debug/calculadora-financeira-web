@@ -164,7 +164,7 @@ test('abas trocam sem erro e com entrada curta', async ({ page }) => {
   expect(erros).toEqual([]);
 });
 
-test('haptic: 10 ms só na ENTREGA do resultado; envio inválido vibra o padrão de erro; ripple grava --x/--y', async ({ page }) => {
+test('haptic: 25 ms só na ENTREGA do resultado; envio inválido vibra o padrão de erro; ripple grava --x/--y', async ({ page }) => {
   await page.addInitScript(() => { (window as any).__vib = []; (navigator as any).vibrate = (p: unknown) => { (window as any).__vib.push(p); return true; }; });
   await page.goto('/#/app/calculadora');
   const btn = page.getByRole('button', { name: 'Calcular', exact: true });
@@ -174,7 +174,7 @@ test('haptic: 10 ms só na ENTREGA do resultado; envio inválido vibra o padrão
   expect(vib0).toEqual([[30, 60, 30]]);
   await calcularPrice(page);
   const vib: unknown[] = await page.evaluate(() => (window as any).__vib);
-  expect(vib).toContain(10);
+  expect(vib).toContain(25);
 });
 
 test('mesh é estático (sem animação nem will-change) e o ticker pausa com a aba oculta', async ({ page }) => {

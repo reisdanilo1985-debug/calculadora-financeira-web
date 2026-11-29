@@ -33,7 +33,7 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
       className="vidro md:hidden fixed inset-x-0 bottom-0 z-40 border-t"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <ul className="grid grid-cols-5" style={{ height: BOTTOM_NAV_HEIGHT }}>
+      <ul className="grid grid-cols-6" style={{ height: BOTTOM_NAV_HEIGHT }}>
         {items.map(({ key, short, label, icon: Icon }) => {
           const active = activeTab === key;
           return (
