@@ -11,12 +11,14 @@ import { linhasMemorial } from '@/lib/memorial';
 import type { CalculationResult } from '@/lib/api';
 
 /** Resultado da calculadora (resumo, gráfico, memória/cronograma). O gráfico (recharts) é um chunk à parte, fora do precache. */
-export default function CalculatorResultados({ result, calculadoEm, acoes }: {
+export default function CalculatorResultados({ result, calculadoEm, acoes, obsoleto = false }: {
   result: CalculationResult;
   /** Hora em que o cálculo foi feito (memorial). */
   calculadoEm?: Date;
   /** Botões extras do resultado (compartilhar). */
   acoes?: React.ReactNode;
+  /** Entradas mudaram depois deste cálculo: exportar fica desativado. */
+  obsoleto?: boolean;
 }) {
   const quando = React.useMemo(() => calculadoEm ?? new Date(), [calculadoEm]);
   return (
@@ -47,7 +49,7 @@ export default function CalculatorResultados({ result, calculadoEm, acoes }: {
           <CardHeader className="p-4 pb-3 border-b">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <CardTitle className="lbl">Cronograma de Amortização</CardTitle>
-              <ExportButtons result={result} />
+              {!obsoleto && <ExportButtons result={result} />}
             </div>
           </CardHeader>
           <CardContent className="p-4 pt-3">
@@ -59,7 +61,7 @@ export default function CalculatorResultados({ result, calculadoEm, acoes }: {
           <CardHeader className="p-4 pb-3 border-b">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <CardTitle className="lbl">Memória de Cálculo</CardTitle>
-              <ExportButtons result={result} />
+              {!obsoleto && <ExportButtons result={result} />}
             </div>
           </CardHeader>
           <CardContent className="p-4 pt-3">

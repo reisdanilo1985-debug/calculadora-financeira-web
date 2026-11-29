@@ -121,6 +121,7 @@ export function HomePage({ initialTab }: HomePageProps) {
   const [result, setResult] = useState<CalculationResult | null>(null);
   /** Entradas e hora do cálculo exibido (memorial e compartilhamento). */
   const [origem, setOrigem] = useState<{ snapshot: FormSnapshot; calculadoEm: Date } | null>(null);
+  const [obsoleto, setObsoleto] = useState(false);
   const [pedido, setPedido] = useState<PedidoRestaurar | null>(null);
   // Link de compartilhamento lido UMA vez, antes de o hash ser normalizado pelo efeito abaixo
   const [linkInicial] = useState<CalculoDoLink | null>(() => lerCalculoDoHash(window.location.hash));
@@ -334,7 +335,8 @@ export function HomePage({ initialTab }: HomePageProps) {
                     )}
                     <CalculatorForm
                       onResult={handleResult}
-                      onClear={() => { setResult(null); setOrigem(null); }}
+                      onClear={() => { setResult(null); setOrigem(null); setObsoleto(false); }}
+                      onObsoleto={setObsoleto}
                       restaurar={pedido}
                       acaoHistorico={<HistoricoDialog onReabrir={s => restaurar(s, true)} onDuplicar={s => restaurar(s, false)} />}
                     /></Suspense>
@@ -350,11 +352,17 @@ export function HomePage({ initialTab }: HomePageProps) {
                       aria-label="Resultado do cálculo"
                       className="p-6 space-y-6 animate-slide-in-right scroll-mt-44 outline-none"
                     >
+                      {obsoleto && (
+                        <div role="status" data-testid="resultado-obsoleto" className="painel p-3 text-sm text-erro border-erro-borda">
+                          Resultado desatualizado: as entradas mudaram depois deste cálculo. Calcule de novo para exportar ou compartilhar.
+                        </div>
+                      )}
                       <Suspense fallback={<AbaSkeleton />}>
                         <CalculatorResultados
                           result={result}
                           calculadoEm={origem?.calculadoEm}
-                          acoes={origem ? <div className="flex flex-wrap gap-2"><CompartilharDialog result={result} snapshot={origem.snapshot} /></div> : undefined}
+                          obsoleto={obsoleto}
+                          acoes={origem && !obsoleto ? <div className="flex flex-wrap gap-2"><CompartilharDialog result={result} snapshot={origem.snapshot} /></div> : undefined}
                         />
                       </Suspense>
                     </div>

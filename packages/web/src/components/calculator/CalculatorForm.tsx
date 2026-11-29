@@ -52,6 +52,8 @@ interface CalculatorFormProps {
   acaoHistorico?: React.ReactNode;
   /** Chamado ao trocar de tese: o pai descarta o resultado da tese anterior. */
   onClear?: () => void;
+  /** Entradas diferem das usadas no resultado exibido. */
+  onObsoleto?: (obsoleto: boolean) => void;
 }
 
 function RateModeToggle({
@@ -165,7 +167,7 @@ const BASIS_TOOLTIPS: Record<number, string> = {
   365: 'Dias corridos com ano de 365 dias (calendário real). Padrão para índices de preço.',
 };
 
-export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: CalculatorFormProps) {
+export function CalculatorForm({ onResult, onClear, onObsoleto, restaurar, acaoHistorico }: CalculatorFormProps) {
   // Controle de respostas atrasadas: só a requisição mais recente (e da tese atual) pode publicar resultado
   const requisicaoId = React.useRef(0);
   const abortRef = React.useRef<AbortController | null>(null);
@@ -235,7 +237,18 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
 
   const selectedIndex = INDEX_OPTIONS.find(o => o.value === indexType)!;
 
+  /** Invalida requisição em andamento e o resultado exibido (limpar, trocar tese/indexador). */
+  const invalidar = () => {
+    requisicaoId.current += 1;
+    abortRef.current?.abort();
+    retratoCalculado.current = null;
+    setLoading(false);
+    setError(null);
+    onClear?.();
+  };
+
   const handleIndexChange = (val: string) => {
+    if (val !== indexType) invalidar();
     setIndexType(val);
     setBasis(DEFAULT_BASIS[val] || 365);
     setSpreadMode('none');
@@ -245,15 +258,12 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
   const handleThesisChange = (t: ThesisType) => {
     if (t === thesis) return;
     // invalida qualquer cálculo em andamento e limpa o resultado da tese anterior
-    requisicaoId.current += 1;
-    abortRef.current?.abort();
-    setLoading(false);
+    invalidar();
     setThesis(t);
-    setError(null);
-    onClear?.();
   };
 
   const resetForm = () => {
+    invalidar();
     setThesis('CORRECAO_SIMPLES');
     setIndexType('CDI');
     setAmount(0);
@@ -332,6 +342,14 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
     remunerationRateMode, numberOfPeriods, installmentPeriodicity, hasGracePeriod,
     ffGracePeriodType, ffGracePeriodMonths,
   });
+
+  // Resultado desatualizado: entradas atuais diferem das usadas no último cálculo exibido
+  const retratoCalculado = React.useRef<string | null>(null);
+  const chaveEntradas = JSON.stringify(tirarSnapshot());
+  React.useEffect(() => {
+    onObsoleto?.(retratoCalculado.current !== null && retratoCalculado.current !== chaveEntradas);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveEntradas]);
 
   const aplicarSnapshot = (n: FormSnapshot) => {
     requisicaoId.current += 1;
@@ -559,6 +577,8 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
       ]);
       if (!atual()) return; // resposta atrasada (tese trocada ou novo cálculo): ignora
       const retrato = tirarSnapshot();
+      retratoCalculado.current = JSON.stringify(retrato);
+      onObsoleto?.(false);
       onResult(result, retrato);
       // histórico local (só neste aparelho); falha de armazenamento nunca atrapalha o cálculo
       const resumo = resumirResultado(result);
