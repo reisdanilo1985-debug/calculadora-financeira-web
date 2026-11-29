@@ -155,14 +155,14 @@ describe('ALVOS_TOQUE cobre a aplicação inteira', () => {
 
 describe('alvoDoToque ignora a 12C', () => {
   it('não captura botão dentro de [data-hp12c] (a 12C tem handler próprio)', () => {
-    const root = document.createElement('div');
-    root.setAttribute('data-hp12c', '');
-    const b = document.createElement('button');
-    b.className = 'botao-tatil';
-    root.appendChild(b);
-    document.body.appendChild(root);
-    expect(alvoDoToque(b)).toBeNull();
-    root.remove();
+    const root = { node: 'hp12c' };
+    const btn = {
+      disabled: false,
+      getAttribute: () => null,
+      matches: () => true,
+      closest: (sel: string) => (sel === 'button' ? btn : sel === '[data-hp12c]' ? root : null),
+    };
+    expect(alvoDoToque(btn as unknown as EventTarget)).toBeNull();
   });
 });
 
