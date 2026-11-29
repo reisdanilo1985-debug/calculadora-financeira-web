@@ -31,6 +31,9 @@ test.describe('Etapa 14 · toque (tátil + realce verde)', () => {
     await page.goto('/#/app/hp12c');
     await page.getByRole('button', { name: /Entrar em modo 12C/ }).tap();
     await expect(page.locator('[data-hp12c]')).toBeVisible();
+    // O botão "Entrar em modo 12C" (Button padrão) também é tátil; zera o mock
+    // para as asserções abaixo medirem só o gesto na tecla 12C.
+    await page.evaluate(() => { (window as unknown as { __vib: unknown[] }).__vib = []; });
   }
 
   test('pointerdown: tenta vibrar 25 ms, realce verde na hora, visor atualiza sem espera, click não duplica', async ({ page }) => {
