@@ -1,0 +1,292 @@
+import { test, expect, type Page } from '@playwright/test';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Calculadora12C } from '../../../core/src/hp12c/calculadora';
+
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const DIST = join(AQUI, '../../dist');
+
+/** Mock de tela cheia + trava de orientação: registra as chamadas em window.__fs.calls. */
+const MOCK_OK = () => {
+  const w = window as unknown as { __fs: { calls: string[] } };
+  w.__fs = { calls: [] };
+  let el: Element | null = null;
+  Object.defineProperty(document, 'fullscreenElement', { get: () => el, configurable: true });
+  Element.prototype.requestFullscreen = function () { w.__fs.calls.push('fs'); el = document.documentElement; return Promise.resolve(); };
+  document.exitFullscreen = () => { w.__fs.calls.push('exit'); el = null; return Promise.resolve(); };
+  const o = screen.orientation as unknown as Record<string, unknown>;
+  o.lock = async (t: string) => { w.__fs.calls.push('lock:' + t); };
+  o.unlock = () => { w.__fs.calls.push('unlock'); };
+};
+/** iOS/Safari: nem tela cheia nem lock. */
+const MOCK_SEM_API = () => {
+  (window as unknown as { __fs: { calls: string[] } }).__fs = { calls: [] };
+  delete (Element.prototype as unknown as Record<string, unknown>).requestFullscreen;
+  delete (Element.prototype as unknown as Record<string, unknown>).webkitRequestFullscreen;
+  delete (ScreenOrientation.prototype as unknown as Record<string, unknown>).lock;
+};
+
+const chamadas = (page: Page) => page.evaluate(() => (window as unknown as { __fs: { calls: string[] } }).__fs.calls);
+const apiVazia = async (page: Page) => {
+  await page.route(/\/api\/.*/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+};
+const tecla = (page: Page, id: string) => page.locator(`[data-tecla="${id}"]`);
+const tocar = async (page: Page, ...ids: string[]) => { for (const id of ids) await tecla(page, id).tap(); };
+const visor = (page: Page) => page.getByTestId('hp12c-visor');
+const SAFE = { sai: { l: 47, r: 47, t: 0, b: 21 } };
+
+test.describe('Etapa 12 · 12C em paisagem 844x390', () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+  test.beforeEach(async ({ page }) => { await page.addInitScript(MOCK_OK); await apiVazia(page); });
+
+  async function entrar(page: Page) {
+    await page.goto('/#/app/hp12c');
+    await page.getByRole('button', { name: /Entrar em modo 12C/ }).tap();
+    await expect(page.locator('[data-hp12c]')).toBeVisible();
+  }
+
+  test('grade 10×4 visível, sem rolagem, teclas ≥ 44 px, visor 56–64 px, legendas sem corte', async ({ page }) => {
+    await entrar(page);
+    const teclas = page.locator('.hp-tecla');
+    await expect(teclas).toHaveCount(39); // 10×4 = 40 células; ENTER ocupa duas
+    const caixas = await teclas.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: r.width, h: r.height, id: (e as HTMLElement).dataset.tecla }; }));
+    expect(new Set(caixas.map((c) => c.x)).size).toBe(10);
+    expect(new Set(caixas.filter((c) => c.id !== 'ENTER').map((c) => c.y)).size).toBe(4);
+    for (const c of caixas) {
+      expect(c.w, `largura ${c.id}`).toBeGreaterThanOrEqual(44);
+      expect(c.h, `altura ${c.id}`).toBeGreaterThanOrEqual(44);
+    }
+    const m = await page.evaluate(() => {
+      const raiz = document.querySelector('.hp-raiz') as HTMLElement;
+      const v = document.querySelector('.hp-visor')!.getBoundingClientRect();
+      const cortes = [...document.querySelectorAll<HTMLElement>('.hp-tecla *')].filter((e) => e.textContent && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent);
+      const fonte = Math.min(...[...document.querySelectorAll<HTMLElement>('.hp-leg')].filter((e) => e.textContent).map((e) => parseFloat(getComputedStyle(e).fontSize)));
+      return { sh: raiz.scrollHeight, ch: raiz.clientHeight, sw: raiz.scrollWidth, cw: raiz.clientWidth, visorH: v.height, cortes, fonte, docRola: document.documentElement.scrollHeight > innerHeight + 1 && getComputedStyle(raiz).position !== 'fixed' };
+    });
+    expect(m.sh).toBeLessThanOrEqual(m.ch);
+    expect(m.sw).toBeLessThanOrEqual(m.cw);
+    expect(m.visorH).toBeGreaterThanOrEqual(56);
+    expect(m.visorH).toBeLessThanOrEqual(64);
+    expect(m.cortes).toEqual([]);
+    expect(m.fonte).toBeGreaterThanOrEqual(12);
+    // legendas f (âmbar) e g (cinza-azulado) com cores próprias
+    const cores = await page.evaluate(() => [document.querySelector('.hp-leg-f')!, document.querySelector('.hp-leg-g')!].map((e) => getComputedStyle(e).color));
+    expect(cores[0]).toBe('rgb(255, 178, 36)');
+    expect(cores[1]).not.toBe(cores[0]);
+  });
+
+  test('toque de entrada dispara tela cheia e depois lock landscape; sair desfaz', async ({ page }) => {
+    await entrar(page);
+    expect(await chamadas(page)).toEqual(['fs', 'lock:landscape']);
+    await page.getByRole('button', { name: 'Sair da 12C' }).tap();
+    await expect.poll(() => chamadas(page)).toEqual(['fs', 'lock:landscape', 'unlock', 'exit']);
+    await expect(page).toHaveURL(/#\/app\/calculadora/);
+  });
+
+  test('trocar de aba (hash) também faz unlock + exit', async ({ page }) => {
+    await entrar(page);
+    await page.evaluate(() => { location.hash = '#/app/cambio'; });
+    await expect.poll(() => chamadas(page)).toEqual(['fs', 'lock:landscape', 'unlock', 'exit']);
+    await expect(page.locator('[data-hp12c]')).toHaveCount(0);
+  });
+
+  test('sair da tela cheia por gesto do sistema mantém a aba funcional, sem reentrada', async ({ page }) => {
+    await entrar(page);
+    await page.evaluate(() => {
+      // o navegador some com a tela cheia (Esc/voltar) e avisa por fullscreenchange
+      (document as unknown as { exitFullscreen: () => Promise<void> }).exitFullscreen().then(() => document.dispatchEvent(new Event('fullscreenchange')));
+    });
+    await expect(page.getByRole('button', { name: 'Tela cheia e girar' })).toBeVisible();
+    await tocar(page, '7');
+    await expect(visor(page)).toHaveText('7');
+    expect((await chamadas(page)).filter((c) => c === 'fs')).toHaveLength(1);
+  });
+
+  test('segurança de área: com entalhe/barra de gestos simulados as teclas ficam dentro da área útil', async ({ page }) => {
+    await page.goto('/#/app/hp12c');
+    await page.evaluate(({ sai }) => {
+      const s = document.documentElement.style;
+      s.setProperty('--hp-sai-l', `${sai.l}px`); s.setProperty('--hp-sai-r', `${sai.r}px`);
+      s.setProperty('--hp-sai-t', `${sai.t}px`); s.setProperty('--hp-sai-b', `${sai.b}px`);
+    }, SAFE);
+    await page.getByRole('button', { name: /Entrar em modo 12C/ }).tap();
+    const m = await page.evaluate(() => {
+      const r = [...document.querySelectorAll('.hp-tecla, .hp-visor, .hp-ico')].map((e) => e.getBoundingClientRect());
+      const raiz = document.querySelector('.hp-raiz') as HTMLElement;
+      return { minX: Math.min(...r.map((b) => b.left)), maxX: Math.max(...r.map((b) => b.right)), maxY: Math.max(...r.map((b) => b.bottom)), minH: Math.min(...[...document.querySelectorAll('.hp-tecla')].map((e) => e.getBoundingClientRect().height)), sh: raiz.scrollHeight, ch: raiz.clientHeight };
+    });
+    expect(m.minX).toBeGreaterThanOrEqual(SAFE.sai.l);
+    expect(m.maxX).toBeLessThanOrEqual(844 - SAFE.sai.r);
+    expect(m.maxY).toBeLessThanOrEqual(390 - SAFE.sai.b);
+    expect(m.minH).toBeGreaterThanOrEqual(44);
+    expect(m.sh).toBeLessThanOrEqual(m.ch);
+  });
+
+  test('TVM por toque: 100000 PV, 1 i, 360 n, PMT = valor do core', async ({ page }) => {
+    await entrar(page);
+    await tocar(page, '1', '0', '0', '0', '0', '0', 'PV', '1', 'i', '3', '6', '0', 'n', 'PMT');
+    const core = new Calculadora12C();
+    ['1', '0', '0', '0', '0', '0', 'PV', '1', 'i', '3', '6', '0', 'n', 'PMT'].forEach((k) => core.tecla(k));
+    expect(core.estado().display).toBe('-1.028,61');
+    await expect(visor(page)).toHaveText(core.estado().display);
+    await expect(page.locator('[data-ind="FIX"]')).toHaveText('FIX 2');
+  });
+
+  test('RPN: 2 ENTER 3 + = 5,00; f/g acendem indicadores; erro aparece', async ({ page }) => {
+    await entrar(page);
+    await tocar(page, '2', 'ENTER', '3', 'add');
+    await expect(visor(page)).toHaveText('5,00');
+    await tocar(page, 'f');
+    await expect(page.locator('[data-ind="f"]')).toHaveAttribute('data-on', 'true');
+    await tocar(page, 'g');
+    await expect(page.locator('[data-ind="g"]')).toHaveAttribute('data-on', 'true');
+    await expect(page.locator('[data-ind="f"]')).toHaveAttribute('data-on', 'false');
+    await tocar(page, '8'); // g 8 = END; g 7 = BEG
+    await tocar(page, 'g', '7');
+    await expect(page.locator('[data-ind="BEG"]')).toHaveAttribute('data-on', 'true');
+    await tocar(page, 'CLx', '0', 'div'); // x/0 → Error 0
+    await tocar(page, 'ENTER', '0', 'div');
+    await expect(visor(page)).toHaveText(/Error \d/);
+  });
+
+  test('teclado físico e leitor de tela (aria-live com debounce)', async ({ page }) => {
+    await entrar(page);
+    await page.keyboard.type('2');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('3');
+    await page.keyboard.type('+');
+    await expect(visor(page)).toHaveText('5,00');
+    await expect(page.getByTestId('hp12c-anuncio')).toHaveText('Visor 5,00');
+    expect(await page.getByTestId('hp12c-anuncio').getAttribute('aria-live')).toBe('polite');
+    await page.keyboard.press('Backspace');
+    await expect(visor(page)).toHaveText('0,00');
+  });
+
+  test('cada tecla tem aria-label; o estado persiste no aparelho (localStorage)', async ({ page }) => {
+    await entrar(page);
+    const sem = await page.locator('.hp-tecla').evaluateAll((els) => els.filter((e) => !e.getAttribute('aria-label')).length);
+    expect(sem).toBe(0);
+    await expect(page.getByRole('button', { name: 'PMT, pagamento' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'n, tempo (número de períodos)' })).toBeVisible();
+    await tocar(page, '4', '2');
+    await page.reload();
+    await page.getByRole('button', { name: 'Continuar sem tela cheia' }).tap();
+    await expect(visor(page)).toHaveText('42');
+  });
+
+  test('ajuda em bottom sheet traz o fluxo básico e a nota de não afiliação', async ({ page }) => {
+    await entrar(page);
+    await page.getByRole('button', { name: 'Ajuda da 12C' }).tap();
+    const d = page.getByRole('dialog', { name: 'Como usar a 12C' });
+    await expect(d).toBeVisible();
+    await expect(d).toContainText('ENTER');
+    await expect(d).toContainText('não afiliado à Hewlett-Packard');
+    const caixa = (await d.boundingBox())!;
+    expect(caixa.y + caixa.height).toBeLessThanOrEqual(390 + 1);
+    await page.keyboard.press('Escape');
+    await expect(d).toHaveCount(0);
+  });
+});
+
+test.describe('Etapa 12 · retrato 390x844', () => {
+  test('sem lock/fullscreen: overlay "Gire o celular" em retrato e a paisagem aparece ao girar', async ({ page }) => {
+    await page.addInitScript(MOCK_SEM_API); await apiVazia(page);
+    await page.goto('/#/app/calculadora');
+    await page.locator('[data-bottom-nav]').getByRole('button', { name: 'HP 12C' }).tap();
+    const gire = page.getByRole('dialog', { name: 'Gire o celular' });
+    await expect(gire).toBeVisible();
+    await expect(gire).toContainText('Gire o celular');
+    expect(await chamadas(page)).toEqual([]);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(gire).toHaveCount(0);
+    await expect(page.locator('.hp-tecla')).toHaveCount(39);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(gire).toBeVisible();
+    // escape: usar em pé, com rolagem
+    await gire.getByRole('button', { name: /Usar em pé/ }).tap();
+    await expect(gire).toHaveCount(0);
+    await expect(page.locator('.hp-tecla').first()).toBeVisible();
+  });
+
+  test('animação do "gire" respeita prefers-reduced-motion', async ({ page }) => {
+    await page.addInitScript(MOCK_SEM_API); await apiVazia(page);
+    await page.goto('/#/app/calculadora');
+    const anim = () => page.locator('.hp-gire-icone').evaluate((e) => getComputedStyle(e).animationName);
+    await page.locator('[data-bottom-nav]').getByRole('button', { name: 'HP 12C' }).tap();
+    await expect(page.locator('.hp-gire-icone')).toBeVisible();
+    expect(await anim()).toBe('hp-gira');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await anim()).toBe('none');
+  });
+
+  for (const w of [390, 320]) {
+    test(`botão 12C visível e inteiro na barra inferior (${w}px)`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: w === 320 ? 568 : 844 });
+      await apiVazia(page);
+      await page.goto('/#/app/calculadora');
+      const nav = page.locator('[data-bottom-nav]');
+      const b = nav.getByRole('button', { name: 'HP 12C' });
+      await expect(b).toBeVisible();
+      const r = (await b.boundingBox())!;
+      expect(r.width).toBeGreaterThanOrEqual(44);
+      expect(r.height).toBeGreaterThanOrEqual(44);
+      expect(r.x).toBeGreaterThanOrEqual(0);
+      expect(r.x + r.width).toBeLessThanOrEqual(w);
+      const rot = await nav.locator('button span[aria-hidden]').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 0.5).map((e) => e.textContent));
+      expect(rot, 'rótulos da barra cortados').toEqual([]);
+      await expect(b.locator('svg')).toBeVisible();
+    });
+  }
+
+  test('menu "Mais" (gaveta) também lista a HP 12C e entra pelo toque', async ({ page }) => {
+    await page.addInitScript(MOCK_OK); await apiVazia(page);
+    await page.goto('/#/app/cambio');
+    await page.getByRole('button', { name: 'Mais seções' }).tap();
+    await page.getByRole('dialog', { name: 'Menu de seções' }).getByRole('button', { name: 'HP 12C' }).tap();
+    await expect.poll(() => chamadas(page)).toEqual(['fs', 'lock:landscape']);
+    await expect(page).toHaveURL(/#\/app\/hp12c/);
+  });
+
+  test('deep link / atalho: tela de entrada com botão grande; sem gesto não chama fullscreen', async ({ page }) => {
+    await page.addInitScript(MOCK_OK); await apiVazia(page);
+    await page.goto('/#/app/hp12c');
+    const botao = page.getByRole('button', { name: 'Entrar em modo 12C (tela cheia)' });
+    await expect(botao).toBeVisible();
+    expect((await botao.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+    expect(await chamadas(page)).toEqual([]);
+    await expect(page.locator('[data-hp12c]')).toHaveCount(0);
+    await botao.tap();
+    await expect.poll(() => chamadas(page)).toEqual(['fs', 'lock:landscape']);
+  });
+
+  test('o caminho /hp12c abre a aba (redireciona para o hash)', async ({ page }) => {
+    await apiVazia(page);
+    await page.goto('/hp12c');
+    await expect(page).toHaveURL(/\/#\/app\/hp12c$/);
+    await expect(page.getByRole('button', { name: /Entrar em modo 12C/ })).toBeVisible();
+    await expect(page).toHaveTitle(/HP 12C/);
+  });
+
+  test('desktop em retrato largo (≥700 px): sem overlay, mesmo layout', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 1000 });
+    await page.addInitScript(MOCK_SEM_API); await apiVazia(page);
+    await page.goto('/#/app/hp12c');
+    await page.getByRole('button', { name: 'Continuar sem tela cheia' }).click();
+    await expect(page.locator('.hp-tecla')).toHaveCount(39);
+    await expect(page.getByRole('dialog', { name: 'Gire o celular' })).toHaveCount(0);
+  });
+});
+
+test.describe('Etapa 12 · build / manifest', () => {
+  test('manifest gerado: orientation any, atalho HP 12C com ícone existente', () => {
+    const m = JSON.parse(readFileSync(join(DIST, 'manifest.webmanifest'), 'utf8'));
+    expect(m.orientation).toBe('any');
+    const s = m.shortcuts.find((x: { name: string }) => x.name === 'HP 12C');
+    expect(s).toBeTruthy();
+    expect(s.url).toBe('/#/app/hp12c');
+    expect(s.icons?.length).toBeGreaterThan(0);
+    for (const i of s.icons) expect(existsSync(join(DIST, i.src.replace(/^\//, ''))), i.src).toBe(true);
+    expect(m.shortcuts.length).toBe(5);
+  });
+});

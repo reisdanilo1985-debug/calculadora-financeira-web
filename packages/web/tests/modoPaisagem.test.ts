@@ -35,11 +35,12 @@ describe('modo paisagem (tela cheia + giro)', () => {
     const p = modo.entrar();
     expect(chamadas).toEqual(['requestFullscreen']); // antes de qualquer await
     expect(modo.getEstado().entrou).toBe(true);
+    expect(modo.getEstado().tentando).toBe(true);
     const r = await p;
     expect(chamadas).toEqual(['requestFullscreen', 'lock']);
     expect(orientacao!.lock).toHaveBeenCalledWith('landscape');
     expect(r).toEqual({ telaCheia: true, travado: true });
-    expect(modo.getEstado()).toEqual({ entrou: true, telaCheia: true, travado: true });
+    expect(modo.getEstado()).toEqual({ entrou: true, telaCheia: true, travado: true, tentando: false });
     expect(doc.fullscreenElement).toBe(doc.documentElement);
   });
 
@@ -50,7 +51,7 @@ describe('modo paisagem (tela cheia + giro)', () => {
     modo.sair();
     await Promise.resolve();
     expect(chamadas).toEqual(['requestFullscreen', 'lock', 'unlock', 'exit']);
-    expect(modo.getEstado()).toEqual({ entrou: false, telaCheia: false, travado: false });
+    expect(modo.getEstado()).toEqual({ entrou: false, telaCheia: false, travado: false, tentando: false });
   });
 
   it('sair sem ter entrado não chama nada', () => {
@@ -96,7 +97,7 @@ describe('modo paisagem (tela cheia + giro)', () => {
     await modo.entrar();
     doc.fullscreenElement = null;
     ouvintes.fullscreenchange();
-    expect(modo.getEstado()).toEqual({ entrou: true, telaCheia: false, travado: false });
+    expect(modo.getEstado()).toEqual({ entrou: true, telaCheia: false, travado: false, tentando: false });
     expect(chamadas.filter(c => c === 'requestFullscreen')).toHaveLength(1); // sem loop de reentrada
     expect(chamadas).toContain('unlock');
     // mudar de aba depois disso não tenta sair de novo da tela cheia
@@ -124,7 +125,7 @@ describe('modo paisagem (tela cheia + giro)', () => {
     const cancelar = modo.assinar(f);
     modo.continuarSemTelaCheia();
     expect(f).toHaveBeenCalledTimes(1);
-    expect(modo.getEstado()).toEqual({ entrou: true, telaCheia: false, travado: false });
+    expect(modo.getEstado()).toEqual({ entrou: true, telaCheia: false, travado: false, tentando: false });
     cancelar();
     modo.sair();
     expect(f).toHaveBeenCalledTimes(1);

@@ -1,0 +1,72 @@
+import { describe, it, expect } from 'vitest';
+import fc from 'fast-check';
+import { Calculadora12C } from '@correcao/core';
+import { TECLAS, codigoDoTeclado } from '@/components/hp12c/teclas';
+
+const estadoApos = (...cods: string[]) => { const c = new Calculadora12C(); cods.forEach(k => c.tecla(k)); return c.serializar(); };
+
+describe('layout 12C', () => {
+  it('40 teclas físicas na grade 10×4 (ENTER ocupa duas linhas → 39 botões... + metade de baixo)', () => {
+    // 10 colunas × 4 linhas = 40 células; ENTER ocupa 2 → 39 botões
+    expect(TECLAS).toHaveLength(39);
+    expect(new Set(TECLAS.map(t => t.id)).size).toBe(39);
+  });
+  it('toda tecla tem aria-label descritivo', () => {
+    for (const t of TECLAS) expect(t.aria.length).toBeGreaterThan(0);
+    expect(TECLAS.find(t => t.id === 'n')!.aria).toBe('n, tempo (número de períodos)');
+    expect(TECLAS.find(t => t.id === 'PMT')!.aria).toBe('PMT, pagamento');
+  });
+  it('legenda f/g exibida = função que o motor executa (f+tecla ≡ código direto da legenda)', () => {
+    const DIRETO: Record<string, string> = {
+      AMORT: 'AMORT', NPV: 'NPV', RND: 'RND', IRR: 'IRR', SL: 'SL', SOYD: 'SOYD', DB: 'DB', 'CLΣ': 'CLEAR_SIGMA', REG: 'CLEAR_REG', FIN: 'CLEAR_FIN',
+      '12×': '12x', '12÷': '12÷', CF0: 'CF0', CFj: 'CFj', Nj: 'Nj', BEG: 'BEG', END: 'END', 'D.MY': 'D.MY', 'M.DY': 'M.DY', 'ΔDYS': 'DDYS', DATE: 'DATE',
+      '√x': '√x', 'eˣ': 'e^x', LN: 'LN', FRAC: 'FRAC', INTG: 'INTG', 'x̄': 'MEDIA', s: 'DESVIO', 'ŷ,r': 'YR', 'x̄w': 'XW', 'n!': 'FAT', 'Σ−': 'SIGMA-', LSTx: 'LSTx',
+    };
+    for (const t of TECLAS) {
+      // um valor em x para as funções não falharem por falta de operando
+      const prep = ['5', 'ENTER', '3', 'ENTER', '2'];
+      if (t.f) expect(DIRETO[t.f], `legenda f ${t.f}`).toBeDefined();
+      if (t.g) expect(DIRETO[t.g], `legenda g ${t.g}`).toBeDefined();
+      if (t.f) expect(estadoApos(...prep, 'f', t.codigo), `f ${t.id}`).toBe(estadoApos(...prep, DIRETO[t.f]));
+      if (t.g) {
+        const cod = t.codigoG ?? t.codigo;
+        expect(estadoApos(...prep, 'g', cod), `g ${t.id}`).toBe(estadoApos(...prep, DIRETO[t.g]));
+      }
+    }
+  });
+});
+
+describe('teclado físico', () => {
+  it('mapeia dígitos, operadores, Enter, Backspace/Esc, f e g', () => {
+    expect(codigoDoTeclado({ key: '7' })).toBe('7');
+    expect(codigoDoTeclado({ key: ',' })).toBe('.');
+    expect(codigoDoTeclado({ key: '*' })).toBe('*');
+    expect(codigoDoTeclado({ key: 'Enter' })).toBe('ENTER');
+    expect(codigoDoTeclado({ key: 'Backspace' })).toBe('CLx');
+    expect(codigoDoTeclado({ key: 'Escape' })).toBe('CLx');
+    expect(codigoDoTeclado({ key: 'f' })).toBe('f');
+    expect(codigoDoTeclado({ key: 'a' })).toBeNull();
+    expect(codigoDoTeclado({ key: 'c', ctrlKey: true })).toBeNull();
+  });
+});
+
+describe('fluxo pela UI = motor', () => {
+  it('2 ENTER 3 + = 5 e TVM 100000 PV, 1 i, 360 n → PMT', () => {
+    const c = new Calculadora12C();
+    ['2', 'ENTER', '3', '+'].forEach(k => c.tecla(k));
+    expect(c.estado().display).toBe('5,00');
+    const d = new Calculadora12C();
+    ['1', '0', '0', '0', '0', '0', 'PV', '1', 'i', '3', '6', '0', 'n', 'PMT'].forEach(k => d.tecla(k));
+    expect(d.estado().display).toBe('-1.028,61');
+  });
+  it('propriedade: serializar/restaurar após qualquer sequência de teclas dá o mesmo visor (persistência local)', () => {
+    const cods = TECLAS.map(t => t.codigo);
+    fc.assert(fc.property(fc.array(fc.constantFrom(...cods), { maxLength: 30 }), (seq) => {
+      const c = new Calculadora12C();
+      for (const k of seq) c.tecla(k);
+      const r = Calculadora12C.restaurar(c.serializar());
+      expect(r.estado().display).toBe(c.estado().display);
+      expect(r.serializar()).toBe(c.serializar());
+    }), { numRuns: 200 });
+  });
+});
