@@ -35,10 +35,11 @@ const THESIS_COLORS: Record<string, string> = {
  * a fonte e, no limite, quebram em outra linha (`overflow-wrap:anywhere`). Nunca "…".
  */
 function tamanhoValor(value: string, size: 'normal' | 'large' | 'small'): string {
+  // fonte mono (≈0,6 em por caractere) em célula de meia largura no celular: reduz antes de quebrar o número
   const n = value.length;
-  if (size === 'large') return n > 18 ? 'text-lg' : n > 14 ? 'text-xl' : 'text-2xl';
-  if (size === 'small') return n > 18 ? 'text-sm' : n > 14 ? 'text-base' : 'text-lg';
-  return n > 18 ? 'text-base' : n > 14 ? 'text-lg' : 'text-xl';
+  if (n >= 12) return 'text-base';
+  if (n >= 10) return 'text-lg';
+  return size === 'large' ? 'text-2xl' : size === 'small' ? 'text-lg' : 'text-xl';
 }
 
 export function StatCard({

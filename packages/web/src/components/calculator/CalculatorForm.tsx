@@ -617,7 +617,7 @@ export function CalculatorForm({ onResult, onClear, restaurar, acaoHistorico }: 
               <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
               Parâmetros do cálculo
             </CardTitle>
-            {acaoHistorico}
+            <div className="mr-11">{acaoHistorico}</div>
           </div>
         </CardHeader>
         <CardContent className="space-y-0 p-0">
