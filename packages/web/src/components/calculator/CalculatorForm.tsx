@@ -71,7 +71,7 @@ function RateModeToggle({
       aria-label="Periodicidade da taxa"
       value={value}
       onChange={onChange}
-      className="shrink-0 w-28"
+      className="segmentos-compacto shrink-0 w-32"
       options={[{ value: 'aa' as RateMode, label: 'a.a.' }, { value: 'am' as RateMode, label: 'a.m.' }]}
     />
   );
@@ -896,22 +896,13 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
                     )}
                     <div className="space-y-2">
                       <Label>Sistema de Amortização</Label>
-                      <div className="grid grid-cols-1 gap-1.5">
-                        {(['SAC', 'PRICE', 'BULLET'] as AmortizationSystem[]).map(sys => (
-                          <button
-                            key={sys}
-                            onClick={() => setAmortizationSystem(sys)}
-                            className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm border transition-colors text-left ${
-                              amortizationSystem === sys
-                                ? 'bg-primary/20 border-primary/50 text-primary font-medium'
-                                : 'border-white/10 hover:bg-white/5 text-muted-foreground'
-                            }`}
-                          >
-                            {amortizationSystem === sys && <div className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />}
-                            {AMORT_SYSTEM_LABELS[sys]}
-                          </button>
-                        ))}
-                      </div>
+                      <Segmented
+                        aria-label="Sistema de Amortização"
+                        value={amortizationSystem}
+                        onChange={(v: AmortizationSystem) => setAmortizationSystem(v)}
+                        className="segmentos-1col"
+                        options={(['SAC', 'PRICE', 'BULLET'] as AmortizationSystem[]).map(sys => ({ value: sys, label: AMORT_SYSTEM_LABELS[sys] }))}
+                      />
                     </div>
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
@@ -1071,25 +1062,18 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
                         Composição / Spread
                         <span className="text-muted-foreground font-normal">(opcional)</span>
                       </Label>
-                      <div className="flex gap-2 flex-wrap mb-2">
-                        {[
+                      <Segmented
+                        variante="chips"
+                        className="mb-2"
+                        aria-label="Composição / Spread"
+                        value={spreadMode}
+                        onChange={(v: string) => setSpreadMode(v as any)}
+                        options={[
                           { value: 'none', label: 'Nenhum' },
                           { value: 'percentage', label: '% do Índice' },
                           { value: 'additive', label: 'Índice + taxa' },
-                        ].map(opt => (
-                          <button
-                            key={opt.value}
-                            onClick={() => setSpreadMode(opt.value as any)}
-                            className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors ${
-                              spreadMode === opt.value
-                                ? 'bg-primary text-primary-foreground border-primary'
-                                : 'border-white/10 hover:bg-white/5'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
+                        ]}
+                      />
                       {spreadMode !== 'none' && (
                         <div className="flex items-center gap-2">
                           <NumberField
@@ -1157,22 +1141,15 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
                   </div>
                   <div className="space-y-1.5">
                     <Label className="text-sm">Tipo de Capitalização</Label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {(['COMPOSTA', 'SIMPLES'] as const).map(t => (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => setInterestType(t)}
-                          className={`rounded-lg border px-3 py-2 text-sm text-left transition-colors ${
-                            interestType === t
-                              ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
-                              : 'border-white/10 text-muted-foreground hover:bg-white/5'
-                          }`}
-                        >
-                          {t === 'COMPOSTA' ? 'Juros Compostos' : 'Juros Simples'}
-                        </button>
-                      ))}
-                    </div>
+                    <Segmented
+                      aria-label="Tipo de Capitalização"
+                      value={interestType}
+                      onChange={(v: 'COMPOSTA' | 'SIMPLES') => setInterestType(v)}
+                      options={[
+                        { value: 'COMPOSTA', label: 'Juros Compostos' },
+                        { value: 'SIMPLES', label: 'Juros Simples' },
+                      ]}
+                    />
                   </div>
                 </Section>
             )}

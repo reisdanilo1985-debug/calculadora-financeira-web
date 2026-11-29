@@ -433,7 +433,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
 
               {scenario.indexType !== 'PREFIXADA' && (
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex gap-1.5">
+                  <div className="chips" role="group" aria-label="Composição do indexador">
                     {COMPOSITION_OPTIONS.map(opt => (
                       <button
                         key={opt.value}
@@ -444,29 +444,19 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
                             updateScenario(idx, { composition: opt.value, compositionValue: undefined });
                           }
                         }}
-                        className={`text-xs px-2 py-0.5 rounded border transition-colors ${
-                          scenario.composition === opt.value
-                            ? 'border-primary bg-primary/10 text-primary'
-                            : 'border-border/50 text-muted-foreground hover:border-border hover:text-foreground'
-                        }`}
                       >
                         {opt.label}
                       </button>
                     ))}
                   </div>
                   {scenario.composition === 'additive' && spreadAllowsMonthly(scenario.indexType) && (
-                    <div className="inline-flex rounded border border-border/50 overflow-hidden" role="group" aria-label="Unidade da taxa do spread">
+                    <div className="segmentos segmentos-compacto w-32" style={{ '--segmentos-cols': 2 } as React.CSSProperties} role="group" aria-label="Unidade da taxa do spread">
                       {(['aa', 'am'] as const).map(m => (
                         <button
                           key={m}
                           type="button"
                           aria-pressed={scenario.spreadRateMode === m}
                           onClick={() => updateScenario(idx, { spreadRateMode: m })}
-                          className={`text-xs px-2 py-0.5 transition-colors ${
-                            scenario.spreadRateMode === m
-                              ? 'bg-primary/10 text-primary'
-                              : 'text-muted-foreground hover:text-foreground'
-                          }`}
                         >
                           {m === 'aa' ? 'a.a.' : 'a.m.'}
                         </button>

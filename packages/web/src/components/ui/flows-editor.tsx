@@ -34,7 +34,7 @@ const dataBr = (iso: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/$
 /** R$ | % no mesmo visual do seletor a.a. | a.m. */
 function UnidadeToggle({ value, onChange }: { value: UnidadeFluxo; onChange: (u: UnidadeFluxo) => void }) {
   return (
-    <div className="inline-flex rounded-md border border-white/10 overflow-hidden shrink-0" role="group" aria-label="Unidade do valor">
+    <div className="segmentos segmentos-compacto shrink-0 w-24" style={{ '--segmentos-cols': 2 } as React.CSSProperties} role="group" aria-label="Unidade do valor">
       {(['R$', '%'] as const).map(u => (
         <button
           key={u}
@@ -42,11 +42,6 @@ function UnidadeToggle({ value, onChange }: { value: UnidadeFluxo; onChange: (u:
           aria-pressed={value === u}
           title={u === '%' ? 'Percentual do saldo na data' : 'Valor em reais'}
           onClick={() => onChange(u)}
-          className={`px-2.5 py-1.5 text-xs font-medium transition-colors ${
-            value === u
-              ? 'bg-primary text-primary-foreground'
-              : 'text-muted-foreground hover:bg-white/5'
-          }`}
         >
           {u}
         </button>
@@ -110,7 +105,7 @@ function GeradorPeriodicos({
           <div className="flex gap-1.5">
             <Input
               type="text" inputMode="decimal" autoComplete="off"
-              className="flex-1 font-mono tabular-nums text-base"
+              className="flex-1 min-w-[112px] font-mono tabular-nums text-base"
               value={valor}
               onChange={e => setValor(e.target.value)}
               placeholder="valor (± )"
@@ -192,8 +187,8 @@ export function FlowsEditor({
 
       {rows.map((r, i) => (
         <div key={i}>
-          <div className="flex items-center gap-2">
-            <div className="flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex-1 min-w-[132px]">
               <DateInputBR value={r.date || ''} onChange={iso => update(i, { date: iso })} placeholder="dd/mm/aaaa" />
             </div>
             {/* type="text" + leitura pt-BR: "-10.000" = −10.000 (o type="number" lia −10). */}
@@ -201,7 +196,7 @@ export function FlowsEditor({
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              className="flex-1 font-mono tabular-nums text-base"
+              className="flex-1 min-w-[112px] font-mono tabular-nums text-base"
               value={paraTexto(r.amount)}
               onChange={e => update(i, { amount: e.target.value })}
               onBlur={() => onBlurLinha(i)}
@@ -214,7 +209,7 @@ export function FlowsEditor({
             <button
               type="button"
               onClick={() => remove(i)}
-              className="text-muted-foreground hover:text-destructive p-1"
+              className="text-muted-foreground hover:text-destructive h-11 w-11 flex items-center justify-center"
               title="Remover"
             >
               <Trash2 className="h-4 w-4" />
