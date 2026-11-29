@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getMarketPulse, MarketAsset } from '@/lib/api';
-import { ArrowUpRight, ArrowDownRight, Activity } from 'lucide-react';
+import { Activity } from 'lucide-react';
 import { fmtPct } from '@/lib/formatacao';
 
 /** Recolhe o ticker ao rolar (libera 32 px de tela útil no celular). */
@@ -58,18 +58,18 @@ function TickerConteudo() {
   if (pulse.length === 0) {
     // Mesma altura (32px) em todos os estados: o espaçador do cabeçalho fixo depende dela
     return (
-      <div className="h-8 bg-black/50 border-b border-white/10 flex items-center justify-center">
+      <div className="h-8 bg-background border-b border-border flex items-center justify-center">
         {!loading && failed ? (
           <span className="text-[11px] font-mono text-muted-foreground">Cotações indisponíveis</span>
         ) : (
-          <Activity className="h-4 w-4 text-primary animate-pulse" />
+          <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
         )}
       </div>
     );
   }
 
   return (
-    <div className="h-8 overflow-hidden bg-black/80 border-b border-primary/20 relative group">
+    <div className="h-8 overflow-hidden bg-background border-b border-border relative group">
       {/* leitura assistiva: uma única vez, em lista, sem a animação */}
       <ul className="sr-only">
         {pulse.map(a => (
@@ -82,11 +82,10 @@ function TickerConteudo() {
         {[...pulse, ...pulse, ...pulse].map((asset, i) => {
           const isUp = asset.change >= 0;
           return (
-            <div key={`${asset.symbol}-${i}`} className="flex items-center mx-4 gap-2 text-[11px] font-mono shrink-0">
-              <span className="text-muted-foreground font-semibold tracking-wider">{asset.name}</span>
+            <div key={`${asset.symbol}-${i}`} className="flex items-center mx-4 gap-2 text-[11px] num shrink-0">
+              <span className="text-muted-foreground tracking-wider">{asset.name}</span>
               <span className="text-foreground">{formatValue(asset)}</span>
-              <span className={`flex items-center ${isUp ? 'text-emerald-400' : 'text-rose-400'}`}>
-                {isUp ? <ArrowUpRight className="h-3 w-3 mr-0.5" /> : <ArrowDownRight className="h-3 w-3 mr-0.5" />}
+              <span className={isUp ? 'text-up' : 'text-erro'}>
                 {fmtPct(asset.changePercent, 2, { sinal: true })}
               </span>
             </div>

@@ -22,15 +22,15 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
   const moreActive = !PRIMARY_TABS.includes(activeTab);
 
   const itemClass = (active: boolean) =>
-    `w-full h-full flex flex-col items-center justify-center gap-0.5 text-xs font-medium leading-none transition-colors active:scale-95 ${
-      active ? 'text-primary' : 'text-muted-foreground'
+    `w-full h-full flex flex-col items-center justify-center gap-0.5 text-xs font-semibold uppercase tracking-[0.06em] leading-none ${
+      active ? 'text-primary shadow-[inset_0_2px_0_hsl(var(--primary))]' : 'text-muted-foreground'
     }`;
 
   return (
     <nav
       aria-label="Navegação principal"
       data-bottom-nav
-      className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-background/95"
+      className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <ul className="grid grid-cols-5" style={{ height: BOTTOM_NAV_HEIGHT }}>

@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ArrowRight, TrendingUp } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { LiveTickerBar } from '@/components/dashboard/LiveTickerBar';
 import { HeroSection } from '@/components/landing/HeroSection';
 import { TerminalPreview } from '@/components/landing/TerminalPreview';
@@ -36,10 +36,10 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       {/* ── Cabeçalho: ticker real + navbar da landing ── */}
       <div className="sticky top-0 z-50 bg-background" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <LiveTickerBar />
-        <header className="border-b border-white/5 bg-background/80">
+        <header className="border-b border-border bg-card">
           <div className="max-w-[1200px] mx-auto h-16 flex items-center justify-between px-4 sm:px-6">
             <div className="flex items-center gap-2.5 min-w-0">
-              <TrendingUp className="h-5 w-5 text-primary shrink-0" />
+              <span aria-hidden="true" className="marca-logo" />
               <span className="font-bold text-base sm:text-lg text-foreground tracking-tight truncate">
                 Correção Financeira
               </span>

@@ -12,9 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import {
-  Accordion, AccordionItem, AccordionTrigger, AccordionContent,
-} from '@/components/ui/accordion';
+import { Section, Segmented, Panel } from '@/components/ui/instrumento';
 import { DateInputBR } from '@/components/ui/date-input-br';
 import { ActionBar } from '@/components/ui/action-bar';
 import { FuturePremisesModal, FuturePremise } from './FuturePremisesModal';
@@ -27,7 +25,8 @@ import {
   runCalculation, CalculationResult, CalculationRequest,
   ThesisType, GracePeriodType, AmortizationSystem, Periodicity,
 } from '@/lib/api';
-import { INDEX_LABELS, BASIS_LABELS, formatCurrency } from '@/lib/utils';
+import { INDEX_LABELS, BASIS_LABELS, formatCurrency, exibirSeData } from '@/lib/utils';
+import { fmtBRL, fmtNum, fmtTaxa } from '@/lib/formatacao';
 import { toAnnual, RateMode } from '@/lib/rateConversion';
 import { hojeISO, somarMesesISO } from '@/lib/datas';
 import axios from 'axios';
@@ -48,22 +47,13 @@ function RateModeToggle({
   onChange: (v: RateMode) => void;
 }) {
   return (
-    <div className="inline-flex rounded-md border border-white/10 overflow-hidden shrink-0">
-      {(['aa', 'am'] as const).map(m => (
-        <button
-          key={m}
-          type="button"
-          onClick={() => onChange(m)}
-          className={`px-2.5 py-1.5 text-xs font-medium transition-colors ${
-            value === m
-              ? 'bg-primary text-primary-foreground'
-              : 'text-muted-foreground hover:bg-white/5'
-          }`}
-        >
-          {m === 'aa' ? 'a.a.' : 'a.m.'}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      aria-label="Periodicidade da taxa"
+      value={value}
+      onChange={onChange}
+      className="shrink-0 w-28"
+      options={[{ value: 'aa' as RateMode, label: 'a.a.' }, { value: 'am' as RateMode, label: 'a.m.' }]}
+    />
   );
 }
 
@@ -499,95 +489,87 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
   const isT5 = thesis === 'CORRECAO_COM_JUROS';
   const isStandardCorrection = !isT2 && !isT4;
 
-  // Figure out which accordion sections to default-open
-  const defaultAccordion = ['tese', 'params'];
+
+
+  // ── Seções numeradas (mockup 02): quais estão abertas e o resumo de cada uma quando fechada ──
+  const [abertas, setAbertas] = useState<string[]>(['tese', 'params']);
+  const idsSecoes = [
+    'tese', 'params',
+    ...(isStandardCorrection ? ['montante'] : []),
+    ...(isT3 ? ['carencia'] : []),
+    ...(isT5 ? ['juros'] : []),
+    ...(isStandardCorrection ? ['avancado'] : []),
+  ];
+  const sec = (id: string, titulo: string, resumo: string) => ({
+    id,
+    titulo,
+    resumo,
+    n: String(idsSecoes.indexOf(id) + 1).padStart(2, '0'),
+    aberta: abertas.includes(id),
+    onAlternar: () => setAbertas(a => (a.includes(id) ? a.filter(x => x !== id) : [...a, id])),
+  });
+  const dataCurta = (iso: string) => (iso ? exibirSeData(iso) : '—');
+  const moedaMontante = indexType === 'SOFR' ? 'USD' : 'R$';
+  const rotuloIndice = INDEX_LABELS[indexType] ?? indexType;
+  const todasTeses = [...CORRECTIONS_GROUP, ...ADVANCED_GROUP];
+  const resumoTese = `${todasTeses.find(t => t.value === thesis)?.label ?? ''} · ${todasTeses.find(t => t.value === thesis)?.desc ?? ''}`;
+  const resumoParams = isT4
+    ? `${amount > 0 ? `${fmtBRL(amount)} · ` : ''}${AMORT_SYSTEM_LABELS[amortizationSystem].split(' — ')[0]} · ${numberOfPeriods} ${PERIODO_PLURAL[installmentPeriodicity]}`
+    : isT2
+      ? `ref ${dataCurta(referenceDate || startDate)} · ${discountRate === undefined ? 'taxa —' : `${fmtTaxa(discountRate)} ${discountRateMode === 'aa' ? 'a.a.' : 'a.m.'}`} · ${fluxosDcf().length} fluxo${fluxosDcf().length === 1 ? '' : 's'}`
+      : `${rotuloIndice} · ${BASIS_LABELS[basis] ?? basis} · ${dataCurta(startDate)} → ${dataCurta(endDate)}`;
+  const resumoMontante = `${amount > 0 ? (indexType === 'SOFR' ? `USD ${fmtNum(amount)}` : fmtBRL(amount)) : `${moedaMontante} —`} · ${
+    spreadMode === 'percentage' ? `${fmtTaxa(spreadValue)} do ${rotuloIndice}`
+      : spreadMode === 'additive' ? `${rotuloIndice} + ${fmtTaxa(spreadValue)} a.a.`
+        : 'sem spread'}`;
+  const resumoCarencia = `${GRACE_TYPE_LABELS[gracePeriodType].split(' — ')[0]} · até ${dataCurta(gracePeriodEndDate)}`;
+  const resumoJuros = interestRate > 0
+    ? `${fmtTaxa(interestRate)} ${interestRateMode === 'aa' ? 'a.a.' : 'a.m.'} · ${interestType === 'SIMPLES' ? 'simples' : 'composta'}`
+    : 'taxa —';
+  const resumoAvancado = lancamentosAmort.length > 0
+    ? `${lancamentosAmort.length} lançamento${lancamentosAmort.length > 1 ? 's' : ''}`
+    : 'nenhum evento';
 
   return (
     <>
-      <Card className="animate-fade-in bg-transparent border-0 shadow-none">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-xl">
-            <Calculator className="h-5 w-5 text-primary" />
-            Parâmetros do Cálculo
+      <Card className="animate-fade-in bg-transparent border-0">
+        <CardHeader className="p-0 pb-3">
+          <CardTitle className="lbl flex items-center gap-2">
+            <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
+            Parâmetros do cálculo
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-0">
-          <Accordion defaultOpen={defaultAccordion} className="space-y-1">
+        <CardContent className="space-y-0 p-0">
+          <div className="grid gap-2">
 
             {/* ═══════════════════════════════════════════════════════════════
                 SEÇÃO 1: TESE DE CÁLCULO
             ═══════════════════════════════════════════════════════════════ */}
-            <AccordionItem id="tese" className="rounded-lg border border-white/5 bg-white/[0.02] overflow-hidden">
-              <div className="px-3 py-2.5 border-l-2 border-primary/40">
-                <AccordionTrigger id="tese">
-                  Tese de Cálculo
-                </AccordionTrigger>
-              </div>
-              <AccordionContent id="tese" className="px-3 pb-3 space-y-3">
-                {/* Grupo: Correções */}
-                <div className="space-y-1.5">
-                  <span className="text-xs font-semibold uppercase tracking-widest text-primary">Correções</span>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {CORRECTIONS_GROUP.map(opt => {
-                      const Icon = opt.icon;
-                      const active = thesis === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          onClick={() => handleThesisChange(opt.value)}
-                          className={`flex flex-col items-center gap-1 px-2 py-2.5 rounded-lg border text-center transition-all ${
-                            active
-                              ? 'bg-primary/15 border-primary/50 text-primary'
-                              : 'border-white/5 hover:bg-white/5 hover:border-white/10 text-muted-foreground'
-                          }`}
-                        >
-                          <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
-                          <span className={`text-xs font-medium leading-tight ${active ? 'text-foreground' : ''}`}>{opt.label}</span>
-                          <span className={`text-xs leading-tight ${active ? "text-foreground/85" : "text-muted-foreground"}`}>{opt.desc}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+            <Section {...sec('tese', 'Tese de Cálculo', resumoTese)}>
+                <div className="grid gap-1.5">
+                  <span className="lbl text-primary">Correções</span>
+                  <Segmented
+                    aria-label="Tese de correção"
+                    value={thesis}
+                    onChange={handleThesisChange}
+                    options={CORRECTIONS_GROUP.map(o => ({ value: o.value, label: o.label, dica: o.desc }))}
+                  />
                 </div>
-
-                {/* Grupo: Análise Avançada */}
-                <div className="space-y-1.5">
-                  <span className="text-xs font-semibold uppercase tracking-widest text-cyan-400">Análise Avançada</span>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {ADVANCED_GROUP.map(opt => {
-                      const Icon = opt.icon;
-                      const active = thesis === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          onClick={() => handleThesisChange(opt.value)}
-                          className={`flex flex-col items-center gap-1 px-2 py-2.5 rounded-lg border text-center transition-all ${
-                            active
-                              ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-400'
-                              : 'border-white/5 hover:bg-white/5 hover:border-white/10 text-muted-foreground'
-                          }`}
-                        >
-                          <Icon className={`h-4 w-4 ${active ? 'text-cyan-400' : 'text-muted-foreground'}`} />
-                          <span className={`text-xs font-medium leading-tight ${active ? 'text-foreground' : ''}`}>{opt.label}</span>
-                          <span className={`text-xs leading-tight ${active ? "text-foreground/85" : "text-muted-foreground"}`}>{opt.desc}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div className="grid gap-1.5">
+                  <span className="lbl text-primary">Análise avançada</span>
+                  <Segmented
+                    aria-label="Tese de análise avançada"
+                    value={thesis}
+                    onChange={handleThesisChange}
+                    options={ADVANCED_GROUP.map(o => ({ value: o.value, label: o.label, dica: o.desc }))}
+                  />
                 </div>
-              </AccordionContent>
-            </AccordionItem>
+              </Section>
 
             {/* ═══════════════════════════════════════════════════════════════
                 SEÇÃO 2: PARÂMETROS PRINCIPAIS (campos dinâmicos por tese)
             ═══════════════════════════════════════════════════════════════ */}
-            <AccordionItem id="params" className="rounded-lg border border-white/5 bg-white/[0.02] overflow-hidden">
-              <div className="px-3 py-2.5 border-l-2 border-primary/40">
-                <AccordionTrigger id="params" subtitle={isT4 ? 'Principal · Taxa · Sistema' : isT2 ? 'Data · Taxa · Fluxos' : 'Indexador · Montante · Período'}>
-                  {isT4 ? 'Fluxo Completo' : isT2 ? 'Valor Presente (DCF)' : 'Indexador e Período'}
-                </AccordionTrigger>
-              </div>
-              <AccordionContent id="params" className="px-3 pb-3 space-y-4">
+            <Section {...sec('params', isT4 ? 'Fluxo Completo' : isT2 ? 'Valor Presente (DCF)' : 'Indexador e Período', resumoParams)}>
 
                 {/* ── T2: Valor Presente (DCF) ── */}
                 {isT2 && (
@@ -620,20 +602,13 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                           <Info className="h-3 w-3 text-muted-foreground" />
                         </span>
                       </Label>
-                      <div className="flex gap-2 flex-wrap">
-                        {[252, 360, 365].map(b => (
-                          <button
-                            key={b}
-                            title={BASIS_TOOLTIPS[b]}
-                            onClick={() => setBasis(b)}
-                            className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors ${
-                              basis === b ? 'bg-primary text-primary-foreground border-primary' : 'border-white/10 hover:bg-white/5 text-muted-foreground'
-                            }`}
-                          >
-                            {BASIS_LABELS[b]}
-                          </button>
-                        ))}
-                      </div>
+                      <Segmented
+                        aria-label="Base de cálculo"
+                        variante="chips"
+                        value={basis}
+                        onChange={setBasis}
+                        options={[252, 360, 365].map(b => ({ value: b, label: BASIS_LABELS[b], title: BASIS_TOOLTIPS[b] }))}
+                      />
                     </div>
                     <div className="space-y-1.5">
                       <Label>
@@ -857,20 +832,13 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                           <Info className="h-3 w-3 text-muted-foreground" />
                         </span>
                       </Label>
-                      <div className="flex gap-2 flex-wrap">
-                        {selectedIndex.basis.map(b => (
-                          <button
-                            key={b}
-                            title={BASIS_TOOLTIPS[b]}
-                            onClick={() => setBasis(b)}
-                            className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors ${
-                              basis === b ? 'bg-primary text-primary-foreground border-primary' : 'border-white/10 hover:bg-white/5 text-muted-foreground'
-                            }`}
-                          >
-                            {BASIS_LABELS[b]}
-                          </button>
-                        ))}
-                      </div>
+                      <Segmented
+                        aria-label="Base de cálculo"
+                        variante="chips"
+                        value={basis}
+                        onChange={setBasis}
+                        options={selectedIndex.basis.map(b => ({ value: b, label: BASIS_LABELS[b], title: BASIS_TOOLTIPS[b] }))}
+                      />
                     </div>
 
                     {/* Período */}
@@ -880,22 +848,23 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                           <CalendarRange className="h-3.5 w-3.5" />
                           Período
                         </Label>
-                        <div className="flex gap-1">
-                          {QUICK_RANGES.map(r => (
-                            <button
-                              key={r.label}
-                              title={r.tooltip}
-                              onClick={() => {
-                                const { start, end } = r.getDates();
-                                setStartDate(start);
-                                setEndDate(end);
-                              }}
-                              className="px-2 py-0.5 text-xs font-medium rounded border border-white/10 bg-white/5 hover:border-primary/60 hover:text-primary transition-colors"
-                            >
-                              {r.label}
-                            </button>
-                          ))}
-                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Atalhos de período">
+                        {QUICK_RANGES.map(r => (
+                          <button
+                            key={r.label}
+                            type="button"
+                            title={r.tooltip}
+                            onClick={() => {
+                              const { start, end } = r.getDates();
+                              setStartDate(start);
+                              setEndDate(end);
+                            }}
+                            className="atalho-periodo"
+                          >
+                            {r.label}
+                          </button>
+                        ))}
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1">
@@ -927,20 +896,13 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                     )}
                   </>
                 )}
-              </AccordionContent>
-            </AccordionItem>
+              </Section>
 
             {/* ═══════════════════════════════════════════════════════════════
                 SEÇÃO 3: MONTANTE E SPREAD (só para T1/T3/T5)
             ═══════════════════════════════════════════════════════════════ */}
             {isStandardCorrection && (
-              <AccordionItem id="montante" className="rounded-lg border border-white/5 bg-white/[0.02] overflow-hidden">
-                <div className="px-3 py-2.5 border-l-2 border-primary/40">
-                  <AccordionTrigger id="montante" subtitle={amount > 0 ? `${indexType === 'SOFR' ? 'USD' : 'R$'} ${amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Valor · Composição'}>
-                    Montante e Spread
-                  </AccordionTrigger>
-                </div>
-                <AccordionContent id="montante" className="px-3 pb-3 space-y-4">
+              <Section {...sec('montante', 'Montante e Spread', resumoMontante)}>
                   {/* Montante */}
                   <div className="space-y-1.5">
                     <Label>Montante Inicial</Label>
@@ -998,21 +960,14 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                       )}
                     </div>
                   )}
-                </AccordionContent>
-              </AccordionItem>
+                </Section>
             )}
 
             {/* ═══════════════════════════════════════════════════════════════
                 SEÇÃO 4: CAMPOS ESPECÍFICOS DA TESE (Carência / Juros)
             ═══════════════════════════════════════════════════════════════ */}
             {isT3 && (
-              <AccordionItem id="carencia" className="rounded-lg border border-orange-500/20 bg-orange-500/[0.03] overflow-hidden">
-                <div className="px-3 py-2.5 border-l-2 border-orange-500/50">
-                  <AccordionTrigger id="carencia" subtitle="Tipo · Data de término">
-                    Período de Carência
-                  </AccordionTrigger>
-                </div>
-                <AccordionContent id="carencia" className="px-3 pb-3 space-y-3">
+              <Section {...sec('carencia', 'Período de Carência', resumoCarencia)}>
                   <div className="space-y-1.5">
                     <Label className="text-sm">Data de Término da Carência</Label>
                     <DateInputBR
@@ -1032,18 +987,11 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                       </SelectContent>
                     </Select>
                   </div>
-                </AccordionContent>
-              </AccordionItem>
+                </Section>
             )}
 
             {isT5 && (
-              <AccordionItem id="juros" className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.03] overflow-hidden">
-                <div className="px-3 py-2.5 border-l-2 border-emerald-500/50">
-                  <AccordionTrigger id="juros" subtitle="Taxa · Capitalização">
-                    Juros Remuneratórios
-                  </AccordionTrigger>
-                </div>
-                <AccordionContent id="juros" className="px-3 pb-3 space-y-3">
+              <Section {...sec('juros', 'Juros Remuneratórios', resumoJuros)}>
                   <div className="space-y-1.5">
                     <Label className="text-sm">Taxa de Juros ({interestRateMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                     <div className="flex gap-2">
@@ -1076,25 +1024,14 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                       ))}
                     </div>
                   </div>
-                </AccordionContent>
-              </AccordionItem>
+                </Section>
             )}
 
             {/* ═══════════════════════════════════════════════════════════════
                 SEÇÃO 5: OPÇÕES AVANÇADAS (Amortizações — colapsado)
             ═══════════════════════════════════════════════════════════════ */}
             {isStandardCorrection && (
-              <AccordionItem id="avancado" className="rounded-lg border border-white/5 bg-white/[0.02] overflow-hidden">
-                <div className="px-3 py-2.5 border-l-2 border-muted-foreground/20">
-                  <AccordionTrigger
-                    id="avancado"
-                    icon={<Sliders className="h-3.5 w-3.5" />}
-                    subtitle={lancamentosAmort.length > 0 ? `${lancamentosAmort.length} lançamento${lancamentosAmort.length > 1 ? 's' : ''}` : ''}
-                  >
-                    Amortizações e aportes
-                  </AccordionTrigger>
-                </div>
-                <AccordionContent id="avancado" className="px-3 pb-3 pt-1">
+              <Section {...sec('avancado', 'Amortizações e aportes', resumoAvancado)}>
                   <FlowsEditor
                     rows={amortRows}
                     onChange={setAmortRows}
@@ -1102,11 +1039,10 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
                     onBlurLinha={i => setAmortTocados(t => (t[i] ? t : { ...t, [i]: true }))}
                     modelo={MODELO_AMORTIZACOES}
                   />
-                </AccordionContent>
-              </AccordionItem>
+                </Section>
             )}
 
-          </Accordion>
+          </div>
 
           {/* Erro */}
           {error && (
@@ -1128,7 +1064,7 @@ export function CalculatorForm({ onResult, onClear }: CalculatorFormProps) {
               <RotateCcw className="h-4 w-4" /> Limpar
             </Button>
             <Button
-              className="flex-1 h-12 text-base font-semibold gap-2"
+              className="flex-1 h-12 text-sm uppercase tracking-[0.1em] gap-2"
               onClick={() => submit()}
               disabled={loading}
               aria-busy={loading}

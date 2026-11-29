@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useState } from 'react';
-import { TrendingUp, HelpCircle, X, BarChart2, Menu, GitCompare } from 'lucide-react';
+import { HelpCircle, X, BarChart2, Menu, GitCompare } from 'lucide-react';
 import { NAV_ITEMS } from '@/lib/navItems';
 import { MobileBottomNav, BOTTOM_NAV_HEIGHT } from '@/components/layout/MobileBottomNav';
 import { InstallBanner } from '@/components/pwa/InstallBanner';
@@ -185,11 +185,11 @@ export function HomePage({ initialTab }: HomePageProps) {
         <LiveTickerBar />
       
         {/* ── Navbar Global ── */}
-        <header className="border-b border-white/5 bg-background/80">
+        <header className="border-b border-border bg-card">
         <div className="max-w-[1600px] mx-auto h-12 md:h-16 flex items-center justify-between px-4 sm:px-6">
           <a href="#/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11">
-            <TrendingUp className="h-5 w-5 text-primary shrink-0" />
-            <span className="font-bold text-base sm:text-lg text-foreground tracking-tight truncate">Correção Financeira</span>
+            <span aria-hidden="true" className="marca-logo" />
+            <span className="font-semibold text-sm sm:text-base uppercase text-foreground tracking-[0.08em] truncate">Correção Financeira</span>
           </a>
 
           {/* Navbar desktop (data-driven) */}
@@ -213,7 +213,7 @@ export function HomePage({ initialTab }: HomePageProps) {
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Abrir menu"
               aria-haspopup="dialog"
-              className="h-11 w-11 flex items-center justify-center rounded-lg border border-white/10 bg-white/5 text-foreground active:scale-95 transition-transform"
+              className="h-11 w-11 flex items-center justify-center rounded border border-input text-foreground"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -236,7 +236,7 @@ export function HomePage({ initialTab }: HomePageProps) {
           >
             <div className="flex items-center justify-between px-4 h-16 border-b border-white/5">
               <span className="flex items-center gap-2 font-bold text-foreground">
-                <TrendingUp className="h-5 w-5 text-primary" /> Menu
+                <span aria-hidden="true" className="marca-logo" /> Menu
               </span>
               <button
                 onClick={() => setMobileMenuOpen(false)}
@@ -276,14 +276,14 @@ export function HomePage({ initialTab }: HomePageProps) {
       {/* ── Convite de instalação (só celular, fora do modo instalado) ── */}
       <InstallBanner />
 
-      <main id="conteudo" tabIndex={-1} className="flex-1 flex flex-col relative z-10 bg-black/20 outline-none">
+      <main id="conteudo" tabIndex={-1} className="flex-1 flex flex-col relative z-10 outline-none">
           <h1 className="sr-only">{TITULOS_ABA[activeTab] ?? activeLabel}</h1>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
             
             {/* Tab: Calculadora */}
             <TabsContent value="calculadora" className="flex-1 m-0 data-[state=active]:flex flex-col">
               <div className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr] max-w-[1600px] mx-auto w-full">
-                <aside className="border-r border-white/5 overflow-y-auto bg-card/20 relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
+                <aside className="border-r border-border overflow-y-auto bg-card relative">
                   <div className="p-5 relative">
                     <div className="absolute top-5 right-5 z-10">
                       <button
@@ -324,7 +324,7 @@ export function HomePage({ initialTab }: HomePageProps) {
             {/* Tab: Comparador */}
             <TabsContent value="comparador" className="flex-1 m-0 data-[state=active]:flex flex-col">
               <div className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr] max-w-[1600px] mx-auto w-full">
-                <aside className="border-r border-white/5 overflow-y-auto bg-card/20 relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
+                <aside className="border-r border-border overflow-y-auto bg-card relative">
                   <div className="p-5">
                     <Suspense fallback={<AbaSkeleton />}><ComparadorForm onResult={setCompareResult} /></Suspense>
                   </div>
@@ -399,7 +399,7 @@ export function HomePage({ initialTab }: HomePageProps) {
           </Tabs>
         </main>
 
-      <footer className="border-t border-white/5 py-4 text-center bg-card/20 relative z-10">
+      <footer className="border-t border-border py-4 text-center bg-card relative z-10">
         <p className="text-xs text-muted-foreground">
           CDI · Selic · IPCA · IGP-M · INCC via{' '}
           <span className="text-primary font-medium">BCB SGS</span>
