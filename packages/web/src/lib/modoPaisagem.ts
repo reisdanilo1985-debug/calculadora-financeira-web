@@ -151,3 +151,6 @@ let global: ModoPaisagem | null = null;
 export function modoPaisagemGlobal(): ModoPaisagem {
   return (global ??= criarModoPaisagem());
 }
+
+/** Desktop / ponteiro fino (ou largura ≥ 1024 px): a 12C abre centralizada como modal, sem tela cheia. */
+export const MODO_MODAL = '(pointer: fine), (min-width: 1024px)';

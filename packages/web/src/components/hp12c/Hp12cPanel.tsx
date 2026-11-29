@@ -1,15 +1,17 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { HelpCircle, Maximize2, X } from 'lucide-react';
-import { Calculadora12C } from '@correcao/core';
+import { HelpCircle, Maximize2, Square, X } from 'lucide-react';
+import { Calculadora12C, tokensParaTeclas } from '@correcao/core';
+import type { ItemAjuda } from '@/lib/ajuda12c/tipos';
 import { Button } from '@/components/ui/button';
 import { useModoPaisagem } from '@/hooks/useModoPaisagem';
+import { MODO_MODAL } from '@/lib/modoPaisagem';
 import { hapticoToque } from '@/lib/haptico';
 import { Icone12C } from './Icone12C';
 import { TECLAS, codigoDoTeclado, rotuloAria, toqueEmBreve, type Tecla } from './teclas';
-import { aoClickTecla, aoPointerDownTecla, aoPointerUpTecla, marcarVibDoPointerDown, agendaFimDoToque, CLASSE_TOQUE, HOLD_TOQUE_MS } from './toqueTecla';
+import { aoClickTecla, aoPointerDownTecla, aoPointerUpTecla, marcarVibDoPointerDown, agendaFimDoToque, movimentoReduzido, CLASSE_TOQUE, HOLD_TOQUE_MS } from './toqueTecla';
 import { Visor7seg } from './Visor7seg';
+import { AjudaPanel } from './AjudaPanel';
 
 const CHAVE = 'hp12c:estado:v1';
 
@@ -36,22 +38,34 @@ function useRetratoEstreito(): boolean {
   return React.useSyncExternalStore(assinar, () => window.matchMedia(RETRATO_ESTREITO).matches, () => false);
 }
 
-function TelaEntrada({ onEntrar, onContinuar }: { onEntrar: () => void; onContinuar: () => void }) {
+/** Desktop / ponteiro fino (ou largura ≥ 1024): a 12C abre centralizada como modal, sem pedir tela cheia. */
+function useModoModal(): boolean {
+  const assinar = React.useCallback((f: () => void) => {
+    const mq = window.matchMedia(MODO_MODAL);
+    mq.addEventListener('change', f);
+    return () => mq.removeEventListener('change', f);
+  }, []);
+  return React.useSyncExternalStore(assinar, () => window.matchMedia(MODO_MODAL).matches, () => false);
+}
+
+function TelaEntrada({ onEntrar, onContinuar, modal }: { onEntrar: () => void; onContinuar: () => void; modal: boolean }) {
   return (
     <section aria-label="Entrada da calculadora 12C" data-hp12c-entrada className="flex-1 flex flex-col items-center justify-center gap-5 px-6 py-12 text-center">
       <div className="rounded-full bg-primary/10 border border-primary/20 p-5 text-primary"><Icone12C className="h-12 w-12" /></div>
       <div className="max-w-sm">
         <h2 className="text-lg font-semibold">Calculadora 12C</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Calculadora financeira RPN. Funciona melhor com o celular na horizontal e em tela cheia.
+          {modal ? 'Calculadora financeira RPN, aberta no centro da tela. Esc ou o X fecham.' : 'Calculadora financeira RPN. Funciona melhor com o celular na horizontal e em tela cheia.'}
         </p>
       </div>
-      <Button onClick={onEntrar} className="min-h-14 w-full max-w-sm text-base">
-        <Maximize2 aria-hidden className="mr-2 h-5 w-5" /> Entrar em modo 12C (tela cheia)
+      <Button onClick={modal ? onContinuar : onEntrar} className="min-h-14 w-full max-w-sm text-base">
+        <Maximize2 aria-hidden className="mr-2 h-5 w-5" /> {modal ? 'Abrir a calculadora 12C' : 'Entrar em modo 12C (tela cheia)'}
       </Button>
-      <button type="button" onClick={onContinuar} className="min-h-11 px-3 text-sm text-muted-foreground underline underline-offset-4">
-        Continuar sem tela cheia
-      </button>
+      {!modal && (
+        <button type="button" onClick={onContinuar} className="min-h-11 px-3 text-sm text-muted-foreground underline underline-offset-4">
+          Continuar sem tela cheia
+        </button>
+      )}
       <p className="max-w-sm text-xs text-muted-foreground">Emulador independente, não afiliado à Hewlett-Packard.</p>
     </section>
   );
@@ -83,46 +97,6 @@ function posicaoTecla(t: Tecla, i: number): React.CSSProperties {
   return { gridColumn: col, gridRow: [2, 5, 8, 10][linha] };
 }
 
-const PASSOS = [
-  'Digite um número e toque em ENTER para empilhar (RPN: primeiro os dois números, depois a operação). Ex.: 2 ENTER 3 + = 5.',
-  'Financeiro: digite o valor e toque na tecla da variável (n, i, PV, PMT, FV) para guardá-la; toque na variável logo após outra tecla financeira (n, i, PV, PMT, FV) para calculá-la; qualquer outra tecla antes faz a variável GUARDAR o valor do visor. Ex.: 100000 PV · 1 i · 360 n · PMT.',
-  'i é a taxa por período: se o prazo é em meses, use a taxa mensal. 12× multiplica anos por 12 (n) e g 12÷ divide a taxa anual por 12 (i).',
-  'f (laranja) e g (azul-claro) ativam as legendas acima e abaixo das teclas. f + dígito define as casas decimais (FIX). ON e depois a tecla decimal (como na 12C) troca o visor entre o padrão HP (1,234.56) e o brasileiro (1.234,56).',
-  'BEG (g 7) = pagamentos no início do período; END (g 8) = no fim. CHS troca o sinal: saídas de caixa são negativas.',
-  'Não há (ainda): programação (PRGM), títulos (PRICE/YTM), juros simples (INT) e MEM. IRR deixa a taxa em i; AMORT soma as parcelas em n.',
-  'O teclado físico funciona: dígitos, + − * /, Enter, Backspace/Esc (CLx), f e g. O estado fica salvo só neste aparelho.',
-];
-
-function Ajuda({ aberto, onAberto }: { aberto: boolean; onAberto: (v: boolean) => void }) {
-  return (
-    <DialogPrimitive.Root open={aberto} onOpenChange={onAberto}>
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-black/60" />
-        <DialogPrimitive.Content
-          aria-describedby={undefined}
-          className="hp-ajuda fixed inset-x-0 bottom-0 z-[81] mx-auto w-full max-w-2xl overflow-y-auto vidro-modal border-t p-5 outline-none"
-        >
-          <DialogPrimitive.Title className="text-base font-semibold pr-12">Como usar a 12C</DialogPrimitive.Title>
-          <DialogPrimitive.Close aria-label="Fechar ajuda" className="absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground">
-            <X className="h-5 w-5" aria-hidden />
-          </DialogPrimitive.Close>
-          <ol className="mt-3 space-y-2 text-sm text-muted-foreground">
-            {PASSOS.map((t, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="shrink-0 h-5 w-5 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center">{i + 1}</span>
-                <span>{t}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
-            Calculadora independente, inspirada no funcionamento das financeiras RPN clássicas: emulador não afiliado à Hewlett-Packard e não é um produto da HP. Cálculos conferidos contra fórmulas independentes; arredondamentos podem diferir de um aparelho físico.
-          </p>
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
-  );
-}
-
 function Indicador({ id, ligado, children }: { id: string; ligado: boolean; children: React.ReactNode }) {
   return <span data-ind={id} data-on={ligado} className="hp-ind">{children}</span>;
 }
@@ -131,6 +105,7 @@ function Indicador({ id, ligado, children }: { id: string; ligado: boolean; chil
 export function Hp12cPanel({ onSair }: { onSair: () => void }) {
   const modo = useModoPaisagem();
   const retrato = useRetratoEstreito();
+  const modal = useModoModal();
   const [emPe, setEmPe] = React.useState(false);
   const [ajuda, setAjudaEstado] = React.useState(false);
   // Esc que FECHA a ajuda não pode virar CLx: a ref só "solta" um tick depois do fechamento
@@ -163,7 +138,20 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
     avisoTimer.current = window.setTimeout(() => setAviso(null), 1600);
   }, []);
 
-  const apertar = React.useCallback((t: Tecla, opts?: { vibrar?: boolean }) => {
+  // "Executar exemplo": a ajuda se recolhe e as teclas são apertadas sozinhas (sem háptico), uma a uma
+  const [exec, setExec] = React.useState<{ titulo: string; fase: 'rodando' | 'pronto'; passo: number; total: number } | null>(null);
+  const execTimer = React.useRef(0);
+  const execAtivo = React.useRef(false);
+  const pararExec = React.useCallback((limpar = true) => {
+    if (execTimer.current) window.clearTimeout(execTimer.current);
+    execTimer.current = 0;
+    execAtivo.current = false;
+    if (limpar) setExec(null);
+  }, []);
+  React.useEffect(() => () => pararExec(false), [pararExec]);
+
+  const apertar = React.useCallback((t: Tecla, opts?: { vibrar?: boolean; auto?: boolean }) => {
+    if (!opts?.auto && execAtivo.current) pararExec(); // toque/tecla manual interrompe o exemplo
     const calc = calcRef.current!;
     const antes = calc.estado();
     const codigo = antes.g && t.codigoG ? t.codigoG : t.codigo;
@@ -172,17 +160,68 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
     calc.tecla(codigo);
     guardar(calc);
     setSnap(calc.estado());
-  }, [mostrarAviso]);
+  }, [mostrarAviso, pararExec]);
+
+  const executarExemplo = React.useCallback((item: ItemAjuda) => {
+    pararExec(false);
+    const calc = calcRef.current!;
+    if (calc.estado().formatoDecimal !== 'BR') { calc.tecla('ON'); calc.tecla('.'); } // exemplos em formato BR
+    const teclas = tokensParaTeclas(item.passos.flatMap((p) => p.teclas)).map((c) => TECLAS.find((t) => t.codigo === c) ?? { id: c, rotulo: c, codigo: c, aria: c, tipo: 'num' as const });
+    const total = teclas.length;
+    const fim = () => {
+      execAtivo.current = false;
+      execTimer.current = 0;
+      setExec({ titulo: item.titulo, fase: 'pronto', passo: total, total });
+    };
+    setAjuda(false);
+    ajudaRef.current = false; // não estamos fechando com Esc: o exemplo precisa receber o teclado já neste tick
+    execAtivo.current = true;
+    if (movimentoReduzido()) { // sem animação: aplica tudo de uma vez e vai ao resultado
+      for (const t of teclas) apertar(t, { vibrar: false, auto: true });
+      fim();
+      return;
+    }
+    setExec({ titulo: item.titulo, fase: 'rodando', passo: 0, total });
+    let i = 0;
+    const passo = () => {
+      if (!execAtivo.current) return;
+      if (i >= total) { fim(); return; }
+      const t = teclas[i++];
+      iniciarToqueVisual(t.id);
+      apertar(t, { vibrar: false, auto: true });
+      setExec((e) => (e ? { ...e, passo: i } : e));
+      execTimer.current = window.setTimeout(passo, /^[0-9.]$/.test(t.codigo) ? 200 : 320);
+    };
+    execTimer.current = window.setTimeout(passo, 350);
+  }, [apertar, iniciarToqueVisual, pararExec, setAjuda]);
 
   const mostrando = modo.entrou;
+  const sairRef = React.useRef<() => void>(() => undefined);
   // Enquanto o pedido de tela cheia/trava está em andamento (ou a trava vingou) o aparelho está girando: sem aviso
-  const gire = mostrando && retrato && !emPe && !modo.tentando && !modo.travado;
+  const gire = mostrando && !modal && retrato && !emPe && !modo.tentando && !modo.travado;
+
+  // Enquanto o exemplo roda, Esc (fase de captura) só o interrompe — não depende do tick da ajudaRef.
+  React.useEffect(() => {
+    if (exec?.fase !== 'rodando') return;
+    const aoEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      pararExec();
+    };
+    window.addEventListener('keydown', aoEsc, true);
+    return () => window.removeEventListener('keydown', aoEsc, true);
+  }, [exec?.fase, pararExec]);
 
   // Teclado físico (só com a calculadora à vista e sem a ajuda aberta)
   React.useEffect(() => {
     if (!mostrando || ajuda || gire) return;
     const aoTeclar = (e: KeyboardEvent) => {
-      if (ajudaRef.current) return;
+      if (ajudaRef.current && !execAtivo.current) return;
+      // Exemplo em andamento: Esc só o interrompe (nunca vira CLx nem fecha a 12C); qualquer tecla física também o interrompe
+      if (execAtivo.current) { pararExec(); if (e.key === 'Escape') { e.preventDefault(); return; } }
+      // Modo modal: Esc fecha a calculadora (a ajuda, se aberta, já consumiu o Esc antes); não vira CLx
+      if (modal && e.key === 'Escape') { e.preventDefault(); sairRef.current(); return; }
       const alvo = e.target as HTMLElement | null;
       // Enter/Espaço numa tecla focada por Tab ativam ESSA tecla (nativo); não vira ENTER do motor
       // (e em qualquer controle focado — Ajuda, Tela cheia, Sair, botões do aviso — Enter/Espaço ativam o controle)
@@ -194,7 +233,7 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
     };
     window.addEventListener('keydown', aoTeclar);
     return () => window.removeEventListener('keydown', aoTeclar);
-  }, [mostrando, ajuda, gire, apertar]);
+  }, [mostrando, ajuda, gire, modal, apertar, pararExec]);
 
   // Leitor de tela: anuncia o visor com debounce (não fala a cada tecla)
   React.useEffect(() => {
@@ -226,12 +265,13 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
     else { caixa?.removeAttribute('inert'); raizRef.current?.focus({ preventScroll: true }); }
   }, [mostrando, gire]);
 
-  if (!mostrando) return <TelaEntrada onEntrar={() => { void modo.entrar(); }} onContinuar={modo.continuarSemTelaCheia} />;
+  if (!mostrando) return <TelaEntrada modal={modal} onEntrar={() => { void modo.entrar(); }} onContinuar={modo.continuarSemTelaCheia} />;
 
   const sair = () => { modo.sair(); setEmPe(false); onSair(); };
+  sairRef.current = sair;
 
   return createPortal(
-    <div ref={raizRef} tabIndex={-1} className="hp-raiz" data-hp12c data-tela-cheia={modo.telaCheia} aria-label="Calculadora 12C" role="region">
+    <div ref={raizRef} tabIndex={-1} className="hp-raiz" data-hp12c data-modal={modal} data-tela-cheia={modo.telaCheia} onPointerDown={modal ? (e) => { if (e.target === e.currentTarget) sair(); } : undefined} aria-label="Calculadora 12C" role="region">
       <div ref={caixaRef} className="hp-caixa">
         <div className="hp-topo">
           <div className="hp-faixa">
@@ -250,9 +290,24 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
               </div>
             </div>
           </div>
+          {exec && (
+            <div className="hp-exec" data-hp-exec={exec.fase} role="status">
+              <span className="hp-exec-txt">
+                {exec.fase === 'rodando' ? `Exemplo: ${exec.passo}/${exec.total}` : 'Exemplo pronto'}
+              </span>
+              {exec.fase === 'rodando' ? (
+                <button type="button" onClick={() => pararExec()} aria-label="Parar o exemplo"><Square aria-hidden className="h-3.5 w-3.5" /> Parar</button>
+              ) : (
+                <div>
+                  <button type="button" onClick={() => { setExec(null); setAjuda(true); }}>Voltar à ajuda</button>
+                  <button type="button" onClick={() => setExec(null)} aria-label="Dispensar aviso do exemplo">OK</button>
+                </div>
+              )}
+            </div>
+          )}
           <div className="hp-barra">
             <button type="button" className="hp-ico" onClick={() => setAjuda(true)} aria-label="Ajuda da 12C"><HelpCircle aria-hidden className="h-4 w-4" /></button>
-            {!modo.telaCheia && (
+            {!modal && !modo.telaCheia && (
               <button type="button" className="hp-ico" onClick={() => { void modo.entrar(); }} aria-label="Tela cheia e girar"><Maximize2 aria-hidden className="h-4 w-4" /></button>
             )}
             <button type="button" className="hp-ico" onClick={sair} aria-label="Sair da 12C"><X aria-hidden className="h-4 w-4" /></button>
@@ -338,7 +393,7 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
         </div>
       </div>
       <div role="status" aria-live="polite" className="sr-only" data-testid="hp12c-anuncio">{anuncio}</div>
-      <Ajuda aberto={ajuda} onAberto={setAjuda} />
+      <AjudaPanel aberto={ajuda} onAberto={(v) => { if (v) pararExec(); setAjuda(v); }} onExecutar={executarExemplo} />
       {gire && <GireOverlay refEl={gireRef} onRetrato={() => setEmPe(true)} onSair={sair} />}
     </div>,
     document.body,
