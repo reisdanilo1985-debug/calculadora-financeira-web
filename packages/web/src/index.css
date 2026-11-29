@@ -935,6 +935,14 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
 .hp-ind[data-on='true'] { visibility: visible; }
 .hp-ind[data-ind='FIX'] { margin-left: auto; font-weight: 700; }
 
+.hp-exec { display: flex; flex-direction: column; justify-content: center; gap: 2px; flex: none; max-width: 30%; font-size: 11px; line-height: 14px; color: #1a1916; }
+.hp-exec-txt { font-weight: 600; }
+.hp-exec > div { display: flex; gap: 4px; }
+.hp-exec button {
+  min-height: 44px; min-width: 44px; padding: 0 8px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  background: rgba(20,20,20,0.85); color: #e8d9a8; font-size: 12px; font-weight: 600;
+}
+.hp-exec button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
 .hp-barra { display: flex; gap: 4px; flex: none; align-items: center; }
 .hp-ico {
   width: 44px; height: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
