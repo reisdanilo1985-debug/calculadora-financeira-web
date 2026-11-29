@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { FullFlowResult } from '@/lib/api';
 import { formatDate, formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
-import { montarCronograma } from '@/lib/cronograma';
+import { montarCronograma, colunasCronograma, notaCronograma } from '@/lib/cronograma';
 
 interface FullFlowTableProps {
   result: FullFlowResult;
@@ -17,6 +17,8 @@ export function FullFlowTable({ result }: FullFlowTableProps) {
 
   // Cronograma em centavos: a última parcela absorve a diferença (docs/regra-arredondamento.md)
   const cron = useMemo(() => montarCronograma(result), [result]);
+
+  const cols = colunasCronograma(cron);
 
   return (
     <div className="space-y-4">
@@ -42,11 +44,9 @@ export function FullFlowTable({ result }: FullFlowTableProps) {
             <tr className="bg-muted/60 text-muted-foreground uppercase tracking-wide text-xs">
               <th className="px-3 py-2 text-left font-semibold">#</th>
               <th className="px-3 py-2 text-left font-semibold">Data</th>
-              <th className="px-3 py-2 text-right font-semibold">Saldo Devedor</th>
-              <th className="px-3 py-2 text-right font-semibold">Juros</th>
-              <th className="px-3 py-2 text-right font-semibold">Amortização</th>
-              <th className="px-3 py-2 text-right font-semibold">Parcela</th>
-              <th className="px-3 py-2 text-right font-semibold">Saldo Final</th>
+              {cols.map(c => (
+                <th key={c.chave} className="px-3 py-2 text-right font-semibold">{c.rotulo}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -66,16 +66,20 @@ export function FullFlowTable({ result }: FullFlowTableProps) {
                     )}
                   </div>
                 </td>
-                <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(row.saldoInicial)}</td>
-                <td className="px-3 py-1.5 text-right font-mono text-orange-400">{formatCurrency(row.juros)}</td>
-                <td className="px-3 py-1.5 text-right font-mono text-emerald-400">{formatCurrency(row.amortizacao)}</td>
-                <td className="px-3 py-1.5 text-right font-mono font-semibold">{formatCurrency(row.parcela)}</td>
-                <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(row.saldoFinal)}</td>
+                {cols.map(c => (
+                  <td
+                    key={c.chave}
+                    className={`px-3 py-1.5 text-right font-mono ${c.chave === 'parcela' ? 'font-semibold' : ''}`}
+                  >
+                    {formatCurrency(row[c.chave])}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <p className="text-xs text-muted-foreground">{notaCronograma(cron)}</p>
     </div>
   );
 }

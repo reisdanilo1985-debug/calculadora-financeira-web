@@ -3,7 +3,7 @@ import { Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CalculationResult } from '@/lib/api';
 import { nomeArquivoExport } from '@/lib/exportNome';
-import { montarCronograma } from '@/lib/cronograma';
+import { montarCronograma, colunasCronograma, notaCronograma } from '@/lib/cronograma';
 import { fmtPct, fmtTaxa, fmtFator } from '@/lib/formatacao';
 import { formatCurrency, formatDate, formatFactor, INDEX_LABELS, BASIS_LABELS } from '@/lib/utils';
 
@@ -29,16 +29,20 @@ async function exportToExcel(result: CalculationResult) {
       ['Total de juros', c.totalJuros],
       ['Total amortizado', c.totalAmortizado],
       [],
-      ['Regra: cada linha arredondada a centavos; a última parcela absorve a diferença (saldo final 0,00).'],
+      ['Total de juros capitalizados na carência', c.totalCapitalizado],
+      ['Total de juros diferidos na carência', c.totalDiferido],
+      [],
+      ['Regra: ' + notaCronograma(c)],
       ['Gerado em', new Date().toLocaleString('pt-BR')],
     ]);
     resumo['!cols'] = [{ wch: 25 }, { wch: 25 }];
     XLSX.utils.book_append_sheet(wb, resumo, 'Resumo');
+    const colsC = colunasCronograma(c);
     const cron = XLSX.utils.aoa_to_sheet([
-      ['#', 'Data', 'Saldo devedor (R$)', 'Juros (R$)', 'Amortização (R$)', 'Parcela (R$)', 'Saldo final (R$)', 'Observação'],
-      ...c.linhas.map(l => [l.numero, formatDate(new Date(l.data)), l.saldoInicial, l.juros, l.amortizacao, l.parcela, l.saldoFinal, l.descricao ?? (l.carencia ? 'Carência' : '')]),
+      ['#', 'Data', ...colsC.map(k => `${k.rotulo} (R$)`), 'Observação'],
+      ...c.linhas.map(l => [l.numero, formatDate(new Date(l.data)), ...colsC.map(k => l[k.chave]), l.descricao ?? (l.carencia ? 'Carência' : '')]),
     ]);
-    cron['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 18 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 30 }];
+    cron['!cols'] = [{ wch: 5 }, { wch: 12 }, ...colsC.map(() => ({ wch: 16 })), { wch: 40 }];
     XLSX.utils.book_append_sheet(wb, cron, 'Cronograma');
     XLSX.writeFile(wb, nomeArquivoExport(result, 'xlsx'));
     return;
@@ -127,6 +131,8 @@ async function exportToPDF(result: CalculationResult) {
         ['Total pago', formatCurrency(c.totalPago)],
         ['Total de juros', formatCurrency(c.totalJuros)],
         ['Total amortizado', formatCurrency(c.totalAmortizado)],
+        ...(c.totalCapitalizado > 0 ? [['Juros capitalizados', formatCurrency(c.totalCapitalizado)]] : []),
+        ...(c.totalDiferido > 0 ? [['Juros diferidos', formatCurrency(c.totalDiferido)]] : []),
       ],
       theme: 'grid',
       styles: { fontSize: 9, font: 'helvetica' },
@@ -135,8 +141,8 @@ async function exportToPDF(result: CalculationResult) {
     const fim = (doc as any).lastAutoTable?.finalY ?? 100;
     autoTable(doc, {
       startY: fim + 6,
-      head: [['#', 'Data', 'Saldo devedor', 'Juros', 'Amortização', 'Parcela', 'Saldo final']],
-      body: c.linhas.map(l => [String(l.numero), formatDate(new Date(l.data)), formatCurrency(l.saldoInicial), formatCurrency(l.juros), formatCurrency(l.amortizacao), formatCurrency(l.parcela), formatCurrency(l.saldoFinal)]),
+      head: [['#', 'Data', ...colunasCronograma(c).map(k => k.rotulo)]],
+      body: c.linhas.map(l => [String(l.numero), formatDate(new Date(l.data)), ...colunasCronograma(c).map(k => formatCurrency(l[k.chave]))]),
       theme: 'striped',
       headStyles: { fillColor: [29, 78, 216], fontSize: 7 },
       bodyStyles: { fontSize: 7 },
@@ -144,7 +150,7 @@ async function exportToPDF(result: CalculationResult) {
     });
     doc.setFontSize(7);
     doc.setTextColor(120);
-    doc.text('Cada linha arredondada a centavos; a última parcela absorve a diferença (saldo final 0,00).', 14, doc.internal.pageSize.height - 6);
+    doc.text(doc.splitTextToSize(notaCronograma(c), 182), 14, doc.internal.pageSize.height - 11);
     doc.save(nomeArquivoExport(result, 'pdf'));
     return;
   }

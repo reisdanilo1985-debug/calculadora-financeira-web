@@ -131,3 +131,96 @@ describe('cronograma exibido (arredondamento de parcelas)', () => {
     );
   });
 });
+
+/** Invariantes de não negatividade e identidade por linha (itens 1 e 5 da revisão) */
+function naoNegativo(ff: FullFlowResult) {
+  const c = montarCronograma(ff);
+  for (const l of c.linhas) {
+    expect(l.parcela).toBeGreaterThanOrEqual(0);
+    expect(l.amortizacao).toBeGreaterThanOrEqual(0);
+    expect(l.saldoFinal).toBeGreaterThanOrEqual(0);
+    expect(l.saldoInicial).toBeGreaterThanOrEqual(0);
+    expect(l.juros).toBeGreaterThanOrEqual(0);
+    // identidade da linha
+    const id = D(l.juros).minus(l.capitalizado).minus(l.diferido).plus(l.diferidoPago).plus(l.amortizacao);
+    expect(id.toDecimalPlaces(2).toNumber()).toBe(l.parcela);
+  }
+  expect(c.linhas[c.linhas.length - 1].saldoFinal).toBe(0);
+  // Σ amortização = principal + capitalizados; Σ diferidos pagos = Σ diferidos
+  expect(D(c.totalAmortizado).minus(c.principal).minus(c.totalCapitalizado).abs().toNumber()).toBeLessThan(0.0001);
+  expect(soma(c.linhas.map(l => l.diferidoPago)).toNumber()).toBe(c.totalDiferido);
+  // total exibido = total do motor (±1 centavo)
+  expect(Math.abs(c.diferencaVsMotorCentavos)).toBeLessThanOrEqual(1);
+  expect(soma(c.linhas.map(l => l.parcela)).toNumber()).toBe(c.totalPago);
+  return c;
+}
+
+describe('cronograma: nunca negativo, centavos distribuídos', () => {
+  it('Price R$ 100, taxa zero, 600 parcelas (caso da revisão)', () => {
+    const c = naoNegativo(motor('PRICE', 100, 0, 600));
+    expect(c.totalPago).toBe(100);
+    expect(c.centavosDistribuidos).toBe(true);
+    expect(c.linhas.every(l => l.parcela <= 0.17)).toBe(true);
+  });
+
+  it('baixa razão principal/prazo, todos os sistemas, com e sem juros', () => {
+    for (const s of ['PRICE', 'SAC', 'BULLET'] as const) {
+      for (const [p, taxa, n] of [[100, 0, 600], [1000, 0, 600], [50, 12, 600], [0.5, 0, 7], [1, 30, 599], [999.99, 0.5, 600]] as const) {
+        const c = naoNegativo(motor(s, p, taxa, n));
+        expect(c.totalAmortizado).toBe(p);
+      }
+    }
+  });
+
+  it('Price com principal comum continua com parcela fixa (sem distribuição)', () => {
+    const c = naoNegativo(motor('PRICE', 100000, AA_1AM, 360));
+    expect(c.centavosDistribuidos).toBe(false);
+  });
+
+  it('carência A–D: total do cronograma = total do motor (±1 centavo) e composição explícita', () => {
+    for (const tipo of [GracePeriodType.A, GracePeriodType.B, GracePeriodType.C, GracePeriodType.D]) {
+      for (const s of ['PRICE', 'SAC', 'BULLET'] as const) {
+        const c = naoNegativo(motor(s, 80000, AA_1AM, 24, { tipo, meses: 6 }));
+        if (tipo === GracePeriodType.A || tipo === GracePeriodType.D) {
+          expect(c.totalCapitalizado).toBeGreaterThan(0);
+          expect(c.totalDiferido).toBe(0);
+        } else if (tipo === GracePeriodType.B) {
+          expect(c.totalDiferido).toBeGreaterThan(0);
+          expect(c.totalCapitalizado).toBe(0);
+        } else {
+          expect(c.totalDiferido + c.totalCapitalizado).toBe(0);
+        }
+      }
+    }
+  });
+
+  it('Price R$ 80 mil, 24 meses, 1% a.m., carência A de 6: amortização = principal + capitalizado', () => {
+    const c = naoNegativo(motor('PRICE', 80000, AA_1AM, 24, { tipo: GracePeriodType.A, meses: 6 }));
+    expect(c.totalAmortizado).toBeGreaterThan(80000);
+    expect(c.totalAmortizado).toBe(D(80000).plus(c.totalCapitalizado).toNumber());
+  });
+
+  it('Price R$ 476,37 a 1% a.a., 24 parcelas, carência B de 22: soma = motor (era 0,11 de diferença)', () => {
+    const c = naoNegativo(motor('PRICE', 476.37, 1, 24, { tipo: GracePeriodType.B, meses: 22 }));
+    expect(Math.abs(c.diferencaVsMotorCentavos)).toBeLessThanOrEqual(1);
+  });
+
+  it('propriedade: prazos até 600, com carência, nunca negativo e fecha', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom('PRICE', 'SAC', 'BULLET') as fc.Arbitrary<'PRICE' | 'SAC' | 'BULLET'>,
+        fc.integer({ min: 1_00, max: 2_000_000_00 }),
+        fc.double({ min: 0, max: 40, noNaN: true }),
+        fc.integer({ min: 2, max: 600 }),
+        fc.option(fc.record({ tipo: fc.constantFrom(GracePeriodType.A, GracePeriodType.B, GracePeriodType.C, GracePeriodType.D), frac: fc.double({ min: 0, max: 0.9, noNaN: true }) }), { nil: undefined }),
+        (s, centavos, taxa, n, g) => {
+          const meses = g ? Math.min(Math.floor(g.frac * n), n - 1, 24) : 0;
+          const ff = motor(s, centavos / 100, taxa, n, g && meses > 0 ? { tipo: g.tipo, meses } : undefined);
+          naoNegativo(ff);
+        },
+      ),
+      { numRuns: 120, seed: 2027 },
+    );
+  });
+});
+
