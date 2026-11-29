@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { mensagemErro } from '@/lib/erros';
 import { RetirementForm } from './RetirementForm';
 import { RetirementResult } from './RetirementResult';
 import { runRetirementCalculation, RetirementRequest, RetirementResultData } from '@/lib/api';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart2, Calculator, BrainCircuit } from 'lucide-react';
+import { fmtPct } from '@/lib/formatacao';
 
 export function RetirementPanel() {
   const [loading, setLoading] = useState(false);
@@ -19,7 +21,7 @@ export function RetirementPanel() {
       setResult(res);
       setActiveSubTab('resultado');
     } catch (err: any) {
-      setError(err?.response?.data?.error || 'Erro ao processar simulação');
+      setError(mensagemErro(err, 'Erro ao processar simulação.'));
     } finally {
       setLoading(false);
     }
@@ -28,7 +30,7 @@ export function RetirementPanel() {
   return (
     <div className="flex-1 grid grid-cols-1 lg:grid-cols-[420px_1fr] max-w-[1600px] mx-auto w-full h-full">
       {/* ── Sidebar: Formulário ── */}
-      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
+      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
         <div className="p-5">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-lg font-bold tracking-tight">Planejamento de Aposentadoria</h2>
@@ -41,7 +43,7 @@ export function RetirementPanel() {
       {/* ── Main: Resultados ── */}
       <section className="overflow-y-auto bg-transparent relative p-6">
         {error && (
-          <div className="mb-4 p-3 rounded-lg border border-red-500/20 bg-red-500/10 text-red-400 text-sm">
+          <div role="alert" className="mb-4 p-3 rounded-lg border border-destructive/20 bg-destructive/10 text-erro text-sm">
             {error}
           </div>
         )}
@@ -58,9 +60,9 @@ export function RetirementPanel() {
                 </TabsList>
                 <div className="flex items-center gap-4 px-2">
                   <div className="text-right">
-                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest leading-none">Sucesso</p>
-                    <p className={`text-[11px] font-semibold ${result.probabilidadeSucesso >= 85 ? 'text-emerald-400' : result.probabilidadeSucesso >= 70 ? 'text-yellow-400' : 'text-red-400'}`}>
-                      {result.probabilidadeSucesso.toFixed(0)}% das simulações
+                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest leading-none">Sucesso</p>
+                    <p className={`text-xs font-semibold ${result.probabilidadeSucesso >= 85 ? 'text-emerald-400' : result.probabilidadeSucesso >= 70 ? 'text-yellow-400' : 'text-red-400'}`}>
+                      {fmtPct(result.probabilidadeSucesso, 0)} das simulações
                     </p>
                   </div>
                 </div>
@@ -74,7 +76,7 @@ export function RetirementPanel() {
         ) : (
           <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
             <div className="rounded-full bg-primary/10 border border-primary/20 p-6">
-              <BrainCircuit className="h-12 w-12 text-primary/60" />
+              <BrainCircuit className="h-12 w-12 text-primary" />
             </div>
             <div>
               <p className="text-base font-medium text-foreground/80 tracking-tight">Planejamento de Aposentadoria</p>
@@ -84,11 +86,11 @@ export function RetirementPanel() {
                 <span className="text-primary font-medium">Simular Aposentadoria</span>.
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 mt-4 opacity-60">
-              <span className="text-[10px] bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Monte Carlo</span>
-              <span className="text-[10px] bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">INSS (EC 103/2019)</span>
-              <span className="text-[10px] bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Inflação Médica</span>
-              <span className="text-[10px] bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Perfis de Risco</span>
+            <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
+              <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Monte Carlo</span>
+              <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">INSS (EC 103/2019)</span>
+              <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Inflação Médica</span>
+              <span className="text-xs bg-white/5 px-2 py-1 rounded border border-white/5 uppercase tracking-tighter">Perfis de Risco</span>
             </div>
           </div>
         )}

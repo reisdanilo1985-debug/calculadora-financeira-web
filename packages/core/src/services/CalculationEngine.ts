@@ -24,6 +24,7 @@ import { calculateSOFR } from '../engines/SOFREngine';
 import { calculatePrefixed } from '../engines/PrefixedEngine';
 import { calculateDCF } from '../engines/DCFEngine';
 import { calculateFullFlow } from '../engines/FullFlowEngine';
+import { LIMITES, MSG_MAX_PARCELAS, MSG_MAX_FLUXOS } from './limites';
 import {
   applyAmortizations,
   calcTotalAmortized,
@@ -182,7 +183,9 @@ function calculateDCFWrapper(input: CalculationInput): CalculationResult {
   if (!input.cashFlows?.length) {
     throw new Error('Fluxos de caixa são obrigatórios para Valor Presente.');
   }
-  if (!input.discountRate) {
+  if (input.cashFlows.length > LIMITES.maxFluxos) throw new Error(MSG_MAX_FLUXOS);
+  // Taxa 0 é válida (VP = soma dos fluxos); só ausente/NaN/≤ −100% é rejeitado
+  if (typeof input.discountRate !== 'number' || !Number.isFinite(input.discountRate) || input.discountRate <= -100) {
     throw new Error('Taxa de desconto é obrigatória para Valor Presente.');
   }
 
@@ -257,7 +260,11 @@ function calculateFullFlowWrapper(input: CalculationInput): CalculationResult {
   if (!input.numberOfPeriods || input.numberOfPeriods <= 0) {
     throw new Error('Número de períodos é obrigatório para Fluxo Completo.');
   }
-  if (!input.remunerationRate || input.remunerationRate <= 0) {
+  if (!Number.isInteger(input.numberOfPeriods) || input.numberOfPeriods > LIMITES.maxParcelas) {
+    throw new Error(MSG_MAX_PARCELAS);
+  }
+  // Taxa 0 é válida (Price vira parcela = principal/n; SAC e Bullet sem juros); negativa não
+  if (typeof input.remunerationRate !== 'number' || !Number.isFinite(input.remunerationRate) || input.remunerationRate < 0) {
     throw new Error('Taxa de remuneração é obrigatória para Fluxo Completo.');
   }
   if (!input.amortizationSystem) {

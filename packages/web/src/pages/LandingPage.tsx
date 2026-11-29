@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ArrowRight, TrendingUp } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { LiveTickerBar } from '@/components/dashboard/LiveTickerBar';
 import { HeroSection } from '@/components/landing/HeroSection';
 import { TerminalPreview } from '@/components/landing/TerminalPreview';
@@ -32,16 +32,14 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
   return (
     <div className="min-h-screen bg-background flex flex-col relative">
       {/* ── Background decorativo ── */}
-      <div className="fixed top-[-10%] right-[-5%] w-[800px] h-[800px] bg-primary/5 rounded-full blur-[150px] pointer-events-none mix-blend-screen animate-float" />
-      <div className="fixed bottom-[-10%] left-[-10%] w-[600px] h-[600px] bg-secondary/10 rounded-full blur-[120px] pointer-events-none mix-blend-screen" />
 
       {/* ── Cabeçalho: ticker real + navbar da landing ── */}
       <div className="sticky top-0 z-50 bg-background" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <LiveTickerBar />
-        <header className="border-b border-white/5 bg-background/80 backdrop-blur-xl">
+        <header className="border-b border-border bg-card">
           <div className="max-w-[1200px] mx-auto h-16 flex items-center justify-between px-4 sm:px-6">
             <div className="flex items-center gap-2.5 min-w-0">
-              <TrendingUp className="h-5 w-5 text-primary shrink-0" />
+              <span aria-hidden="true" className="marca-logo" />
               <span className="font-bold text-base sm:text-lg text-foreground tracking-tight truncate">
                 Correção Financeira
               </span>

@@ -1,0 +1,74 @@
+import React from 'react';
+import { BarChart3 } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ResultsSummary } from '@/components/results/ResultsSummary';
+import { GraficoLazy } from '@/components/results/GraficoLazy';
+import { MemoryTable } from '@/components/results/MemoryTable';
+import { ExportButtons } from '@/components/results/ExportButtons';
+import { FullFlowTable } from '@/components/results/FullFlowTable';
+import { Panel } from '@/components/ui/instrumento';
+import { linhasMemorial } from '@/lib/memorial';
+import type { CalculationResult } from '@/lib/api';
+
+/** Resultado da calculadora (resumo, gráfico, memória/cronograma). O gráfico (recharts) é um chunk à parte, fora do precache. */
+export default function CalculatorResultados({ result, calculadoEm, acoes, obsoleto = false }: {
+  result: CalculationResult;
+  /** Hora em que o cálculo foi feito (memorial). */
+  calculadoEm?: Date;
+  /** Botões extras do resultado (compartilhar). */
+  acoes?: React.ReactNode;
+  /** Entradas mudaram depois deste cálculo: exportar fica desativado. */
+  obsoleto?: boolean;
+}) {
+  const quando = React.useMemo(() => calculadoEm ?? new Date(), [calculadoEm]);
+  return (
+    <>
+      <ResultsSummary result={result} />
+      {acoes}
+      <Panel titulo="Memorial auditável" data-memorial>
+        <dl className="memorial num">
+          {linhasMemorial(result, quando).map(l => (
+            <div key={l.rotulo}><dt>{l.rotulo}</dt><dd>{l.valor}</dd></div>
+          ))}
+        </dl>
+      </Panel>
+      <Card>
+        <CardHeader className="p-4 pb-3 border-b">
+          <CardTitle className="lbl flex items-center gap-2">
+            <BarChart3 className="h-4 w-4 text-primary" />
+            Evolução do Saldo
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-4">
+          <GraficoLazy result={result} />
+        </CardContent>
+      </Card>
+
+      {result.thesisType === 'FLUXO_COMPLETO' && result.fullFlowResult ? (
+        <Card>
+          <CardHeader className="p-4 pb-3 border-b">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <CardTitle className="lbl">Cronograma de Amortização</CardTitle>
+              {!obsoleto && <ExportButtons result={result} />}
+            </div>
+          </CardHeader>
+          <CardContent className="p-4 pt-3">
+            <FullFlowTable result={result.fullFlowResult} />
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader className="p-4 pb-3 border-b">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <CardTitle className="lbl">Memória de Cálculo</CardTitle>
+              {!obsoleto && <ExportButtons result={result} />}
+            </div>
+          </CardHeader>
+          <CardContent className="p-4 pt-3">
+            <MemoryTable rows={result.memoryRows} indexType={result.indexType} />
+          </CardContent>
+        </Card>
+      )}
+    </>
+  );
+}

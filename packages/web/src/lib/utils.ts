@@ -1,35 +1,24 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { fmtBRL, fmtPct, fmtFator } from './formatacao';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/** Formata número como moeda BRL */
+/** Formata número como moeda BRL (delega a lib/formatacao) */
 export function formatCurrency(value: number, currency = 'BRL'): string {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+  return fmtBRL(value, currency);
 }
 
-/** Formata número como percentual */
+/** Formata número como percentual (valor em pontos percentuais) */
 export function formatPercent(value: number, decimals = 4): string {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'percent',
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(value / 100);
+  return fmtPct(value, decimals);
 }
 
-/** Formata fator acumulado (ex: 1.123456) */
+/** Formata fator acumulado (ex: 1,123456) */
 export function formatFactor(value: number): string {
-  return value.toLocaleString('pt-BR', {
-    minimumFractionDigits: 6,
-    maximumFractionDigits: 6,
-  });
+  return fmtFator(value);
 }
 
 /** 'AAAA-MM-DD' puro ou seguido de hora ('AAAA-MM-DDTHH:mm…' / 'AAAA-MM-DD HH:mm…'). */

@@ -1,21 +1,21 @@
+import { hapticoErro } from '@/lib/haptico';
 import React, { useState } from 'react';
 import {
   Calculator, CalendarRange, Plus, Loader2, Info, Clock, TrendingDown,
   BarChart3, Percent, DollarSign, Sliders, RotateCcw,
 } from 'lucide-react';
-import { NumericFormat } from 'react-number-format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NumberField, valorCampo } from '@/components/ui/number-field';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import {
-  Accordion, AccordionItem, AccordionTrigger, AccordionContent,
-} from '@/components/ui/accordion';
+import { Section, Segmented, Panel } from '@/components/ui/instrumento';
 import { DateInputBR } from '@/components/ui/date-input-br';
+import { ActionBar } from '@/components/ui/action-bar';
 import { FuturePremisesModal, FuturePremise } from './FuturePremisesModal';
 import { FlowsEditor, FlowRow, linhasVazias } from '@/components/ui/flows-editor';
 import {
@@ -26,13 +26,37 @@ import {
   runCalculation, CalculationResult, CalculationRequest,
   ThesisType, GracePeriodType, AmortizationSystem, Periodicity,
 } from '@/lib/api';
-import { INDEX_LABELS, BASIS_LABELS, formatCurrency } from '@/lib/utils';
+import { INDEX_LABELS, BASIS_LABELS, formatCurrency, exibirSeData } from '@/lib/utils';
+import { fmtBRL, fmtNum, fmtTaxa } from '@/lib/formatacao';
 import { toAnnual, RateMode } from '@/lib/rateConversion';
 import { hojeISO, somarMesesISO } from '@/lib/datas';
 import axios from 'axios';
+import { precarregarResultados } from '@/lib/precarga';
+import { mensagemErro } from '@/lib/erros';
+import type { FormSnapshot } from '@/lib/snapshot';
+import { salvarNoHistorico, aoFalharHistorico } from '@/lib/historico';
+import { resumirResultado, nomeTese } from '@/lib/resumo';
+
+/** Pedido externo para preencher o formulário (histórico ou link). `id` muda a cada pedido. */
+export interface PedidoRestaurar {
+  id: number;
+  snapshot: FormSnapshot;
+  /** true = calcula em seguida ("reabrir"); false = só preenche ("duplicar"). */
+  calcular: boolean;
+}
 
 interface CalculatorFormProps {
-  onResult: (result: CalculationResult) => void;
+  onResult: (result: CalculationResult, snapshot: FormSnapshot) => void;
+  /** Preenche o formulário (e opcionalmente calcula) a partir de um retrato salvo. */
+  restaurar?: PedidoRestaurar | null;
+  /** Botão do histórico, mostrado no cabeçalho do formulário. */
+  acaoHistorico?: React.ReactNode;
+  /** Chamado ao trocar de tese: o pai descarta o resultado da tese anterior. */
+  onClear?: () => void;
+  /** Entradas diferem das usadas no resultado exibido. */
+  onObsoleto?: (obsoleto: boolean) => void;
+  /** Avisa a tela quando o cálculo/consulta está em andamento (esqueleto do resultado). */
+  onCalculando?: (calculando: boolean) => void;
 }
 
 function RateModeToggle({
@@ -43,22 +67,13 @@ function RateModeToggle({
   onChange: (v: RateMode) => void;
 }) {
   return (
-    <div className="inline-flex rounded-md border border-white/10 overflow-hidden shrink-0">
-      {(['aa', 'am'] as const).map(m => (
-        <button
-          key={m}
-          type="button"
-          onClick={() => onChange(m)}
-          className={`px-2.5 py-1.5 text-xs font-medium transition-colors ${
-            value === m
-              ? 'bg-primary text-primary-foreground shadow-[0_0_8px_rgba(16,185,129,0.25)]'
-              : 'text-muted-foreground hover:bg-white/5'
-          }`}
-        >
-          {m === 'aa' ? 'a.a.' : 'a.m.'}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      aria-label="Periodicidade da taxa"
+      value={value}
+      onChange={onChange}
+      className="shrink-0 w-28"
+      options={[{ value: 'aa' as RateMode, label: 'a.a.' }, { value: 'am' as RateMode, label: 'a.m.' }]}
+    />
   );
 }
 
@@ -155,7 +170,11 @@ const BASIS_TOOLTIPS: Record<number, string> = {
   365: 'Dias corridos com ano de 365 dias (calendário real). Padrão para índices de preço.',
 };
 
-export function CalculatorForm({ onResult }: CalculatorFormProps) {
+export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, restaurar, acaoHistorico }: CalculatorFormProps) {
+  // Controle de respostas atrasadas: só a requisição mais recente (e da tese atual) pode publicar resultado
+  const requisicaoId = React.useRef(0);
+  const abortRef = React.useRef<AbortController | null>(null);
+  React.useEffect(() => () => abortRef.current?.abort(), []);
   // Thesis
   const [thesis, setThesis] = useState<ThesisType>('CORRECAO_SIMPLES');
 
@@ -187,11 +206,11 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
   /** Linhas que já perderam o foco (o erro só aparece depois disso ou ao calcular) */
   const [dcfTocados, setDcfTocados] = useState<Record<number, boolean>>({});
   const [dcfTentouEnviar, setDcfTentouEnviar] = useState(false);
-  const [discountRate, setDiscountRate] = useState<number>(0);
+  const [discountRate, setDiscountRate] = useState<number | undefined>(undefined);
   const [discountRateMode, setDiscountRateMode] = useState<RateMode>('aa');
   const [referenceDate, setReferenceDate] = useState('');
   const [hasPerpetuity, setHasPerpetuity] = useState(false);
-  const [perpGrowth, setPerpGrowth] = useState('');
+  const [perpGrowth, setPerpGrowth] = useState<number | undefined>(undefined);
   const [perpGrowthMode, setPerpGrowthMode] = useState<RateMode>('aa');
   const [perpPeriodicity, setPerpPeriodicity] = useState<Periodicity>('ANNUAL');
   const [perpBase, setPerpBase] = useState('');
@@ -207,7 +226,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
 
   // T4 – Full flow
   const [amortizationSystem, setAmortizationSystem] = useState<AmortizationSystem>('SAC');
-  const [remunerationRate, setRemunerationRate] = useState<number>(0);
+  const [remunerationRate, setRemunerationRate] = useState<number | undefined>(undefined);
   const [remunerationRateMode, setRemunerationRateMode] = useState<RateMode>('aa');
   const [numberOfPeriods, setNumberOfPeriods] = useState<number>(12);
   const [installmentPeriodicity, setInstallmentPeriodicity] = useState<Periodicity>('MONTHLY');
@@ -217,11 +236,25 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
   const [ffGracePeriodMonths, setFfGracePeriodMonths] = useState<number>(0);
 
   const [loading, setLoading] = useState(false);
+  React.useEffect(() => { onCalculando?.(loading); }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [avisoHistorico, setAvisoHistorico] = useState<string | null>(null);
+  React.useEffect(() => aoFalharHistorico(setAvisoHistorico), []);
   const [error, setError] = useState<string | null>(null);
 
   const selectedIndex = INDEX_OPTIONS.find(o => o.value === indexType)!;
 
+  /** Invalida requisição em andamento e o resultado exibido (limpar, trocar tese/indexador). */
+  const invalidar = () => {
+    requisicaoId.current += 1;
+    abortRef.current?.abort();
+    retratoCalculado.current = null;
+    setLoading(false);
+    setError(null);
+    onClear?.();
+  };
+
   const handleIndexChange = (val: string) => {
+    if (val !== indexType) invalidar();
     setIndexType(val);
     setBasis(DEFAULT_BASIS[val] || 365);
     setSpreadMode('none');
@@ -229,11 +262,14 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
   };
 
   const handleThesisChange = (t: ThesisType) => {
+    if (t === thesis) return;
+    // invalida qualquer cálculo em andamento e limpa o resultado da tese anterior
+    invalidar();
     setThesis(t);
-    setError(null);
   };
 
   const resetForm = () => {
+    invalidar();
     setThesis('CORRECAO_SIMPLES');
     setIndexType('CDI');
     setAmount(0);
@@ -251,11 +287,11 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
     setDcfRows(linhasVazias());
     setDcfTocados({});
     setDcfTentouEnviar(false);
-    setDiscountRate(0);
+    setDiscountRate(undefined);
     setDiscountRateMode('aa');
     setReferenceDate('');
     setHasPerpetuity(false);
-    setPerpGrowth('');
+    setPerpGrowth(undefined);
     setPerpGrowthMode('aa');
     setPerpPeriodicity('ANNUAL');
     setPerpBase('');
@@ -265,7 +301,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
     setInterestRateMode('aa');
     setInterestType('COMPOSTA');
     setAmortizationSystem('SAC');
-    setRemunerationRate(0);
+    setRemunerationRate(undefined);
     setRemunerationRateMode('aa');
     setNumberOfPeriods(12);
     setInstallmentPeriodicity('MONTHLY');
@@ -295,12 +331,74 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
   const lancamentosAmort = fluxosValidos(amortRows, MODELO_AMORTIZACOES);
 
   const leituraBasePerpetuidade = lerValorFluxo(perpBase);
-  const crescimentoPerpetuidade = parseFloat(perpGrowth);
+  const crescimentoPerpetuidade = perpGrowth ?? NaN;
 
   const calcT4GraceEndDate = (): string => {
     if (!startDate || ffGracePeriodMonths <= 0) return '';
     return somarMesesISO(startDate, ffGracePeriodMonths * MESES_POR_PERIODO[installmentPeriodicity]);
   };
+
+  /** Retrato de todos os campos (histórico e link). */
+  const tirarSnapshot = (): FormSnapshot => ({
+    thesis, indexType: indexType as FormSnapshot['indexType'], amount, startDate, endDate,
+    basis: basis as FormSnapshot['basis'], spreadMode, spreadValue, prefixedRate, prefixedRateMode,
+    amortRows, premises, dcfRows, discountRate, discountRateMode, referenceDate, hasPerpetuity,
+    perpGrowth, perpGrowthMode, perpPeriodicity, perpBase, gracePeriodType, gracePeriodEndDate,
+    interestRate, interestRateMode, interestType, amortizationSystem, remunerationRate,
+    remunerationRateMode, numberOfPeriods, installmentPeriodicity, hasGracePeriod,
+    ffGracePeriodType, ffGracePeriodMonths,
+  });
+
+  // Resultado desatualizado: entradas atuais diferem das usadas no último cálculo exibido
+  const retratoCalculado = React.useRef<string | null>(null);
+  const chaveEntradas = JSON.stringify(tirarSnapshot());
+  React.useEffect(() => {
+    onObsoleto?.(retratoCalculado.current !== null && retratoCalculado.current !== chaveEntradas);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveEntradas]);
+
+  const aplicarSnapshot = (n: FormSnapshot) => {
+    requisicaoId.current += 1;
+    abortRef.current?.abort();
+    setLoading(false);
+    setError(null);
+    setThesis(n.thesis); setIndexType(n.indexType); setAmount(n.amount);
+    setStartDate(n.startDate); setEndDate(n.endDate); setBasis(n.basis);
+    setSpreadMode(n.spreadMode); setSpreadValue(n.spreadValue);
+    setPrefixedRate(n.prefixedRate); setPrefixedRateMode(n.prefixedRateMode);
+    setAmortRows(n.amortRows.length ? n.amortRows : linhasVazias(2, MODELO_AMORTIZACOES));
+    setAmortTocados({}); setAmortTentouEnviar(false);
+    setPremises(n.premises);
+    setDcfRows(n.dcfRows.length ? n.dcfRows : linhasVazias());
+    setDcfTocados({}); setDcfTentouEnviar(false);
+    setDiscountRate(n.discountRate); setDiscountRateMode(n.discountRateMode);
+    setReferenceDate(n.referenceDate); setHasPerpetuity(n.hasPerpetuity);
+    setPerpGrowth(n.perpGrowth); setPerpGrowthMode(n.perpGrowthMode);
+    setPerpPeriodicity(n.perpPeriodicity); setPerpBase(n.perpBase);
+    setGracePeriodType(n.gracePeriodType); setGracePeriodEndDate(n.gracePeriodEndDate);
+    setInterestRate(n.interestRate); setInterestRateMode(n.interestRateMode); setInterestType(n.interestType);
+    setAmortizationSystem(n.amortizationSystem);
+    setRemunerationRate(n.remunerationRate); setRemunerationRateMode(n.remunerationRateMode);
+    setNumberOfPeriods(n.numberOfPeriods); setInstallmentPeriodicity(n.installmentPeriodicity);
+    setHasGracePeriod(n.hasGracePeriod); setFfGracePeriodType(n.ffGracePeriodType);
+    setFfGracePeriodMonths(n.ffGracePeriodMonths);
+  };
+
+  // Pedido externo (histórico/link): preenche agora e, se pedido, calcula depois que os estados assentarem
+  const [calcularApos, setCalcularApos] = useState(0);
+  const ultimoPedido = React.useRef(0);
+  React.useEffect(() => {
+    if (!restaurar || restaurar.id === ultimoPedido.current) return;
+    ultimoPedido.current = restaurar.id;
+    aplicarSnapshot(restaurar.snapshot);
+    onClear?.();
+    if (restaurar.calcular) setCalcularApos(restaurar.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restaurar]);
+  React.useEffect(() => {
+    if (calcularApos) { setCalcularApos(0); void submit(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calcularApos]);
 
   const buildRequest = (withPremises: FuturePremise[] = premises): CalculationRequest => {
     const base: CalculationRequest = {
@@ -322,7 +420,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
           date: f.date + 'T12:00:00',
           amount: f.amount,
         })),
-        discountRate: toAnnual(discountRate, discountRateMode),
+        discountRate: toAnnual(discountRate ?? 0, discountRateMode),
         referenceDate: referenceDate
           ? referenceDate + 'T12:00:00'
           : base.startDate,
@@ -343,7 +441,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
         ...base,
         initialAmount: amount,
         amortizationSystem,
-        remunerationRate: toAnnual(remunerationRate, remunerationRateMode),
+        remunerationRate: toAnnual(remunerationRate ?? 0, remunerationRateMode),
         numberOfPeriods,
         installmentPeriodicity,
         gracePeriod: hasGracePeriod && graceEnd
@@ -394,11 +492,37 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
     return req;
   };
 
+  /** Campos numéricos com texto inválido (NaN), só os visíveis na tese atual, com a seção que os contém. */
+  const camposInvalidos = (): { secao: string; nome: string }[] => {
+    const lista: { secao: string; nome: string; v: number | undefined }[] = [];
+    if (thesis === 'VALOR_PRESENTE') {
+      lista.push({ secao: 'params', nome: 'Taxa de desconto', v: discountRate });
+      if (hasPerpetuity) lista.push({ secao: 'params', nome: 'Crescimento da perpetuidade', v: perpGrowth });
+    } else if (thesis === 'FLUXO_COMPLETO') {
+      lista.push({ secao: 'params', nome: 'Principal', v: amount }, { secao: 'params', nome: 'Taxa de remuneração', v: remunerationRate },
+        { secao: 'params', nome: 'Número de parcelas', v: numberOfPeriods });
+      if (hasGracePeriod) lista.push({ secao: 'params', nome: 'Duração da carência', v: ffGracePeriodMonths });
+    } else {
+      lista.push({ secao: 'montante', nome: 'Montante inicial', v: amount });
+      if (indexType === 'PREFIXADA') lista.push({ secao: 'params', nome: 'Taxa pré-fixada', v: prefixedRate });
+      if (spreadMode !== 'none') lista.push({ secao: 'montante', nome: 'Spread', v: spreadValue });
+      if (thesis === 'CORRECAO_COM_JUROS') lista.push({ secao: 'juros', nome: 'Taxa de juros', v: interestRate });
+    }
+    return lista.filter(c => typeof c.v === 'number' && Number.isNaN(c.v));
+  };
+
   const validate = (): string | null => {
+    // Entrada inválida NUNCA vira 0: bloqueia mesmo com a seção recolhida (abre a seção com o erro)
+    const invalidos = camposInvalidos();
+    if (invalidos.length) {
+      const secoes = Array.from(new Set(invalidos.map(c => c.secao)));
+      setAbertas(a => Array.from(new Set([...a, ...secoes])));
+      return `Corrija o campo inválido: ${invalidos.map(c => c.nome).join(', ')}.`;
+    }
     if (thesis === 'VALOR_PRESENTE') {
       if (dcfRows.some((_, i) => erroLinhaFluxo(i))) return 'Corrija os fluxos de caixa destacados.';
       if (!fluxosDcf().length) return 'Adicione ao menos um fluxo de caixa.';
-      if (!discountRate || discountRate <= 0) return 'Informe a taxa de desconto.';
+      if (discountRate === undefined) return 'Informe a taxa de desconto (pode ser 0).';
       if (!startDate) return 'Informe a data de referência.';
       if (hasPerpetuity) {
         if (!Number.isFinite(crescimentoPerpetuidade)) return 'Informe o crescimento da perpetuidade (pode ser 0).';
@@ -411,7 +535,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
     }
     if (thesis === 'FLUXO_COMPLETO') {
       if (!amount || amount <= 0) return 'Informe o valor do principal.';
-      if (!remunerationRate || remunerationRate <= 0) return 'Informe a taxa de remuneração.';
+      if (remunerationRate === undefined) return 'Informe a taxa de remuneração (pode ser 0).';
       if (!numberOfPeriods || numberOfPeriods <= 0) return 'Informe o número de períodos.';
       if (!startDate) return 'Informe a data de início.';
       return null;
@@ -431,15 +555,49 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
     if (thesis === 'VALOR_PRESENTE') setDcfTentouEnviar(true);
     if (thesis !== 'VALOR_PRESENTE' && thesis !== 'FLUXO_COMPLETO') setAmortTentouEnviar(true);
     const validationError = validate();
-    if (validationError) { setError(validationError); return; }
+    if (validationError) {
+      hapticoErro();
+      setError(validationError);
+      // leva o primeiro campo com erro à vista (a barra fixa mostra a mensagem)
+      (document.activeElement as HTMLElement | null)?.blur?.(); // mostra o erro do campo que estava em edição
+      window.setTimeout(() => {
+        const el = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+        el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        el?.focus({ preventScroll: true });
+      }, 60);
+      return;
+    }
 
     setLoading(true);
     setError(null);
+    abortRef.current?.abort();
+    const controle = new AbortController();
+    abortRef.current = controle;
+    const meuId = ++requisicaoId.current;
+    const atual = () => meuId === requisicaoId.current;
 
     try {
-      const result = await runCalculation(buildRequest(withPremises));
-      onResult(result);
+      // O chunk do resultado carrega em paralelo à requisição: a tela de resultado já nasce pronta
+      const [result] = await Promise.all([
+        runCalculation(buildRequest(withPremises), controle.signal),
+        precarregarResultados().catch(() => undefined),
+      ]);
+      if (!atual()) return; // resposta atrasada (tese trocada ou novo cálculo): ignora
+      const retrato = tirarSnapshot();
+      retratoCalculado.current = JSON.stringify(retrato);
+      onObsoleto?.(false);
+      onResult(result, retrato);
+      // histórico local (só neste aparelho); falha de armazenamento nunca atrapalha o cálculo
+      const resumo = resumirResultado(result);
+      setAvisoHistorico(null);
+      void salvarNoHistorico({
+        tese: retrato.thesis,
+        titulo: `${nomeTese(retrato.thesis)} · ${retrato.thesis === 'VALOR_PRESENTE' || retrato.thesis === 'FLUXO_COMPLETO' ? 'fluxo' : INDEX_LABELS[retrato.indexType] ?? retrato.indexType}`,
+        resumo: resumo.linha,
+        snapshot: retrato,
+      });
     } catch (err: any) {
+      if (!atual()) return;
       if (axios.isAxiosError(err) && err.response?.status === 422 && err.response.data?.premisesRequiredFrom) {
         const data = err.response.data;
         setPremisesModal({
@@ -449,10 +607,11 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
           lastAvailableDate: data.lastAvailableDate ?? null,
         });
       } else {
-        setError(err.response?.data?.error || err.message || 'Erro ao calcular.');
+        hapticoErro();
+        setError(mensagemErro(err, 'Erro ao calcular.') || null);
       }
     } finally {
-      setLoading(false);
+      if (atual()) setLoading(false);
     }
   };
 
@@ -467,95 +626,90 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
   const isT5 = thesis === 'CORRECAO_COM_JUROS';
   const isStandardCorrection = !isT2 && !isT4;
 
-  // Figure out which accordion sections to default-open
-  const defaultAccordion = ['tese', 'params'];
+
+
+  // ── Seções numeradas (mockup 02): quais estão abertas e o resumo de cada uma quando fechada ──
+  const [abertas, setAbertas] = useState<string[]>(['tese', 'params']);
+  const idsSecoes = [
+    'tese', 'params',
+    ...(isStandardCorrection ? ['montante'] : []),
+    ...(isT3 ? ['carencia'] : []),
+    ...(isT5 ? ['juros'] : []),
+    ...(isStandardCorrection ? ['avancado'] : []),
+  ];
+  const sec = (id: string, titulo: string, resumo: string) => ({
+    id,
+    titulo,
+    resumo,
+    n: String(idsSecoes.indexOf(id) + 1).padStart(2, '0'),
+    aberta: abertas.includes(id),
+    onAlternar: () => setAbertas(a => (a.includes(id) ? a.filter(x => x !== id) : [...a, id])),
+  });
+  const dataCurta = (iso: string) => (iso ? exibirSeData(iso) : '—');
+  const moedaMontante = indexType === 'SOFR' ? 'USD' : 'R$';
+  const rotuloIndice = INDEX_LABELS[indexType] ?? indexType;
+  const todasTeses = [...CORRECTIONS_GROUP, ...ADVANCED_GROUP];
+  const resumoTese = `${todasTeses.find(t => t.value === thesis)?.label ?? ''} · ${todasTeses.find(t => t.value === thesis)?.desc ?? ''}`;
+  const resumoParams = isT4
+    ? `${amount > 0 ? `${fmtBRL(amount)} · ` : ''}${AMORT_SYSTEM_LABELS[amortizationSystem].split(' — ')[0]} · ${numberOfPeriods} ${PERIODO_PLURAL[installmentPeriodicity]}`
+    : isT2
+      ? `ref ${dataCurta(referenceDate || startDate)} · ${discountRate === undefined ? 'taxa —' : `${fmtTaxa(discountRate)} ${discountRateMode === 'aa' ? 'a.a.' : 'a.m.'}`} · ${fluxosDcf().length} fluxo${fluxosDcf().length === 1 ? '' : 's'}`
+      : `${rotuloIndice} · ${BASIS_LABELS[basis] ?? basis} · ${dataCurta(startDate)} → ${dataCurta(endDate)}`;
+  const resumoMontante = `${amount > 0 ? (indexType === 'SOFR' ? `USD ${fmtNum(amount)}` : fmtBRL(amount)) : `${moedaMontante} —`} · ${
+    spreadMode === 'percentage' ? `${fmtTaxa(spreadValue)} do ${rotuloIndice}`
+      : spreadMode === 'additive' ? `${rotuloIndice} + ${fmtTaxa(spreadValue)} a.a.`
+        : 'sem spread'}`;
+  const resumoCarencia = `${GRACE_TYPE_LABELS[gracePeriodType].split(' — ')[0]} · até ${dataCurta(gracePeriodEndDate)}`;
+  const resumoJuros = interestRate > 0
+    ? `${fmtTaxa(interestRate)} ${interestRateMode === 'aa' ? 'a.a.' : 'a.m.'} · ${interestType === 'SIMPLES' ? 'simples' : 'composta'}`
+    : 'taxa —';
+  const resumoAvancado = lancamentosAmort.length > 0
+    ? `${lancamentosAmort.length} lançamento${lancamentosAmort.length > 1 ? 's' : ''}`
+    : 'nenhum evento';
 
   return (
     <>
-      <Card className="animate-fade-in bg-transparent border-0 shadow-none">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-xl">
-            <Calculator className="h-5 w-5 text-primary" />
-            Parâmetros do Cálculo
-          </CardTitle>
+      <Card className="animate-fade-in bg-transparent border-0">
+        <CardHeader className="p-0 pb-3">
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle className="lbl flex items-center gap-2">
+              <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
+              Parâmetros do cálculo
+            </CardTitle>
+            <div className="mr-11">{acaoHistorico}</div>
+          </div>
         </CardHeader>
-        <CardContent className="space-y-0">
-          <Accordion defaultOpen={defaultAccordion} className="space-y-1">
+        <CardContent className="space-y-0 p-0">
+          <div className="grid gap-2">
 
             {/* ═══════════════════════════════════════════════════════════════
                 SEÇÃO 1: TESE DE CÁLCULO
             ═══════════════════════════════════════════════════════════════ */}
-            <AccordionItem id="tese" className="rounded-lg border border-white/5 bg-white/[0.02] overflow-hidden">
-              <div className="px-3 py-2.5 border-l-2 border-primary/40">
-                <AccordionTrigger id="tese">
-                  Tese de Cálculo
-                </AccordionTrigger>
-              </div>
-              <AccordionContent id="tese" className="px-3 pb-3 space-y-3">
-                {/* Grupo: Correções */}
-                <div className="space-y-1.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-widest text-primary/60">Correções</span>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {CORRECTIONS_GROUP.map(opt => {
-                      const Icon = opt.icon;
-                      const active = thesis === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          onClick={() => handleThesisChange(opt.value)}
-                          className={`flex flex-col items-center gap-1 px-2 py-2.5 rounded-lg border text-center transition-all ${
-                            active
-                              ? 'bg-primary/15 border-primary/50 text-primary shadow-[0_0_12px_rgba(16,185,129,0.15)]'
-                              : 'border-white/5 hover:bg-white/5 hover:border-white/10 text-muted-foreground'
-                          }`}
-                        >
-                          <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground/40'}`} />
-                          <span className={`text-xs font-medium leading-tight ${active ? 'text-foreground' : ''}`}>{opt.label}</span>
-                          <span className="text-[9px] text-muted-foreground/50 leading-tight">{opt.desc}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+            <Section {...sec('tese', 'Tese de Cálculo', resumoTese)}>
+                <div className="grid gap-1.5">
+                  <span className="lbl text-primary">Correções</span>
+                  <Segmented
+                    aria-label="Tese de correção"
+                    value={thesis}
+                    onChange={handleThesisChange}
+                    options={CORRECTIONS_GROUP.map(o => ({ value: o.value, label: o.label, dica: o.desc }))}
+                  />
                 </div>
-
-                {/* Grupo: Análise Avançada */}
-                <div className="space-y-1.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-widest text-cyan-400/60">Análise Avançada</span>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {ADVANCED_GROUP.map(opt => {
-                      const Icon = opt.icon;
-                      const active = thesis === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          onClick={() => handleThesisChange(opt.value)}
-                          className={`flex flex-col items-center gap-1 px-2 py-2.5 rounded-lg border text-center transition-all ${
-                            active
-                              ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.15)]'
-                              : 'border-white/5 hover:bg-white/5 hover:border-white/10 text-muted-foreground'
-                          }`}
-                        >
-                          <Icon className={`h-4 w-4 ${active ? 'text-cyan-400' : 'text-muted-foreground/40'}`} />
-                          <span className={`text-xs font-medium leading-tight ${active ? 'text-foreground' : ''}`}>{opt.label}</span>
-                          <span className="text-[9px] text-muted-foreground/50 leading-tight">{opt.desc}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div className="grid gap-1.5">
+                  <span className="lbl text-primary">Análise avançada</span>
+                  <Segmented
+                    aria-label="Tese de análise avançada"
+                    value={thesis}
+                    onChange={handleThesisChange}
+                    options={ADVANCED_GROUP.map(o => ({ value: o.value, label: o.label, dica: o.desc }))}
+                  />
                 </div>
-              </AccordionContent>
-            </AccordionItem>
+              </Section>
 
             {/* ═══════════════════════════════════════════════════════════════
                 SEÇÃO 2: PARÂMETROS PRINCIPAIS (campos dinâmicos por tese)
             ═══════════════════════════════════════════════════════════════ */}
-            <AccordionItem id="params" className="rounded-lg border border-white/5 bg-white/[0.02] overflow-hidden">
-              <div className="px-3 py-2.5 border-l-2 border-primary/40">
-                <AccordionTrigger id="params" subtitle={isT4 ? 'Principal · Taxa · Sistema' : isT2 ? 'Data · Taxa · Fluxos' : 'Indexador · Montante · Período'}>
-                  {isT4 ? 'Fluxo Completo' : isT2 ? 'Valor Presente (DCF)' : 'Indexador e Período'}
-                </AccordionTrigger>
-              </div>
-              <AccordionContent id="params" className="px-3 pb-3 space-y-4">
+            <Section {...sec('params', isT4 ? 'Fluxo Completo' : isT2 ? 'Valor Presente (DCF)' : 'Indexador e Período', resumoParams)}>
 
                 {/* ── T2: Valor Presente (DCF) ── */}
                 {isT2 && (
@@ -571,12 +725,13 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                     <div className="space-y-1.5">
                       <Label>Taxa de Desconto ({discountRateMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                       <div className="flex gap-2">
-                        <Input
-                          type="number" step={0.01} min={0}
-                          value={discountRate || ''}
-                          onChange={e => setDiscountRate(parseFloat(e.target.value) || 0)}
-                          placeholder={discountRateMode === 'aa' ? 'ex: 12.5' : 'ex: 0.95'}
-                          className="font-mono flex-1"
+                        <NumberField
+ bloquearInvalido
+                          tipo="taxa" min={0} aria-label="Taxa de desconto"
+                          value={discountRate}
+                          onValueChange={setDiscountRate}
+                          placeholder={discountRateMode === 'aa' ? 'ex: 12,5' : 'ex: 0,95'}
+                          className="font-mono" wrapperClassName="flex-1"
                         />
                         <RateModeToggle value={discountRateMode} onChange={setDiscountRateMode} />
                       </div>
@@ -585,23 +740,16 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                       <Label className="flex items-center gap-1">
                         Base de Cálculo
                         <span className="inline-flex" title="Define como os dias do período são contados para cálculo de juros.">
-                          <Info className="h-3 w-3 text-muted-foreground/40" />
+                          <Info className="h-3 w-3 text-muted-foreground" />
                         </span>
                       </Label>
-                      <div className="flex gap-2 flex-wrap">
-                        {[252, 360, 365].map(b => (
-                          <button
-                            key={b}
-                            title={BASIS_TOOLTIPS[b]}
-                            onClick={() => setBasis(b)}
-                            className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors ${
-                              basis === b ? 'bg-primary text-primary-foreground border-primary shadow-[0_0_10px_rgba(16,185,129,0.3)]' : 'border-white/10 hover:bg-white/5 text-muted-foreground'
-                            }`}
-                          >
-                            {BASIS_LABELS[b]}
-                          </button>
-                        ))}
-                      </div>
+                      <Segmented
+                        aria-label="Base de cálculo"
+                        variante="chips"
+                        value={basis}
+                        onChange={setBasis}
+                        options={[252, 360, 365].map(b => ({ value: b, label: BASIS_LABELS[b], title: BASIS_TOOLTIPS[b] }))}
+                      />
                     </div>
                     <div className="space-y-1.5">
                       <Label>
@@ -638,12 +786,13 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                           <div className="space-y-1.5">
                             <Label className="text-sm">Crescimento na perpetuidade ({perpGrowthMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                             <div className="flex gap-2">
-                              <Input
-                                type="number" step={0.01}
+                              <NumberField
+ bloquearInvalido
+                                tipo="taxa" negativo aria-label="Crescimento na perpetuidade"
                                 value={perpGrowth}
-                                onChange={e => setPerpGrowth(e.target.value)}
-                                placeholder={perpGrowthMode === 'aa' ? 'ex: 3' : 'ex: 0.25'}
-                                className="font-mono flex-1"
+                                onValueChange={setPerpGrowth}
+                                placeholder={perpGrowthMode === 'aa' ? 'ex: 3' : 'ex: 0,25'}
+                                className="font-mono" wrapperClassName="flex-1"
                               />
                               <RateModeToggle value={perpGrowthMode} onChange={setPerpGrowthMode} />
                             </div>
@@ -669,10 +818,10 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                               onChange={e => setPerpBase(e.target.value)}
                               aria-invalid={leituraBasePerpetuidade.tipo === 'erro' ? true : undefined}
                               placeholder="padrão: último fluxo"
-                              className="font-mono tabular-nums"
+                              className="font-mono tabular-nums text-base"
                             />
                             {leituraBasePerpetuidade.tipo === 'erro' && (
-                              <p className="text-[10px] text-destructive">{leituraBasePerpetuidade.mensagem}</p>
+                              <p className="text-xs text-erro">{leituraBasePerpetuidade.mensagem}</p>
                             )}
                           </div>
                           <p className="text-xs text-muted-foreground">
@@ -690,14 +839,13 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                   <>
                     <div className="space-y-1.5">
                       <Label>Principal</Label>
-                      <NumericFormat
-                        customInput={Input}
-                        thousandSeparator="." decimalSeparator="," prefix="R$ "
-                        decimalScale={2} fixedDecimalScale allowNegative={false}
+                      <NumberField
+ bloquearInvalido
+                        tipo="monetario" prefixo="R$ " aria-label="Principal"
                         placeholder="R$ 100.000,00"
-                        value={amount || ''}
-                        onValueChange={v => setAmount(v.floatValue || 0)}
-                        className="text-base font-mono"
+                        value={valorCampo(amount)}
+                        onValueChange={v => setAmount(v ?? 0)}
+                        className="font-mono"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -707,12 +855,13 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                     <div className="space-y-1.5">
                       <Label>Taxa de Remuneração ({remunerationRateMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                       <div className="flex gap-2">
-                        <Input
-                          type="number" step={0.01} min={0}
-                          value={remunerationRate || ''}
-                          onChange={e => setRemunerationRate(parseFloat(e.target.value) || 0)}
-                          placeholder={remunerationRateMode === 'aa' ? 'ex: 12.5' : 'ex: 0.95'}
-                          className="font-mono flex-1"
+                        <NumberField
+ bloquearInvalido
+                          tipo="taxa" min={0} aria-label="Taxa de remuneração"
+                          value={remunerationRate}
+                          onValueChange={setRemunerationRate}
+                          placeholder={remunerationRateMode === 'aa' ? 'ex: 12,5' : 'ex: 0,95'}
+                          className="font-mono" wrapperClassName="flex-1"
                         />
                         <RateModeToggle value={remunerationRateMode} onChange={setRemunerationRateMode} />
                       </div>
@@ -731,10 +880,11 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                       </div>
                       <div className="space-y-1.5">
                         <Label>Nº de parcelas</Label>
-                        <Input
-                          type="number" min={1} max={600}
-                          value={numberOfPeriods}
-                          onChange={e => setNumberOfPeriods(parseInt(e.target.value) || 12)}
+                        <NumberField
+ bloquearInvalido
+                          tipo="inteiro" min={1} max={600} aria-label="Número de parcelas"
+                          value={valorCampo(numberOfPeriods)}
+                          onValueChange={v => setNumberOfPeriods(v ?? 0)}
                           className="font-mono"
                         />
                       </div>
@@ -753,7 +903,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                             onClick={() => setAmortizationSystem(sys)}
                             className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm border transition-colors text-left ${
                               amortizationSystem === sys
-                                ? 'bg-primary/20 border-primary/50 text-primary font-medium shadow-[0_0_10px_rgba(16,185,129,0.2)]'
+                                ? 'bg-primary/20 border-primary/50 text-primary font-medium'
                                 : 'border-white/10 hover:bg-white/5 text-muted-foreground'
                             }`}
                           >
@@ -777,10 +927,11 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                         <div className="pl-6 space-y-3 border-l-2 border-orange-500/30">
                           <div className="space-y-1.5">
                             <Label className="text-sm">Duração da Carência ({PERIODO_PLURAL[installmentPeriodicity]})</Label>
-                            <Input
-                              type="number" min={0} max={numberOfPeriods - 1}
-                              value={ffGracePeriodMonths}
-                              onChange={e => setFfGracePeriodMonths(parseInt(e.target.value) || 0)}
+                            <NumberField
+ bloquearInvalido
+                              tipo="inteiro" min={0} max={Math.max(0, numberOfPeriods - 1)} aria-label="Duração da carência"
+                              value={valorCampo(ffGracePeriodMonths)}
+                              onValueChange={v => setFfGracePeriodMonths(v ?? 0)}
                               className="font-mono"
                             />
                           </div>
@@ -824,23 +975,16 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                       <Label className="flex items-center gap-1">
                         Base de Cálculo
                         <span className="inline-flex" title="Define como os dias do período são contados para cálculo de juros.">
-                          <Info className="h-3 w-3 text-muted-foreground/40" />
+                          <Info className="h-3 w-3 text-muted-foreground" />
                         </span>
                       </Label>
-                      <div className="flex gap-2 flex-wrap">
-                        {selectedIndex.basis.map(b => (
-                          <button
-                            key={b}
-                            title={BASIS_TOOLTIPS[b]}
-                            onClick={() => setBasis(b)}
-                            className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors ${
-                              basis === b ? 'bg-primary text-primary-foreground border-primary shadow-[0_0_10px_rgba(16,185,129,0.3)]' : 'border-white/10 hover:bg-white/5 text-muted-foreground'
-                            }`}
-                          >
-                            {BASIS_LABELS[b]}
-                          </button>
-                        ))}
-                      </div>
+                      <Segmented
+                        aria-label="Base de cálculo"
+                        variante="chips"
+                        value={basis}
+                        onChange={setBasis}
+                        options={selectedIndex.basis.map(b => ({ value: b, label: BASIS_LABELS[b], title: BASIS_TOOLTIPS[b] }))}
+                      />
                     </div>
 
                     {/* Período */}
@@ -850,22 +994,23 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                           <CalendarRange className="h-3.5 w-3.5" />
                           Período
                         </Label>
-                        <div className="flex gap-1">
-                          {QUICK_RANGES.map(r => (
-                            <button
-                              key={r.label}
-                              title={r.tooltip}
-                              onClick={() => {
-                                const { start, end } = r.getDates();
-                                setStartDate(start);
-                                setEndDate(end);
-                              }}
-                              className="px-2 py-0.5 text-[11px] font-medium rounded border border-white/10 bg-white/5 hover:border-primary/60 hover:text-primary transition-colors"
-                            >
-                              {r.label}
-                            </button>
-                          ))}
-                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Atalhos de período">
+                        {QUICK_RANGES.map(r => (
+                          <button
+                            key={r.label}
+                            type="button"
+                            title={r.tooltip}
+                            onClick={() => {
+                              const { start, end } = r.getDates();
+                              setStartDate(start);
+                              setEndDate(end);
+                            }}
+                            className="atalho-periodo"
+                          >
+                            {r.label}
+                          </button>
+                        ))}
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1">
@@ -884,12 +1029,13 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                       <div className="space-y-1.5">
                         <Label>Taxa Pré-fixada ({prefixedRateMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                         <div className="flex gap-2">
-                          <Input
-                            type="number" step={0.01} min={0}
-                            value={prefixedRate || ''}
-                            onChange={e => setPrefixedRate(parseFloat(e.target.value) || 0)}
-                            placeholder={prefixedRateMode === 'aa' ? 'ex: 12.5' : 'ex: 0.95'}
-                            className="font-mono flex-1"
+                          <NumberField
+ bloquearInvalido
+                            tipo="taxa" min={0} aria-label="Taxa pré-fixada"
+                            value={valorCampo(prefixedRate)}
+                            onValueChange={v => setPrefixedRate(v ?? 0)}
+                            placeholder={prefixedRateMode === 'aa' ? 'ex: 12,5' : 'ex: 0,95'}
+                            className="font-mono" wrapperClassName="flex-1"
                           />
                           <RateModeToggle value={prefixedRateMode} onChange={setPrefixedRateMode} />
                         </div>
@@ -897,32 +1043,24 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                     )}
                   </>
                 )}
-              </AccordionContent>
-            </AccordionItem>
+              </Section>
 
             {/* ═══════════════════════════════════════════════════════════════
                 SEÇÃO 3: MONTANTE E SPREAD (só para T1/T3/T5)
             ═══════════════════════════════════════════════════════════════ */}
             {isStandardCorrection && (
-              <AccordionItem id="montante" className="rounded-lg border border-white/5 bg-white/[0.02] overflow-hidden">
-                <div className="px-3 py-2.5 border-l-2 border-primary/40">
-                  <AccordionTrigger id="montante" subtitle={amount > 0 ? `${indexType === 'SOFR' ? 'USD' : 'R$'} ${amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Valor · Composição'}>
-                    Montante e Spread
-                  </AccordionTrigger>
-                </div>
-                <AccordionContent id="montante" className="px-3 pb-3 space-y-4">
+              <Section {...sec('montante', 'Montante e Spread', resumoMontante)}>
                   {/* Montante */}
                   <div className="space-y-1.5">
                     <Label>Montante Inicial</Label>
-                    <NumericFormat
-                      customInput={Input}
-                      thousandSeparator="." decimalSeparator=","
-                      prefix={indexType === 'SOFR' ? 'USD ' : 'R$ '}
-                      decimalScale={2} fixedDecimalScale allowNegative={false}
+                    <NumberField
+ bloquearInvalido
+                      tipo="monetario" aria-label="Valor"
+                      prefixo={indexType === 'SOFR' ? 'USD ' : 'R$ '}
                       placeholder={indexType === 'SOFR' ? 'USD 1.000.000,00' : 'R$ 100.000,00'}
-                      value={amount || ''}
-                      onValueChange={v => setAmount(v.floatValue || 0)}
-                      className="text-base font-mono"
+                      value={valorCampo(amount)}
+                      onValueChange={v => setAmount(v ?? 0)}
+                      className="font-mono"
                     />
                   </div>
 
@@ -944,7 +1082,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                             onClick={() => setSpreadMode(opt.value as any)}
                             className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors ${
                               spreadMode === opt.value
-                                ? 'bg-primary text-primary-foreground border-primary shadow-[0_0_10px_rgba(16,185,129,0.3)]'
+                                ? 'bg-primary text-primary-foreground border-primary'
                                 : 'border-white/10 hover:bg-white/5'
                             }`}
                           >
@@ -954,12 +1092,13 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                       </div>
                       {spreadMode !== 'none' && (
                         <div className="flex items-center gap-2">
-                          <Input
-                            type="number" step={0.01} min={0}
-                            value={spreadValue || ''}
-                            onChange={e => setSpreadValue(parseFloat(e.target.value) || 0)}
+                          <NumberField
+ bloquearInvalido
+                            tipo="taxa" min={0} aria-label="Valor do spread"
+                            value={valorCampo(spreadValue)}
+                            onValueChange={v => setSpreadValue(v ?? 0)}
                             placeholder={spreadMode === 'percentage' ? 'ex: 110' : 'ex: 6'}
-                            className="font-mono max-w-32"
+                            className="font-mono" wrapperClassName="max-w-32"
                           />
                           <span className="text-sm text-muted-foreground">
                             {spreadMode === 'percentage'
@@ -970,21 +1109,14 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                       )}
                     </div>
                   )}
-                </AccordionContent>
-              </AccordionItem>
+                </Section>
             )}
 
             {/* ═══════════════════════════════════════════════════════════════
                 SEÇÃO 4: CAMPOS ESPECÍFICOS DA TESE (Carência / Juros)
             ═══════════════════════════════════════════════════════════════ */}
             {isT3 && (
-              <AccordionItem id="carencia" className="rounded-lg border border-orange-500/20 bg-orange-500/[0.03] overflow-hidden">
-                <div className="px-3 py-2.5 border-l-2 border-orange-500/50">
-                  <AccordionTrigger id="carencia" subtitle="Tipo · Data de término">
-                    Período de Carência
-                  </AccordionTrigger>
-                </div>
-                <AccordionContent id="carencia" className="px-3 pb-3 space-y-3">
+              <Section {...sec('carencia', 'Período de Carência', resumoCarencia)}>
                   <div className="space-y-1.5">
                     <Label className="text-sm">Data de Término da Carência</Label>
                     <DateInputBR
@@ -1004,27 +1136,21 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                       </SelectContent>
                     </Select>
                   </div>
-                </AccordionContent>
-              </AccordionItem>
+                </Section>
             )}
 
             {isT5 && (
-              <AccordionItem id="juros" className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.03] overflow-hidden">
-                <div className="px-3 py-2.5 border-l-2 border-emerald-500/50">
-                  <AccordionTrigger id="juros" subtitle="Taxa · Capitalização">
-                    Juros Remuneratórios
-                  </AccordionTrigger>
-                </div>
-                <AccordionContent id="juros" className="px-3 pb-3 space-y-3">
+              <Section {...sec('juros', 'Juros Remuneratórios', resumoJuros)}>
                   <div className="space-y-1.5">
                     <Label className="text-sm">Taxa de Juros ({interestRateMode === 'aa' ? '% a.a.' : '% a.m.'})</Label>
                     <div className="flex gap-2">
-                      <Input
-                        type="number" step="0.01" min="0"
-                        placeholder={interestRateMode === 'aa' ? 'ex: 6' : 'ex: 0.5'}
-                        value={interestRate || ''}
-                        onChange={e => setInterestRate(parseFloat(e.target.value) || 0)}
-                        className="flex-1"
+                      <NumberField
+ bloquearInvalido
+                        tipo="taxa" min={0} aria-label="Taxa de juros"
+                        placeholder={interestRateMode === 'aa' ? 'ex: 6' : 'ex: 0,5'}
+                        value={valorCampo(interestRate)}
+                        onValueChange={v => setInterestRate(v ?? 0)}
+                        wrapperClassName="flex-1"
                       />
                       <RateModeToggle value={interestRateMode} onChange={setInterestRateMode} />
                     </div>
@@ -1039,7 +1165,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                           onClick={() => setInterestType(t)}
                           className={`rounded-lg border px-3 py-2 text-sm text-left transition-colors ${
                             interestType === t
-                              ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.2)]'
+                              ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
                               : 'border-white/10 text-muted-foreground hover:bg-white/5'
                           }`}
                         >
@@ -1048,25 +1174,14 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                       ))}
                     </div>
                   </div>
-                </AccordionContent>
-              </AccordionItem>
+                </Section>
             )}
 
             {/* ═══════════════════════════════════════════════════════════════
                 SEÇÃO 5: OPÇÕES AVANÇADAS (Amortizações — colapsado)
             ═══════════════════════════════════════════════════════════════ */}
             {isStandardCorrection && (
-              <AccordionItem id="avancado" className="rounded-lg border border-white/5 bg-white/[0.02] overflow-hidden">
-                <div className="px-3 py-2.5 border-l-2 border-muted-foreground/20">
-                  <AccordionTrigger
-                    id="avancado"
-                    icon={<Sliders className="h-3.5 w-3.5" />}
-                    subtitle={lancamentosAmort.length > 0 ? `${lancamentosAmort.length} lançamento${lancamentosAmort.length > 1 ? 's' : ''}` : ''}
-                  >
-                    Amortizações e aportes
-                  </AccordionTrigger>
-                </div>
-                <AccordionContent id="avancado" className="px-3 pb-3 pt-1">
+              <Section {...sec('avancado', 'Amortizações e aportes', resumoAvancado)}>
                   <FlowsEditor
                     rows={amortRows}
                     onChange={setAmortRows}
@@ -1074,22 +1189,23 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                     onBlurLinha={i => setAmortTocados(t => (t[i] ? t : { ...t, [i]: true }))}
                     modelo={MODELO_AMORTIZACOES}
                   />
-                </AccordionContent>
-              </AccordionItem>
+                </Section>
             )}
 
-          </Accordion>
+          </div>
 
           {/* Erro */}
           {error && (
-            <div className="flex items-start gap-2 text-sm text-destructive bg-destructive/10 border border-destructive/30 rounded-md p-3 mt-3">
+            <div role="alert" className="flex items-start gap-2 text-sm text-erro bg-destructive/10 border border-destructive/30 rounded-md p-3 mt-3">
               <Info className="h-4 w-4 mt-0.5 shrink-0" />
               {error}
             </div>
           )}
 
-          {/* Botões de ação */}
-          <div className="flex gap-2 mt-4">
+          {avisoHistorico && <p role="status" data-testid="aviso-historico" className="mt-2 text-xs text-muted-foreground">{avisoHistorico}</p>}
+
+          {/* Barra de ação: fixa no celular (mockup 02), em linha no desktop */}
+          <ActionBar erro={error}>
             <Button
               variant="outline"
               className="h-12 px-4 text-sm gap-1.5 text-muted-foreground hover:text-foreground"
@@ -1100,9 +1216,10 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
               <RotateCcw className="h-4 w-4" /> Limpar
             </Button>
             <Button
-              className="flex-1 h-12 text-base font-semibold gap-2"
-              onClick={() => submit()}
+              className="flex-1 h-12 text-sm uppercase tracking-[0.1em] gap-2"
+              onClick={() => { void submit(); }}
               disabled={loading}
+              aria-busy={loading}
             >
               {loading ? (
                 <><Loader2 className="h-4 w-4 animate-spin" /> Calculando...</>
@@ -1110,7 +1227,7 @@ export function CalculatorForm({ onResult }: CalculatorFormProps) {
                 <><Calculator className="h-4 w-4" /> Calcular</>
               )}
             </Button>
-          </div>
+          </ActionBar>
         </CardContent>
       </Card>
 

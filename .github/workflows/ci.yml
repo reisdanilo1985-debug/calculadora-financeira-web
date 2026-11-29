@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main, ux-p0-p1]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci
+      - name: Build (core, api, web)
+        run: npm run build
+      - name: Testes (core, web, api)
+        run: npm test
+      - name: Lint
+        run: npm run lint
+      - name: Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+        working-directory: packages/web
+      - name: E2E
+        run: npm run test:e2e
+        env:
+          E2E_BROWSER: playwright
+          CI: 'true'
+      - name: Relatório do Playwright (falhas)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: packages/web/test-results
+          if-no-files-found: ignore

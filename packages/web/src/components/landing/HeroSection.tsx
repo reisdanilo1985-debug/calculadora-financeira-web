@@ -32,7 +32,7 @@ export function HeroSection({ onNavigate, onSeeDemo }: HeroSectionProps) {
       <div className="relative flex flex-col sm:flex-row gap-4 items-center justify-center w-full animate-fade-in">
         <button
           onClick={() => onNavigate('calculadora')}
-          className="flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-8 py-3.5 rounded-lg transition-all w-full sm:w-auto shadow-[0_0_20px_rgba(45,212,191,0.3)] hover:shadow-[0_0_30px_rgba(45,212,191,0.5)] hover:-translate-y-0.5 animate-pulse-glow"
+          className="flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-8 py-3.5 rounded-lg transition-all w-full sm:w-auto hover:-translate-y-0.5 animate-pulse-glow"
         >
           Acessar Terminal
           <ArrowRight className="h-4 w-4" />

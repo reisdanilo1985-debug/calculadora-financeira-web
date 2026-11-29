@@ -62,7 +62,7 @@ function Collapsible({
 function Campo({ rotulo, children, destaque }: { rotulo: string; children: React.ReactNode; destaque?: boolean }) {
   return (
     <div className={destaque ? 'rounded-md border border-amber-400/20 bg-amber-400/5 p-2.5' : ''}>
-      <div className={`text-[10px] uppercase tracking-wide ${destaque ? 'text-amber-300' : 'text-muted-foreground/70'}`}>
+      <div className={`text-xs uppercase tracking-wide ${destaque ? 'text-amber-300' : 'text-muted-foreground'}`}>
         {rotulo}
       </div>
       <p className="text-xs text-foreground/85 mt-0.5 leading-relaxed">{children}</p>
@@ -85,19 +85,19 @@ export function DecisionView({ nome, body, result, snapshot }: Props) {
             <div className="flex-1 space-y-2">
               <p className="text-sm leading-relaxed text-foreground font-medium">{veredito.frase}</p>
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className={`text-[10px] px-1.5 py-0.5 rounded border ${SINAL_STYLE[veredito.sinal].badge}`}>
+                <span className={`text-xs px-1.5 py-0.5 rounded border ${SINAL_STYLE[veredito.sinal].badge}`}>
                   {SINAL_STYLE[veredito.sinal].label}
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowCriterio(s => !s)}
-                  className="text-[10px] text-muted-foreground hover:text-foreground underline decoration-dotted underline-offset-2"
+                  className="text-xs text-muted-foreground hover:text-foreground underline decoration-dotted underline-offset-2"
                 >
                   {showCriterio ? 'ocultar critério' : 'por que este sinal?'}
                 </button>
               </div>
               {showCriterio && (
-                <p className="text-[11px] text-muted-foreground leading-relaxed animate-fade-in">{veredito.criterio}</p>
+                <p className="text-xs text-muted-foreground leading-relaxed animate-fade-in">{veredito.criterio}</p>
               )}
             </div>
           </div>
@@ -105,10 +105,10 @@ export function DecisionView({ nome, body, result, snapshot }: Props) {
           {/* Pontes de decisão: "o que isso muda" */}
           {veredito.pontes.length > 0 && (
             <div className="space-y-1.5 pt-2 border-t border-white/5">
-              <div className="text-[10px] uppercase tracking-wide text-muted-foreground/70">O que isso muda</div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">O que isso muda</div>
               {veredito.pontes.map((p, i) => (
                 <div key={i} className="flex items-start gap-2 text-xs">
-                  <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-primary/10 border border-primary/20 text-primary">
+                  <span className="shrink-0 text-xs px-1.5 py-0.5 rounded bg-primary/10 border border-primary/20 text-primary">
                     {EIXO_LABEL[p.eixo]}
                   </span>
                   <span className="text-foreground/80 leading-relaxed">{p.texto}</span>
@@ -147,12 +147,12 @@ export function DecisionView({ nome, body, result, snapshot }: Props) {
           <ResultView result={result} />
           {verbete && (
             <div className="rounded-md border border-white/5 bg-white/5 p-3">
-              <div className="text-[10px] uppercase tracking-wide text-muted-foreground/70">Fórmula</div>
-              <p className="text-[11px] font-mono text-foreground/80 mt-1 leading-relaxed break-words">{verbete.formula}</p>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">Fórmula</div>
+              <p className="text-xs font-mono text-foreground/80 mt-1 leading-relaxed break-words">{verbete.formula}</p>
             </div>
           )}
           {snapshot && (
-            <p className="text-[10px] text-muted-foreground/60">
+            <p className="text-xs text-muted-foreground">
               Premissas de {formatDate(snapshot.dataRef)} — fontes por premissa no selo acima. Taxas internas em fração decimal
               (convenção do motor); percentuais convertidos na exibição.
             </p>

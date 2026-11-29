@@ -44,7 +44,7 @@ function UnidadeToggle({ value, onChange }: { value: UnidadeFluxo; onChange: (u:
           onClick={() => onChange(u)}
           className={`px-2.5 py-1.5 text-xs font-medium transition-colors ${
             value === u
-              ? 'bg-primary text-primary-foreground shadow-[0_0_8px_rgba(16,185,129,0.25)]'
+              ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-white/5'
           }`}
         >
@@ -89,15 +89,15 @@ function GeradorPeriodicos({
       <p className="text-xs font-medium text-foreground">Gerar fluxos periódicos</p>
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground">Primeira data</label>
+          <label className="text-xs text-muted-foreground">Primeira data</label>
           <DateInputBR value={inicio} onChange={setInicio} placeholder="dd/mm/aaaa" />
         </div>
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground">Última data</label>
+          <label className="text-xs text-muted-foreground">Última data</label>
           <DateInputBR value={fim} onChange={setFim} placeholder="dd/mm/aaaa" />
         </div>
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground">Periodicidade</label>
+          <label className="text-xs text-muted-foreground">Periodicidade</label>
           <Select value={periodicidade} onValueChange={v => setPeriodicidade(v as PeriodicidadeFluxo)}>
             <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -106,11 +106,11 @@ function GeradorPeriodicos({
           </Select>
         </div>
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground">Valor de cada fluxo (±)</label>
+          <label className="text-xs text-muted-foreground">Valor de cada fluxo (±)</label>
           <div className="flex gap-1.5">
             <Input
               type="text" inputMode="decimal" autoComplete="off"
-              className="flex-1 font-mono tabular-nums"
+              className="flex-1 font-mono tabular-nums text-base"
               value={valor}
               onChange={e => setValor(e.target.value)}
               placeholder="valor (± )"
@@ -119,7 +119,7 @@ function GeradorPeriodicos({
           </div>
         </div>
       </div>
-      <p className={`text-[10px] ${erro ? 'text-destructive' : 'text-muted-foreground/80'}`}>
+      <p className={`text-xs ${erro ? 'text-erro' : 'text-muted-foreground'}`}>
         {erro
           ?? (datas.length
             ? `${datas.length} fluxo${datas.length > 1 ? 's' : ''} de ${dataBr(datas[0])} a ${dataBr(datas[datas.length - 1])}, no mesmo dia de cada período (ajustado ao fim do mês quando preciso).`
@@ -201,7 +201,7 @@ export function FlowsEditor({
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              className="flex-1 font-mono tabular-nums"
+              className="flex-1 font-mono tabular-nums text-base"
               value={paraTexto(r.amount)}
               onChange={e => update(i, { amount: e.target.value })}
               onBlur={() => onBlurLinha(i)}
@@ -220,7 +220,7 @@ export function FlowsEditor({
               <Trash2 className="h-4 w-4" />
             </button>
           </div>
-          {erroLinha(i) && <p className="mt-1 text-[10px] text-destructive">{erroLinha(i)}</p>}
+          {erroLinha(i) && <p className="mt-1 text-xs text-erro">{erroLinha(i)}</p>}
         </div>
       ))}
 
@@ -242,7 +242,7 @@ export function FlowsEditor({
           </Button>
         )}
       </div>
-      <p className="text-[10px] text-muted-foreground/70">
+      <p className="text-xs text-muted-foreground">
         {modelo?.regraSinal ?? 'Saídas negativas, entradas positivas.'}
         {modelo?.comUnidade && ' % = percentual do saldo na data.'}
       </p>

@@ -1,27 +1,33 @@
-import React, { useState } from 'react';
-import { BarChart3, TrendingUp, HelpCircle, X, BarChart2, Menu, GitCompare } from 'lucide-react';
+import { abaLazy } from '@/components/ui/aba-lazy';
+import React, { Suspense, lazy, useState } from 'react';
+import { HelpCircle, X, BarChart2, Menu, GitCompare } from 'lucide-react';
 import { NAV_ITEMS } from '@/lib/navItems';
 import { MobileBottomNav, BOTTOM_NAV_HEIGHT } from '@/components/layout/MobileBottomNav';
 import { InstallBanner } from '@/components/pwa/InstallBanner';
-import { CalculatorForm } from '@/components/calculator/CalculatorForm';
-import { ResultsSummary } from '@/components/results/ResultsSummary';
-import { EvolutionChart } from '@/components/results/EvolutionChart';
-import { MemoryTable } from '@/components/results/MemoryTable';
-import { ExportButtons } from '@/components/results/ExportButtons';
-import { FullFlowTable } from '@/components/results/FullFlowTable';
-import { ComparadorForm } from '@/components/comparador/ComparadorForm';
-import { ComparadorResult } from '@/components/comparador/ComparadorResult';
-import { IndexAdmin } from '@/components/admin/IndexAdmin';
-import { ExchangePanel } from '@/components/exchange/ExchangePanel';
-import { PtaxPanel } from '@/components/ptax/PtaxPanel';
-import { WaccPanel } from '@/components/wacc/WaccPanel';
-import { RetirementPanel } from '@/components/retirement/RetirementPanel';
-import { TesourariaPanel } from '@/components/tesouraria/TesourariaPanel';
-import { OptionsPanel } from '@/components/options/OptionsPanel';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AbaSkeleton, ResultadoSkeleton } from '@/components/ui/aba-skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CalculationResult, CompareResult } from '@/lib/api';
+import { CalculatorResultados } from '@/lib/precarga';
+import { CompartilharDialog } from '@/components/results/CompartilharDialog';
+import { HistoricoDialog } from '@/components/calculator/HistoricoDialog';
+import type { PedidoRestaurar } from '@/components/calculator/CalculatorForm';
+import { lerCalculoDoHash, versaoApp, type CalculoDoLink } from '@/lib/compartilhar';
+import type { FormSnapshot } from '@/lib/snapshot';
+import type { CalculationResult, CompareResult } from '@/lib/api';
+import { hapticoToque } from '@/lib/haptico';
+import { useArmadilhaFoco } from '@/lib/armadilhaFoco';
 import { LiveTickerBar } from '@/components/dashboard/LiveTickerBar';
+
+// Cada aba vira um chunk próprio (carregado ao abrir a aba; o SW pré-carrega todos para uso offline).
+const CalculatorForm = abaLazy(() => import('@/components/calculator/CalculatorForm').then(m => ({ default: m.CalculatorForm })));
+const ComparadorForm = abaLazy(() => import('@/components/comparador/ComparadorForm').then(m => ({ default: m.ComparadorForm })));
+const ComparadorResult = abaLazy(() => import('@/components/comparador/ComparadorResult').then(m => ({ default: m.ComparadorResult })));
+const IndexAdmin = abaLazy(() => import('@/components/admin/IndexAdmin').then(m => ({ default: m.IndexAdmin })));
+const ExchangePanel = abaLazy(() => import('@/components/exchange/ExchangePanel').then(m => ({ default: m.ExchangePanel })));
+const PtaxPanel = abaLazy(() => import('@/components/ptax/PtaxPanel').then(m => ({ default: m.PtaxPanel })));
+const WaccPanel = abaLazy(() => import('@/components/wacc/WaccPanel').then(m => ({ default: m.WaccPanel })));
+const RetirementPanel = abaLazy(() => import('@/components/retirement/RetirementPanel').then(m => ({ default: m.RetirementPanel })));
+const TesourariaPanel = abaLazy(() => import('@/components/tesouraria/TesourariaPanel').then(m => ({ default: m.TesourariaPanel })));
+const OptionsPanel = abaLazy(() => import('@/components/options/OptionsPanel').then(m => ({ default: m.OptionsPanel })));
 
 const HELP_STEPS = [
   { step: '1', text: 'Selecione o indexador de correção (CDI, IPCA, Selic…)' },
@@ -41,16 +47,29 @@ const INDEX_REFS = [
   { label: 'SOFR', desc: 'FRED · ACT/360', color: 'text-rose-400' },
 ];
 
+/** Título (h1 e document.title) de cada aba do terminal. */
+const TITULOS_ABA: Record<string, string> = {
+  calculadora: 'Calculadora de correção',
+  comparador: 'Comparador de cenários',
+  cambio: 'Câmbio e conversor',
+  ptax: 'PTAX oficial do BCB',
+  tesouraria: 'Tesouraria',
+  opcoes: 'Opções e estratégias',
+  wacc: 'WACC',
+  aposentadoria: 'Aposentadoria',
+  indices: 'Índices e administração',
+};
+
 function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {
   return (
     <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
       <div className="rounded-full bg-primary/10 border border-primary/20 p-5">
-        <BarChart2 className="h-10 w-10 text-primary/60" />
+        <BarChart2 className="h-10 w-10 text-primary" />
       </div>
       <div>
         <p className="text-base font-medium text-foreground/80">Nenhum cálculo realizado</p>
         <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-          Preencha os parâmetros ao lado e clique em{' '}
+          Preencha os parâmetros e clique em{' '}
           <span className="text-primary font-medium">Calcular Correção</span> para ver os resultados aqui.
         </p>
       </div>
@@ -58,13 +77,13 @@ function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {
         {INDEX_REFS.map(idx => (
           <div key={idx.label} className="rounded border border-border bg-card/60 px-3 py-2 card-hover cursor-default">
             <div className={`font-semibold text-sm tabular-nums ${idx.color}`}>{idx.label}</div>
-            <div className="text-[11px] text-muted-foreground mt-0.5">{idx.desc}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">{idx.desc}</div>
           </div>
         ))}
       </div>
       <button
         onClick={onHelp}
-        className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors"
+        className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors min-h-11 px-3"
       >
         <HelpCircle className="h-3.5 w-3.5" />
         Ver instruções de uso
@@ -75,17 +94,17 @@ function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {
 
 function HelpPopover({ onClose }: { onClose: () => void }) {
   return (
-    <div className="absolute top-12 right-4 z-50 w-[calc(100vw-2rem)] max-w-xs rounded-lg border border-border bg-popover shadow-xl animate-fade-in">
+    <div role="dialog" data-nao-modal aria-label="Como usar" className="absolute top-12 right-4 z-50 w-[calc(100vw-2rem)] max-w-xs rounded-lg border border-border bg-popover shadow-xl animate-fade-in">
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <span className="text-sm font-semibold text-foreground">Como usar</span>
-        <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+        <button onClick={onClose} aria-label="Fechar instruções" className="text-muted-foreground hover:text-foreground h-11 w-11 -m-3 flex items-center justify-center">
           <X className="h-4 w-4" />
         </button>
       </div>
       <div className="p-4 space-y-2.5">
         {HELP_STEPS.map(({ step, text }) => (
           <div key={step} className="flex gap-3 text-sm">
-            <span className="shrink-0 h-5 w-5 rounded-full bg-primary/15 text-primary text-[11px] font-bold flex items-center justify-center">
+            <span className="shrink-0 h-5 w-5 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center">
               {step}
             </span>
             <span className="text-muted-foreground">{text}</span>
@@ -103,10 +122,40 @@ interface HomePageProps {
 
 export function HomePage({ initialTab }: HomePageProps) {
   const [result, setResult] = useState<CalculationResult | null>(null);
+  /** Entradas e hora do cálculo exibido (memorial e compartilhamento). */
+  const [origem, setOrigem] = useState<{ snapshot: FormSnapshot; calculadoEm: Date } | null>(null);
+  const [obsoleto, setObsoleto] = useState(false);
+  const [calculando, setCalculando] = useState(false);
+  const [pedido, setPedido] = useState<PedidoRestaurar | null>(null);
+  // Link de compartilhamento lido UMA vez, antes de o hash ser normalizado pelo efeito abaixo
+  const [linkInicial] = useState<CalculoDoLink | null>(() => lerCalculoDoHash(window.location.hash));
+  const [avisoLink, setAvisoLink] = useState<string | null>(null);
+  const restaurar = React.useCallback((snapshot: FormSnapshot, calcular: boolean) => {
+    setActiveTab('calculadora');
+    setPedido(p => ({ id: (p?.id ?? 0) + 1, snapshot, calcular }));
+  }, []);
+  const abrirLink = React.useCallback((l: CalculoDoLink) => {
+    // Só PREENCHE: nada é enviado à API até o usuário revisar e tocar em Calcular
+    restaurar(l.snapshot, false);
+    // tira as entradas do endereço/histórico de navegação
+    window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/app/calculadora');
+    setAvisoLink(l.versao && l.versao !== versaoApp()
+      ? `Entradas carregadas por link (criado na versão ${l.versao}; esta é a ${versaoApp()}). Revise e toque em Calcular.`
+      : 'Entradas carregadas por link. Revise e toque em Calcular.');
+  }, [restaurar]);
+  React.useEffect(() => {
+    if (linkInicial) abrirLink(linkInicial);
+    const aoMudarHash = () => { const l = lerCalculoDoHash(window.location.hash); if (l) abrirLink(l); };
+    window.addEventListener('hashchange', aoMudarHash);
+    return () => window.removeEventListener('hashchange', aoMudarHash);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [compareResult, setCompareResult] = useState<CompareResult | null>(null);
   const [activeTab, setActiveTab] = useState(initialTab ?? 'calculadora');
   const [showHelp, setShowHelp] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const gavetaRef = React.useRef<HTMLDivElement | null>(null);
+  useArmadilhaFoco(mobileMenuOpen, gavetaRef);
 
   // Reage a navegação externa (ex.: link do rodapé da landing muda o hash)
   React.useEffect(() => {
@@ -127,42 +176,69 @@ export function HomePage({ initialTab }: HomePageProps) {
     }
   }, [activeTab]);
 
+  React.useEffect(() => {
+    document.title = `${TITULOS_ABA[activeTab] ?? 'Terminal'} · Correção Financeira`;
+  }, [activeTab]);
+
   const goTab = (key: string) => {
     setActiveTab(key);
     setMobileMenuOpen(false);
   };
   const activeLabel = NAV_ITEMS.find(i => i.key === activeTab)?.label ?? '';
 
-  const handleResult = (r: CalculationResult) => {
+  const handleResult = (r: CalculationResult, snapshot: FormSnapshot) => {
     setResult(r);
+    setOrigem({ snapshot, calculadoEm: new Date() });
+    hapticoToque(); // detente curto na ENTREGA do resultado (não no toque; erro tem padrão próprio)
   };
+  const resultadoRef = React.useRef<HTMLDivElement | null>(null);
+
+  // Depois de calcular, leva o resultado à vista (e o foco, p/ leitores de tela).
+  // Respeita prefers-reduced-motion; scroll-mt abre espaço para o cabeçalho fixo.
+  React.useEffect(() => {
+    if (!result) return;
+    const el = resultadoRef.current;
+    if (!el) return;
+    const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const id = window.requestAnimationFrame(() => {
+      el.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'start' });
+      el.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [result]);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col relative">
+    <div className="min-h-screen flex flex-col relative">
       {/* ── Background Decorativo ── */}
-      <div className="fixed top-0 right-1/4 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[120px] pointer-events-none mix-blend-screen" />
-      <div className="fixed bottom-[-10%] left-[-10%] w-[600px] h-[600px] bg-secondary/20 rounded-full blur-[120px] pointer-events-none mix-blend-screen" />
+      <a
+        href="#conteudo"
+        onClick={e => { e.preventDefault(); document.getElementById('conteudo')?.focus(); }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded-md focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground"
+      >
+        Ir para o conteúdo
+      </a>
 
 
       {/* ── Cabeçalho Fixo: Cotações + Navbar ── */}
-      <div className="fixed top-0 left-0 right-0 z-50 bg-background" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <div data-vidro-cabecalho className="vidro fixed top-0 left-0 right-0 z-50 border-b" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         {/* ── Cotações em Tempo Real (global) ── */}
         <LiveTickerBar />
       
         {/* ── Navbar Global ── */}
-        <header className="border-b border-white/5 bg-background/80 backdrop-blur-xl">
-        <div className="max-w-[1600px] mx-auto h-16 flex items-center justify-between px-4 sm:px-6">
-          <a href="#/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0">
-            <TrendingUp className="h-5 w-5 text-primary shrink-0" />
-            <span className="font-bold text-base sm:text-lg text-foreground tracking-tight truncate">Correção Financeira</span>
+        <header>
+        <div className="max-w-[1600px] mx-auto h-12 md:h-16 flex items-center justify-between px-4 sm:px-6">
+          <a href="#/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11">
+            <span aria-hidden="true" className="marca-logo" />
+            <span className="font-semibold text-sm sm:text-base sm:uppercase text-foreground sm:tracking-[0.08em] truncate">Correção Financeira</span>
           </a>
 
           {/* Navbar desktop (data-driven) */}
-          <nav className="hidden md:flex items-center gap-5 lg:gap-7">
+          <nav aria-label="Seções" className="hidden md:flex items-center gap-5 lg:gap-7">
             {NAV_ITEMS.map(item => (
               <button
                 key={item.key}
                 onClick={() => setActiveTab(item.key)}
+                aria-current={activeTab === item.key ? 'page' : undefined}
                 className={`text-sm font-medium transition-colors whitespace-nowrap ${activeTab === item.key ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 {item.label}
@@ -172,11 +248,12 @@ export function HomePage({ initialTab }: HomePageProps) {
 
           {/* Mobile: seção atual + botão de menu */}
           <div className="flex items-center gap-2 md:hidden">
-            <span className="text-xs font-semibold text-primary/90 max-w-[110px] truncate">{activeLabel}</span>
+            <span className="hidden min-[360px]:inline text-xs font-semibold text-primary max-w-[140px] truncate">{activeLabel}</span>
             <button
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Abrir menu"
-              className="h-10 w-10 flex items-center justify-center rounded-lg border border-white/10 bg-white/5 text-foreground active:scale-95 transition-transform"
+              aria-haspopup="dialog"
+              className="h-11 w-11 flex items-center justify-center rounded border border-input text-foreground"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -187,23 +264,25 @@ export function HomePage({ initialTab }: HomePageProps) {
 
       {/* ── Drawer de navegação mobile ── */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-[60] md:hidden">
+        <div ref={gavetaRef} className="fixed inset-0 z-[60] md:hidden" role="dialog" aria-modal="true" aria-label="Menu de seções" onKeyDown={e => { if (e.key === 'Escape') setMobileMenuOpen(false); }}>
           <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in"
+            className="absolute inset-0 bg-black/55 animate-fade-in"
             onClick={() => setMobileMenuOpen(false)}
           />
           <nav
-            className="absolute right-0 top-0 bottom-0 w-[78%] max-w-xs bg-card border-l border-white/10 shadow-2xl flex flex-col animate-slide-in-right"
+            aria-label="Todas as seções"
+            className="absolute right-0 top-0 bottom-0 w-[78%] max-w-xs vidro-modal border-l flex flex-col animate-slide-in-right"
             style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
           >
             <div className="flex items-center justify-between px-4 h-16 border-b border-white/5">
               <span className="flex items-center gap-2 font-bold text-foreground">
-                <TrendingUp className="h-5 w-5 text-primary" /> Menu
+                <span aria-hidden="true" className="marca-logo" /> Menu
               </span>
               <button
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Fechar menu"
-                className="h-10 w-10 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+                autoFocus
+                className="h-11 w-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -216,6 +295,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                   <button
                     key={item.key}
                     onClick={() => goTab(item.key)}
+                    aria-current={active ? 'page' : undefined}
                     className={`w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors ${
                       active ? 'text-primary bg-primary/10 border-l-2 border-primary' : 'text-foreground/80 hover:bg-white/5 border-l-2 border-transparent'
                     }`}
@@ -231,74 +311,73 @@ export function HomePage({ initialTab }: HomePageProps) {
       )}
 
       {/* ── Espaçador do cabeçalho fixo (ticker 32px + navbar 64px + safe-area) ── */}
-      <div className="shrink-0" style={{ height: 'calc(96px + env(safe-area-inset-top))' }} />
+      <div className="shrink-0 h-[calc(80px+env(safe-area-inset-top))] md:h-[calc(96px+env(safe-area-inset-top))]" />
 
       {/* ── Convite de instalação (só celular, fora do modo instalado) ── */}
       <InstallBanner />
 
-      <div className="flex-1 flex flex-col relative z-10 bg-black/20">
+      <main id="conteudo" tabIndex={-1} className="flex-1 flex flex-col relative z-10 outline-none">
+          <h1 className="sr-only">{TITULOS_ABA[activeTab] ?? activeLabel}</h1>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
             
             {/* Tab: Calculadora */}
             <TabsContent value="calculadora" className="flex-1 m-0 data-[state=active]:flex flex-col">
               <div className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr] max-w-[1600px] mx-auto w-full">
-                <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
+                <aside className="border-r border-border overflow-y-auto bg-transparent relative">
                   <div className="p-5 relative">
                     <div className="absolute top-5 right-5 z-10">
                       <button
                         onClick={() => setShowHelp(v => !v)}
                         title="Como usar"
-                        className="text-muted-foreground hover:text-primary p-1 rounded transition-colors"
+                        aria-label="Como usar"
+                        aria-expanded={showHelp}
+                        className="text-muted-foreground hover:text-primary h-11 w-11 -m-2 flex items-center justify-center rounded transition-colors"
                       >
                         <HelpCircle className="h-4 w-4" />
                       </button>
                       {showHelp && <HelpPopover onClose={() => setShowHelp(false)} />}
                     </div>
-                    <CalculatorForm onResult={handleResult} />
+                    <Suspense fallback={<AbaSkeleton />}>{avisoLink && (
+                      <div role="status" data-testid="aviso-link" className="painel mb-3 flex items-start justify-between gap-2 p-3 text-sm">
+                        <span>{avisoLink}</span>
+                        <button type="button" onClick={() => setAvisoLink(null)} className="lbl shrink-0" aria-label="Dispensar aviso">Ok</button>
+                      </div>
+                    )}
+                    <CalculatorForm
+                      onResult={handleResult}
+                      onClear={() => { setResult(null); setOrigem(null); setObsoleto(false); }}
+                      onObsoleto={setObsoleto}
+                      onCalculando={setCalculando}
+                      restaurar={pedido}
+                      acaoHistorico={<HistoricoDialog onReabrir={s => restaurar(s, true)} onDuplicar={s => restaurar(s, false)} />}
+                    /></Suspense>
                   </div>
                 </aside>
 
                 <section className="overflow-y-auto bg-transparent relative">
+                  {calculando && !result && <ResultadoSkeleton />}
                   {result ? (
-                    <div className="p-6 space-y-6 animate-slide-in-right">
-                      <ResultsSummary result={result} />
-                      <Card className="glass-card">
-                        <CardHeader className="pb-3 border-b border-white/5">
-                          <CardTitle className="text-sm font-semibold flex items-center gap-2 text-muted-foreground tracking-wide">
-                            <BarChart3 className="h-4 w-4 text-primary" />
-                            Evolução do Saldo
-                          </CardTitle>
-                        </CardHeader>
-                        <CardContent className="pt-4">
-                          <EvolutionChart result={result} />
-                        </CardContent>
-                      </Card>
-
-                      {result.thesisType === 'FLUXO_COMPLETO' && result.fullFlowResult ? (
-                        <Card className="glass-card">
-                          <CardHeader className="pb-3 border-b border-white/5">
-                            <div className="flex items-center justify-between flex-wrap gap-2">
-                              <CardTitle className="text-sm font-semibold tracking-wide text-muted-foreground">Cronograma de Amortização</CardTitle>
-                              <ExportButtons result={result} />
-                            </div>
-                          </CardHeader>
-                          <CardContent className="pt-3">
-                            <FullFlowTable result={result.fullFlowResult} />
-                          </CardContent>
-                        </Card>
-                      ) : (
-                        <Card className="glass-card">
-                          <CardHeader className="pb-3 border-b border-white/5">
-                            <div className="flex items-center justify-between flex-wrap gap-2">
-                              <CardTitle className="text-sm font-semibold tracking-wide text-muted-foreground">Memória de Cálculo</CardTitle>
-                              <ExportButtons result={result} />
-                            </div>
-                          </CardHeader>
-                          <CardContent className="pt-3">
-                            <MemoryTable rows={result.memoryRows} indexType={result.indexType} />
-                          </CardContent>
-                        </Card>
+                    <div
+                      key={origem?.calculadoEm.getTime()}
+                      ref={resultadoRef}
+                      tabIndex={-1}
+                      data-resultado
+                      aria-label="Resultado do cálculo"
+                      className={`p-6 space-y-6 scroll-mt-44 outline-none transition-opacity duration-150 ${calculando ? 'opacity-60' : ''}`}
+                    >
+                      {obsoleto && (
+                        <div role="status" data-testid="resultado-obsoleto" className="painel p-3 text-sm text-erro border-erro-borda">
+                          Resultado desatualizado: as entradas mudaram depois deste cálculo. Calcule de novo para exportar ou compartilhar.
+                        </div>
                       )}
+                      <Suspense fallback={<AbaSkeleton />}>
+                        <CalculatorResultados
+                          result={result}
+                          calculadoEm={origem?.calculadoEm}
+                          obsoleto={obsoleto}
+                          acoes={origem && !obsoleto ? <div className="flex flex-wrap gap-2"><CompartilharDialog result={result} snapshot={origem.snapshot} /></div> : undefined}
+                        />
+                      </Suspense>
                     </div>
                   ) : (
                     <EmptyResultsPanel onHelp={() => setShowHelp(true)} />
@@ -310,9 +389,9 @@ export function HomePage({ initialTab }: HomePageProps) {
             {/* Tab: Comparador */}
             <TabsContent value="comparador" className="flex-1 m-0 data-[state=active]:flex flex-col">
               <div className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr] max-w-[1600px] mx-auto w-full">
-                <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
+                <aside className="border-r border-border overflow-y-auto bg-transparent relative">
                   <div className="p-5">
-                    <ComparadorForm onResult={setCompareResult} />
+                    <Suspense fallback={<AbaSkeleton />}><ComparadorForm onResult={setCompareResult} /></Suspense>
                   </div>
                 </aside>
                 <section className="overflow-y-auto bg-transparent relative">
@@ -327,17 +406,17 @@ export function HomePage({ initialTab }: HomePageProps) {
                           </p>
                         </div>
                       </div>
-                      <ComparadorResult result={compareResult} />
+                      <Suspense fallback={<AbaSkeleton />}><ComparadorResult result={compareResult} /></Suspense>
                     </div>
                   ) : (
                     <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
                       <div className="rounded-full bg-primary/10 border border-primary/20 p-5">
-                        <GitCompare className="h-10 w-10 text-primary/60" />
+                        <GitCompare className="h-10 w-10 text-primary" />
                       </div>
                       <div>
                         <p className="text-base font-medium text-foreground/80">Nenhuma comparação realizada</p>
                         <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-                          Configure os cenários ao lado e clique em{' '}
+                          Configure os cenários e clique em{' '}
                           <span className="text-primary font-medium">Comparar Cenários</span>.
                         </p>
                       </div>
@@ -349,44 +428,44 @@ export function HomePage({ initialTab }: HomePageProps) {
 
             {/* Tab: Índices */}
             <TabsContent value="indices" className="m-0 p-6 max-w-[1600px] mx-auto w-full">
-              <IndexAdmin />
+              <Suspense fallback={<AbaSkeleton />}><IndexAdmin /></Suspense>
             </TabsContent>
 
             {/* Tab: Câmbio */}
             <TabsContent value="cambio" className="flex-1 m-0 data-[state=active]:flex flex-col">
-              <ExchangePanel />
+              <Suspense fallback={<AbaSkeleton />}><ExchangePanel /></Suspense>
             </TabsContent>
 
             {/* Tab: PTAX Oficial */}
             <TabsContent value="ptax" className="flex-1 m-0 data-[state=active]:flex flex-col">
-              <PtaxPanel />
+              <Suspense fallback={<AbaSkeleton />}><PtaxPanel /></Suspense>
             </TabsContent>
 
             {/* Tab: Tesouraria */}
             <TabsContent value="tesouraria" className="flex-1 m-0 data-[state=active]:flex flex-col">
-              <TesourariaPanel />
+              <Suspense fallback={<AbaSkeleton />}><TesourariaPanel /></Suspense>
             </TabsContent>
 
             {/* Tab: Opções */}
             <TabsContent value="opcoes" className="flex-1 m-0 data-[state=active]:flex flex-col">
-              <OptionsPanel />
+              <Suspense fallback={<AbaSkeleton />}><OptionsPanel /></Suspense>
             </TabsContent>
 
             {/* Tab: WACC */}
             <TabsContent value="wacc" className="flex-1 m-0 data-[state=active]:flex flex-col">
-              <WaccPanel />
+              <Suspense fallback={<AbaSkeleton />}><WaccPanel /></Suspense>
             </TabsContent>
 
             {/* Tab: Aposentadoria */}
             <TabsContent value="aposentadoria" className="flex-1 m-0 data-[state=active]:flex flex-col">
-              <RetirementPanel />
+              <Suspense fallback={<AbaSkeleton />}><RetirementPanel /></Suspense>
             </TabsContent>
 
           </Tabs>
-        </div>
+        </main>
 
-      <footer className="border-t border-white/5 py-4 text-center bg-card/20 backdrop-blur-md relative z-10">
-        <p className="text-[11px] text-muted-foreground">
+      <footer className="border-t border-border py-4 text-center bg-card relative z-10">
+        <p className="text-xs text-muted-foreground">
           CDI · Selic · IPCA · IGP-M · INCC via{' '}
           <span className="text-primary font-medium">BCB SGS</span>
           {' · '}SOFR via <span className="text-primary font-medium">FRED</span>

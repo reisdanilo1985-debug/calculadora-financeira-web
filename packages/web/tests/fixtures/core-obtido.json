@@ -1,0 +1,293 @@
+{
+ "aa_equiv": 12.682503013196978,
+ "ff_PRICE_12": {
+  "periodRate": 1.0000000000000007,
+  "totalInterest": 6618.546414010053,
+  "totalPayments": 106618.54641401005,
+  "totalAmortized": 100000,
+  "first": {
+   "periodNumber": 1,
+   "date": "2025-02-01T03:00:00.000Z",
+   "openingBalance": 100000,
+   "monetaryCorrection": 0,
+   "interest": 1000.0000000000006,
+   "amortization": 7884.878867834171,
+   "totalPayment": 8884.878867834172,
+   "closingBalance": 92115.12113216583,
+   "isGracePeriod": false,
+   "isProjected": false
+  },
+  "last": {
+   "periodNumber": 12,
+   "date": "2026-01-01T03:00:00.000Z",
+   "openingBalance": 8796.909770132843,
+   "monetaryCorrection": 0,
+   "interest": 87.96909770132848,
+   "amortization": 8796.909770132843,
+   "totalPayment": 8884.878867834172,
+   "closingBalance": 3.9e-27,
+   "isGracePeriod": false,
+   "isProjected": false
+  },
+  "n": 12,
+  "keys": [
+   "periodNumber",
+   "date",
+   "openingBalance",
+   "monetaryCorrection",
+   "interest",
+   "amortization",
+   "totalPayment",
+   "closingBalance",
+   "isGracePeriod",
+   "isProjected",
+   "description"
+  ]
+ },
+ "ff_SAC_12": {
+  "periodRate": 1.0000000000000007,
+  "totalInterest": 6500.000000000004,
+  "totalPayments": 106500,
+  "totalAmortized": 100000,
+  "first": {
+   "periodNumber": 1,
+   "date": "2025-02-01T03:00:00.000Z",
+   "openingBalance": 100000,
+   "monetaryCorrection": 0,
+   "interest": 1000.0000000000006,
+   "amortization": 8333.333333333334,
+   "totalPayment": 9333.333333333334,
+   "closingBalance": 91666.66666666667,
+   "isGracePeriod": false,
+   "isProjected": false
+  },
+  "last": {
+   "periodNumber": 12,
+   "date": "2026-01-01T03:00:00.000Z",
+   "openingBalance": 8333.333333333334,
+   "monetaryCorrection": 0,
+   "interest": 83.33333333333339,
+   "amortization": 8333.333333333334,
+   "totalPayment": 8416.666666666666,
+   "closingBalance": 3.4e-27,
+   "isGracePeriod": false,
+   "isProjected": false
+  },
+  "n": 12,
+  "keys": [
+   "periodNumber",
+   "date",
+   "openingBalance",
+   "monetaryCorrection",
+   "interest",
+   "amortization",
+   "totalPayment",
+   "closingBalance",
+   "isGracePeriod",
+   "isProjected",
+   "description"
+  ]
+ },
+ "amort_12": {
+  "pricePmt": 8884.878867834172,
+  "priceJuros": 6618.546414010048,
+  "priceTotal": 106618.54641401005,
+  "priceSaldoFinal": 0,
+  "sacFirst": 9333.333333333334,
+  "sacLast": 8416.666666666666,
+  "sacJuros": 6500,
+  "sacTotal": 106500,
+  "sacSaldoFinal": 0
+ },
+ "ff_PRICE_360": {
+  "periodRate": 1.0000000000000007,
+  "totalInterest": 270300.5348931818,
+  "totalPayments": 370300.5348931818,
+  "totalAmortized": 100000,
+  "first": {
+   "periodNumber": 1,
+   "date": "2025-02-01T03:00:00.000Z",
+   "openingBalance": 100000,
+   "monetaryCorrection": 0,
+   "interest": 1000.0000000000006,
+   "amortization": 28.61259692550438,
+   "totalPayment": 1028.612596925505,
+   "closingBalance": 99971.38740307449,
+   "isGracePeriod": false,
+   "isProjected": false
+  },
+  "last": {
+   "periodNumber": 360,
+   "date": "2055-01-01T03:00:00.000Z",
+   "openingBalance": 1018.4283137876287,
+   "monetaryCorrection": 0,
+   "interest": 10.184283137876292,
+   "amortization": 1018.4283137876287,
+   "totalPayment": 1028.612596925505,
+   "closingBalance": 0,
+   "isGracePeriod": false,
+   "isProjected": false
+  },
+  "n": 360,
+  "keys": [
+   "periodNumber",
+   "date",
+   "openingBalance",
+   "monetaryCorrection",
+   "interest",
+   "amortization",
+   "totalPayment",
+   "closingBalance",
+   "isGracePeriod",
+   "isProjected",
+   "description"
+  ]
+ },
+ "ff_SAC_360": {
+  "periodRate": 1.0000000000000007,
+  "totalInterest": 180500.00000000012,
+  "totalPayments": 280500.0000000001,
+  "totalAmortized": 100000,
+  "first": {
+   "periodNumber": 1,
+   "date": "2025-02-01T03:00:00.000Z",
+   "openingBalance": 100000,
+   "monetaryCorrection": 0,
+   "interest": 1000.0000000000006,
+   "amortization": 277.77777777777777,
+   "totalPayment": 1277.7777777777783,
+   "closingBalance": 99722.22222222222,
+   "isGracePeriod": false,
+   "isProjected": false
+  },
+  "last": {
+   "periodNumber": 360,
+   "date": "2055-01-01T03:00:00.000Z",
+   "openingBalance": 277.77777777777777,
+   "monetaryCorrection": 0,
+   "interest": 2.7777777777777795,
+   "amortization": 277.77777777777777,
+   "totalPayment": 280.55555555555554,
+   "closingBalance": 0,
+   "isGracePeriod": false,
+   "isProjected": false
+  },
+  "n": 360,
+  "keys": [
+   "periodNumber",
+   "date",
+   "openingBalance",
+   "monetaryCorrection",
+   "interest",
+   "amortization",
+   "totalPayment",
+   "closingBalance",
+   "isGracePeriod",
+   "isProjected",
+   "description"
+  ]
+ },
+ "amort_360": {
+  "pricePmt": 1028.6125969255045,
+  "priceJuros": 270300.53489318135,
+  "priceTotal": 370300.53489318135,
+  "priceSaldoFinal": 0,
+  "sacFirst": 1277.7777777777778,
+  "sacLast": 280.55555555555554,
+  "sacJuros": 180500,
+  "sacTotal": 280500,
+  "sacSaldoFinal": 0
+ },
+ "pmt": {
+  "1%/12": 8884.878867834172,
+  "1%/360": 1028.6125969255045,
+  "0.5%/360": 599.5505251527524,
+  "0%/10": 100
+ },
+ "vp_1fluxo_365": {
+  "totalPV": 892.8571428571429,
+  "t": 1,
+  "df": 0.8928571428571429
+ },
+ "vp_3fluxos_365": {
+  "totalPV": 1365.0253872991125,
+  "ts": [
+   0.4958904109589041,
+   1,
+   1.4958904109589042
+  ]
+ },
+ "vp_252": {
+  "totalPV": 892.8571428571429,
+  "t": 1
+ },
+ "vp_360": {
+  "totalPV": 891.4528826653109,
+  "t": 1.0138888888888888
+ },
+ "tir_periodica": {
+  "xirr": 0.24888335662407096,
+  "tirVpl": {
+   "tirAnual": 0.24888335662407096,
+   "tirMensal": 0.018693393922000257,
+   "trocasDeSinal": 1
+  }
+ },
+ "tir_dcf": {
+  "irr": 24.888335662407098,
+  "irrMonthly": 1.86933939220002,
+  "irrs": [
+   24.888335662407098
+  ],
+  "totalPV": 388.7712587937982
+ },
+ "tir_datas_civis": {
+  "xirr": 0.24880865911143696
+ },
+ "pre_365_2025-01-01_2026-01-01": {
+  "finalAmount": 11350,
+  "factor": 1.135,
+  "varPct": 13.5,
+  "rows": 365,
+  "firstDate": "2025-01-01T03:00:00.000Z",
+  "lastDate": "2025-12-31T03:00:00.000Z"
+ },
+ "pre_360_2025-01-01_2026-01-01": {
+  "finalAmount": 11369.979795340189,
+  "factor": 1.1369979795340188,
+  "varPct": 13.69979795340188,
+  "rows": 365,
+  "firstDate": "2025-01-01T03:00:00.000Z",
+  "lastDate": "2025-12-31T03:00:00.000Z"
+ },
+ "pre_252_2025-01-02_2025-12-31": {
+  "finalAmount": 11344.29793839576,
+  "factor": 1.1344297938395762,
+  "varPct": 13.44297938395762,
+  "rows": 251,
+  "firstDate": "2025-01-02T03:00:00.000Z",
+  "lastDate": "2025-12-30T03:00:00.000Z"
+ },
+ "pre_365_2025-03-10_2025-09-10": {
+  "finalAmount": 10659.183559241557,
+  "factor": 1.0659183559241556,
+  "varPct": 6.59183559241556,
+  "rows": 184,
+  "firstDate": "2025-03-10T03:00:00.000Z",
+  "lastDate": "2025-09-09T03:00:00.000Z"
+ },
+ "du": {
+  "2025-01-02_2025-12-31": {
+   "du": 251,
+   "dc": 363
+  },
+  "2025-01-01_2026-01-01": {
+   "du": 252,
+   "dc": 365
+  },
+  "2025-01-01_2025-12-31": {
+   "du": 251,
+   "dc": 364
+  }
+ }
+}

@@ -25,7 +25,7 @@ export function IosInstallSheet({ open, onOpenChange }: IosInstallSheetProps) {
         <ol className="space-y-3 mt-2">
           {STEPS.map(({ icon: Icon, text }, i) => (
             <li key={i} className="flex items-start gap-3 text-sm">
-              <span className="shrink-0 h-6 w-6 rounded-full bg-primary/15 text-primary text-[11px] font-bold flex items-center justify-center">
+              <span className="shrink-0 h-6 w-6 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center">
                 {i + 1}
               </span>
               <span className="text-muted-foreground flex items-center gap-2">

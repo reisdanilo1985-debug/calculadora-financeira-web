@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, BarChart3, RefreshCw } from 'lucide-react';
-import { NumericFormat } from 'react-number-format';
 import { CompareRequest, CompareScenarioInput, runComparison, CompareResult } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { mensagemErro } from '@/lib/erros';
 import { Input } from '@/components/ui/input';
+import { NumberField } from '@/components/ui/number-field';
 import { DateInputBR } from '@/components/ui/date-input-br';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -30,12 +31,12 @@ const INDEX_OPTIONS = [
 ];
 
 const SCENARIO_COLORS = [
-  '#3b82f6', // blue
-  '#10b981', // emerald
-  '#f59e0b', // amber
-  '#a855f7', // purple
-  '#ef4444', // red
-  '#06b6d4', // cyan
+  '#9bb7d4', // blue
+  '#6fd6a8', // emerald
+  '#ffb224', // amber
+  '#b8a6e0', // purple
+  '#ff7a66', // red
+  '#d6dddd', // cyan
 ];
 
 const DAILY_BR_INDICES = ['CDI', 'SELIC_OVER', 'SELIC_META'];
@@ -236,7 +237,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
 
       onResult(result);
     } catch (err: any) {
-      setError(err.response?.data?.error ?? 'Erro na comparação. Tente novamente.');
+      setError(mensagemErro(err, 'Erro na comparação. Tente novamente.') || null);
     } finally {
       setLoading(false);
     }
@@ -268,7 +269,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
       setPremisesModal(false);
       onResult(result);
     } catch (err: any) {
-      setError(err.response?.data?.error ?? 'Erro na comparação. Tente novamente.');
+      setError(mensagemErro(err, 'Erro na comparação. Tente novamente.') || null);
     } finally {
       setLoading(false);
     }
@@ -286,28 +287,22 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
 
         {/* Parâmetros base */}
         <div className="space-y-3 pb-4 border-b border-white/5">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             Parâmetros Base
           </p>
 
           <div className="space-y-1.5">
             <Label>Montante Inicial</Label>
-            <NumericFormat
-              customInput={Input}
-              thousandSeparator="."
-              decimalSeparator=","
-              prefix="R$ "
-              decimalScale={2}
-              fixedDecimalScale
-              allowNegative={false}
+            <NumberField
+              tipo="monetario" prefixo="R$ " aria-label="Montante inicial"
               placeholder="R$ 100.000,00"
               value={initialAmount || ''}
-              onValueChange={v => setInitialAmount(v.floatValue || 0)}
+              onValueChange={v => setInitialAmount(v ?? 0)}
               className="font-mono"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Data Inicial</Label>
               <DateInputBR value={startDate} max={endDate} onChange={setStartDate} />
@@ -331,7 +326,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
                 key={label}
                 type="button"
                 onClick={() => { setStartDate(start); setEndDate(end); }}
-                className={`text-[10px] font-mono px-2 py-0.5 rounded border transition-colors ${
+                className={`text-xs font-mono px-2 py-0.5 rounded border transition-colors ${
                   startDate === start && endDate === end
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-border/50 text-muted-foreground hover:border-border hover:text-foreground'
@@ -346,14 +341,14 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
         {/* Cenários */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               Cenários ({scenarios.length}/6)
             </p>
             {scenarios.length < 6 && (
               <button
                 type="button"
                 onClick={addScenario}
-                className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors"
+                className="flex items-center gap-1 text-xs text-primary hover:text-primary transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Adicionar
@@ -364,24 +359,26 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
           {scenarios.map((scenario, idx) => (
             <div
               key={idx}
-              className="rounded-lg border p-3 space-y-2.5"
+              className="rounded-lg border p-2.5 min-[360px]:p-3 space-y-2.5"
               style={{ borderColor: SCENARIO_COLORS[idx] + '40', background: SCENARIO_COLORS[idx] + '08' }}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 min-[360px]:gap-2">
                 <div
                   className="h-2.5 w-2.5 rounded-full shrink-0"
                   style={{ background: SCENARIO_COLORS[idx] }}
                 />
                 <Input
-                  className="h-7 text-xs font-medium flex-1 bg-transparent border-0 border-b border-white/10 rounded-none px-0 focus-visible:ring-0"
+                  className="h-7 text-xs font-medium flex-1 min-w-0 bg-transparent border-0 border-b border-white/10 rounded-none px-0 focus-visible:ring-0"
                   value={scenario.label}
                   onChange={e => updateScenario(idx, { label: e.target.value, autoLabel: false })}
                   placeholder="Nome do cenário"
+                  aria-label={`Nome do cenário ${idx + 1}`}
                 />
                 {scenarios.length > 2 && (
                   <button
                     type="button"
                     onClick={() => removeScenario(idx)}
+                    aria-label={`Remover cenário ${idx + 1}`}
                     className="text-muted-foreground hover:text-destructive transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -391,7 +388,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-[10px]">Indexador</Label>
+                  <Label className="text-xs">Indexador</Label>
                   <Select value={scenario.indexType} onValueChange={v => handleIndexChange(idx, v)}>
                     <SelectTrigger className="h-8 text-xs">
                       <SelectValue />
@@ -406,33 +403,29 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
 
                 {scenario.indexType === 'PREFIXADA' ? (
                   <div className="space-y-1">
-                    <Label className="text-[10px]">Taxa (% a.a.)</Label>
-                    <Input
-                      type="number"
-                      className="h-8 text-xs"
-                      placeholder="ex: 10.5"
-                      value={scenario.prefixedRate ?? ''}
-                      onChange={e => updateScenario(idx, { prefixedRate: parseFloat(e.target.value) || undefined })}
+                    <Label className="text-xs">Taxa (% a.a.)</Label>
+                    <NumberField
+                      tipo="taxa" min={0} aria-label={`Taxa pré-fixada do cenário ${idx + 1}`}
+                      placeholder="ex: 10,5"
+                      value={scenario.prefixedRate}
+                      onValueChange={v => updateScenario(idx, { prefixedRate: v })}
                     />
                   </div>
                 ) : (
                   <div className="space-y-1">
                     {scenario.composition === 'percentage' ? (
-                      <Label className="text-[10px]" title="Percentual aplicado sobre o índice ANTES da capitalização diária (ex.: 110 = 110% do CDI). Diferente de somar um spread: 110% do CDI fica mais caro quando o CDI sobe.">% do índice ⓘ</Label>
+                      <Label className="text-xs" title="Percentual aplicado sobre o índice ANTES da capitalização diária (ex.: 110 = 110% do CDI). Diferente de somar um spread: 110% do CDI fica mais caro quando o CDI sobe.">% do índice ⓘ</Label>
                     ) : (
-                      <Label className="text-[10px]" title={spreadTooltip(scenario.indexType)}>
+                      <Label className="text-xs" title={spreadTooltip(scenario.indexType)}>
                         Spread ({spreadUnit(scenario)}) ⓘ
                       </Label>
                     )}
-                    <Input
-                      type="number"
-                      className="h-8 text-xs"
+                    <NumberField
+                      tipo="taxa" min={0}
+                      aria-label={scenario.composition === 'percentage' ? `% do índice do cenário ${idx + 1}` : `Spread do cenário ${idx + 1}`}
                       placeholder={scenario.composition === 'percentage' ? '100' : spreadUnit(scenario) === '% a.m.' ? 'ex: 1' : 'ex: 6'}
-                      value={scenario.compositionValue ?? ''}
-                      onChange={e => {
-                        const v = parseFloat(e.target.value);
-                        updateScenario(idx, { compositionValue: Number.isFinite(v) ? v : undefined });
-                      }}
+                      value={scenario.compositionValue}
+                      onValueChange={v => updateScenario(idx, { compositionValue: v })}
                     />
                   </div>
                 )}
@@ -451,7 +444,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
                             updateScenario(idx, { composition: opt.value, compositionValue: undefined });
                           }
                         }}
-                        className={`text-[10px] px-2 py-0.5 rounded border transition-colors ${
+                        className={`text-xs px-2 py-0.5 rounded border transition-colors ${
                           scenario.composition === opt.value
                             ? 'border-primary bg-primary/10 text-primary'
                             : 'border-border/50 text-muted-foreground hover:border-border hover:text-foreground'
@@ -469,7 +462,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
                           type="button"
                           aria-pressed={scenario.spreadRateMode === m}
                           onClick={() => updateScenario(idx, { spreadRateMode: m })}
-                          className={`text-[10px] px-2 py-0.5 transition-colors ${
+                          className={`text-xs px-2 py-0.5 transition-colors ${
                             scenario.spreadRateMode === m
                               ? 'bg-primary/10 text-primary'
                               : 'text-muted-foreground hover:text-foreground'
@@ -488,7 +481,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
 
         {/* Erro */}
         {error && (
-          <p className="text-xs text-destructive bg-destructive/10 rounded px-3 py-2">{error}</p>
+          <p role="alert" className="text-sm text-erro bg-destructive/10 rounded px-3 py-2">{error}</p>
         )}
 
         {/* Botão */}

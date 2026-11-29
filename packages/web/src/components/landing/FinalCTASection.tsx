@@ -12,8 +12,6 @@ export function FinalCTASection({ onNavigate }: FinalCTASectionProps) {
 
   return (
     <section className="w-full py-24 z-10 relative overflow-hidden">
-      {/* Gradiente radial de fundo */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_60%_at_50%_50%,hsl(158_64%_52%/0.08),transparent)] pointer-events-none" />
 
       <div
         ref={ref}
@@ -29,7 +27,7 @@ export function FinalCTASection({ onNavigate }: FinalCTASectionProps) {
         </p>
         <button
           onClick={() => onNavigate('calculadora')}
-          className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-10 py-4 rounded-lg text-lg transition-all shadow-[0_0_25px_rgba(45,212,191,0.35)] hover:shadow-[0_0_40px_rgba(45,212,191,0.55)] hover:-translate-y-0.5"
+          className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-10 py-4 rounded-lg text-lg transition-all hover:-translate-y-0.5"
         >
           Acessar Terminal
           <ArrowRight className="h-5 w-5" />

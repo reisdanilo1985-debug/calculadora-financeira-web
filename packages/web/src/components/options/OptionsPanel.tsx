@@ -1,3 +1,5 @@
+import { NumberField } from '@/components/ui/number-field';
+import { mensagemErro } from '@/lib/erros';
 import React, { useMemo, useRef, useState } from 'react';
 import { simulateOptions, getOptionsUnderlying } from '@/lib/api';
 import type { OptionLeg, OptionsSimulationInput, OptionsSimulationResult } from '@/lib/api';
@@ -10,15 +12,15 @@ import {
   AlertTriangle, BarChart3, CandlestickChart, Copy, Download, Loader2, Plus,
   RefreshCw, Save, Trash2, Upload,
 } from 'lucide-react';
-import {
-  CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer,
-  Tooltip, XAxis, YAxis,
-} from 'recharts';
+import { lazy } from 'react';
+import { GraficoSeguro } from '@/components/ui/grafico-seguro';
+const OptionsGrafico = lazy(() => import('./OptionsGrafico'));
 
 const STORAGE_KEY = 'correcao-financeira:options-simulations:v1';
 const SCHEMA_VERSION = 1;
 const fieldClass = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm tabular-nums focus:outline-none focus:ring-1 focus:ring-primary';
-const labelClass = 'text-[11px] text-muted-foreground';
+const fieldNumClass = fieldClass.replace('text-sm', 'text-base');
+const labelClass = 'text-xs text-muted-foreground';
 
 interface SavedSimulation { id: string; name: string; schemaVersion: number; input: OptionsSimulationInput; }
 
@@ -28,8 +30,9 @@ function money(value: number | null) {
   if (value == null) return 'Ilimitado';
   return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 2 });
 }
-function pct(value: number | null | undefined) { return value == null ? '' : (value * 100).toString(); }
-function n(value: string) { return value === '' ? 0 : Number(value); }
+function pct(value: number | null | undefined) { return value == null ? undefined : Number((value * 100).toPrecision(12)); }
+/** Campo → número (vazio = 0); texto vem de importação (CSV/colar, ponto decimal). */
+function n(value: number | string | undefined) { return typeof value === 'string' ? (value === '' ? 0 : Number(value)) : value ?? 0; }
 function id() { return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`; }
 
 function defaultInput(): OptionsSimulationInput {
@@ -107,7 +110,7 @@ export function OptionsPanel() {
       const quote = await getOptionsUnderlying(input.market.symbol);
       setInput(v => ({ ...v, market: { ...v.market, spot: quote.price }, grid: { ...v.grid, spotMin: +(quote.price * .7).toFixed(2), spotMax: +(quote.price * 1.3).toFixed(2) } }));
       setMessage(`${quote.symbol}: ${money(quote.price)} · ${quote.source}${quote.delayed ? ' (cotação possivelmente atrasada)' : ''}`);
-    } catch (error: any) { setMessage(error.response?.data?.error || 'Cotação indisponível; mantenha o preço manual.'); }
+    } catch (error: any) { setMessage(mensagemErro(error, 'Cotação indisponível; mantenha o preço manual.')); }
     finally { setQuoteLoading(false); }
   };
 
@@ -119,7 +122,7 @@ export function OptionsPanel() {
         : input;
       setResult(await simulateOptions(request));
     }
-    catch (error: any) { setResult(null); setMessage(error.response?.data?.error || error.message || 'Não foi possível simular.'); }
+    catch (error: any) { setResult(null); setMessage(mensagemErro(error, 'Não foi possível simular.')); }
     finally { setLoading(false); }
   };
 
@@ -155,27 +158,27 @@ export function OptionsPanel() {
 
   return (
     <div className="flex-1 grid grid-cols-1 xl:grid-cols-[470px_1fr] max-w-[1800px] mx-auto w-full h-full">
-      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm glass-panel rounded-none border-y-0 border-l-0">
+      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 glass-panel rounded-none border-y-0 border-l-0">
         <div className="p-5 space-y-5">
           <div><h2 className="text-lg font-bold flex items-center gap-2"><CandlestickChart className="h-5 w-5 text-primary" /> Estratégias com opções</h2><p className="text-xs text-muted-foreground mt-1">B3 · Black-Scholes · análise teórica</p></div>
 
           <section className="space-y-2">
-            <label className={labelClass}>Estratégia</label>
-            <select className={fieldClass} value={selectedTemplate} onChange={e => applyTemplate(e.target.value)}>
+            <label htmlFor="opt-estrategia" className={labelClass}>Estratégia</label>
+            <select id="opt-estrategia" className={fieldClass} value={selectedTemplate} onChange={e => applyTemplate(e.target.value)}>
               {categories.map(category => <optgroup key={category} label={category}>{OPTION_STRATEGIES.filter(s => s.category === category).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}
             </select>
-            <p className="text-[11px] text-muted-foreground">{OPTION_STRATEGIES.find(s => s.id === selectedTemplate)?.description}</p>
+            <p className="text-xs text-muted-foreground">{OPTION_STRATEGIES.find(s => s.id === selectedTemplate)?.description}</p>
           </section>
 
           <section className="space-y-2">
             <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Premissas de mercado</h3><button className="text-xs text-primary flex items-center gap-1" onClick={fetchQuote} disabled={quoteLoading}>{quoteLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />} Buscar spot</button></div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
               <label className={labelClass}>Ativo<input className={fieldClass} value={input.market.symbol} onChange={e => updateMarket('symbol', e.target.value.toUpperCase())} /></label>
-              <label className={labelClass}>Spot (R$)<input className={fieldClass} type="number" step="0.01" value={input.market.spot} onChange={e => updateMarket('spot', n(e.target.value))} /></label>
+              <label className={labelClass}>Spot (R$)<NumberField className={fieldNumClass} tipo="monetario" aria-label="Spot (R$)" value={input.market.spot} onValueChange={v => updateMarket('spot', n(v))} /></label>
               <label className={labelClass}>Data-base<DateInputBR className="h-9 text-sm" value={input.market.valuationDate} onChange={iso => updateMarket('valuationDate', iso)} /></label>
-              <label className={labelClass}>Juros a.a. (%)<input className={fieldClass} type="number" step="0.01" value={pct(input.market.riskFreeRate)} onChange={e => updateMarket('riskFreeRate', n(e.target.value) / 100)} /></label>
-              <label className={labelClass}>Dividend yield (%)<input className={fieldClass} type="number" step="0.01" value={pct(input.market.dividendYield)} onChange={e => updateMarket('dividendYield', n(e.target.value) / 100)} /></label>
-              <label className={labelClass}>Choque de vol. (p.p.)<input className={fieldClass} type="number" step="1" value={input.grid.volatilityShift * 100} onChange={e => updateGrid('volatilityShift', n(e.target.value) / 100)} /></label>
+              <label className={labelClass}>Juros a.a. (%)<NumberField className={fieldNumClass} tipo="taxa" aria-label="Juros a.a. (%)" value={pct(input.market.riskFreeRate)} onValueChange={v => updateMarket('riskFreeRate', n(v) / 100)} /></label>
+              <label className={labelClass}>Dividend yield (%)<NumberField className={fieldNumClass} tipo="taxa" aria-label="Dividend yield (%)" value={pct(input.market.dividendYield)} onValueChange={v => updateMarket('dividendYield', n(v) / 100)} /></label>
+              <label className={labelClass}>Choque de vol. (p.p.)<NumberField className={fieldNumClass} tipo="taxa" negativo aria-label="Choque de vol. (p.p.)" value={pct(input.grid.volatilityShift)} onValueChange={v => updateGrid('volatilityShift', n(v) / 100)} /></label>
             </div>
           </section>
 
@@ -183,30 +186,30 @@ export function OptionsPanel() {
             <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Pernas</h3><Button size="sm" variant="outline" onClick={addLeg}><Plus className="h-3.5 w-3.5 mr-1" /> Perna</Button></div>
             {input.legs.length === 0 && <div className="rounded border border-dashed p-4 text-xs text-muted-foreground text-center">Adicione uma perna para começar.</div>}
             {input.legs.map((leg, index) => <div key={leg.id} className="rounded-lg border border-white/10 bg-white/[.03] p-3 space-y-2">
-              <div className="flex justify-between items-center"><span className="text-xs font-semibold">Perna {index + 1}</span><button title="Remover" onClick={() => setInput(v => ({ ...v, legs: v.legs.filter(l => l.id !== leg.id) }))}><Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" /></button></div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="flex justify-between items-center"><span className="text-xs font-semibold">Perna {index + 1}</span><button aria-label={`Remover perna ${index + 1}`} title="Remover" onClick={() => setInput(v => ({ ...v, legs: v.legs.filter(l => l.id !== leg.id) }))}><Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" /></button></div>
+              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 md:grid-cols-3 gap-2">
                 <label className={labelClass}>Instrumento<select className={fieldClass} value={leg.instrument} onChange={e => updateLeg(leg.id, { instrument: e.target.value as OptionLeg['instrument'] })}><option value="OPTION">Opção</option><option value="UNDERLYING">Ação</option></select></label>
                 <label className={labelClass}>Lado<select className={fieldClass} value={leg.side} onChange={e => updateLeg(leg.id, { side: e.target.value as OptionLeg['side'] })}><option value="LONG">Compra</option><option value="SHORT">Venda</option></select></label>
                 {leg.instrument === 'OPTION' && <label className={labelClass}>Tipo<select className={fieldClass} value={leg.optionType} onChange={e => updateLeg(leg.id, { optionType: e.target.value as OptionLeg['optionType'] })}><option value="CALL">Call</option><option value="PUT">Put</option></select></label>}
                 <label className={labelClass}>Ticker<input className={fieldClass} value={leg.symbol} onChange={e => updateLeg(leg.id, { symbol: e.target.value.toUpperCase() })} /></label>
-                <label className={labelClass}>Quantidade<input className={fieldClass} type="number" min="0.01" step="1" value={leg.quantity} onChange={e => updateLeg(leg.id, { quantity: n(e.target.value) })} /></label>
-                <label className={labelClass}>Multiplicador<input className={fieldClass} type="number" min="1" value={leg.multiplier} onChange={e => updateLeg(leg.id, { multiplier: n(e.target.value) })} /></label>
-                {leg.instrument === 'OPTION' && <><label className={labelClass}>Strike<input className={fieldClass} type="number" step="0.01" value={leg.strike} onChange={e => updateLeg(leg.id, { strike: n(e.target.value) })} /></label><label className={labelClass}>Vencimento<DateInputBR className="h-9 text-sm" value={leg.expiry || ''} min={input.market.valuationDate} onChange={iso => updateLeg(leg.id, { expiry: iso })} /></label></>}
-                <label className={labelClass}>Prêmio/preço<input className={fieldClass} type="number" step="0.01" value={leg.premium} onChange={e => updateLeg(leg.id, { premium: n(e.target.value) })} /></label>
-                {leg.instrument === 'OPTION' && <label className={labelClass}>Vol. implícita (%)<input className={fieldClass} type="number" step="0.1" placeholder="Calcular do prêmio" value={pct(leg.impliedVolatility)} onChange={e => updateLeg(leg.id, { impliedVolatility: e.target.value === '' ? undefined : n(e.target.value) / 100 })} /></label>}
+                <label className={labelClass}>Quantidade<NumberField className={fieldNumClass} tipo="taxa" min={0.01} aria-label="Quantidade" value={leg.quantity} onValueChange={v => updateLeg(leg.id, { quantity: n(v) })} /></label>
+                <label className={labelClass}>Multiplicador<NumberField className={fieldNumClass} tipo="inteiro" min={1} aria-label="Multiplicador" value={leg.multiplier} onValueChange={v => updateLeg(leg.id, { multiplier: n(v) })} /></label>
+                {leg.instrument === 'OPTION' && <><label className={labelClass}>Strike<NumberField className={fieldNumClass} tipo="monetario" aria-label="Strike" value={leg.strike} onValueChange={v => updateLeg(leg.id, { strike: n(v) })} /></label><label className={labelClass}>Vencimento<DateInputBR className="h-9 text-sm" value={leg.expiry || ''} min={input.market.valuationDate} onChange={iso => updateLeg(leg.id, { expiry: iso })} /></label></>}
+                <label className={labelClass}>Prêmio/preço<NumberField className={fieldNumClass} tipo="taxa" aria-label="Prêmio/preço" value={leg.premium} onValueChange={v => updateLeg(leg.id, { premium: n(v) })} /></label>
+                {leg.instrument === 'OPTION' && <label className={labelClass}>Vol. implícita (%)<NumberField className={fieldNumClass} tipo="taxa" placeholder="Calcular do prêmio" aria-label="Vol. implícita (%)" value={pct(leg.impliedVolatility)} onValueChange={v => updateLeg(leg.id, { impliedVolatility: v === undefined ? undefined : v / 100 })} /></label>}
               </div>
             </div>)}
           </section>
 
           <details className="rounded-lg border border-white/10 p-3"><summary className="text-sm font-semibold cursor-pointer">Cenários e custos</summary><div className="grid grid-cols-2 gap-2 mt-3">
-            <label className={labelClass}>Spot mínimo<input className={fieldClass} type="number" value={input.grid.spotMin} onChange={e => updateGrid('spotMin', n(e.target.value))} /></label>
-            <label className={labelClass}>Spot máximo<input className={fieldClass} type="number" value={input.grid.spotMax} onChange={e => updateGrid('spotMax', n(e.target.value))} /></label>
-            <label className={labelClass}>Pontos de preço<input className={fieldClass} type="number" min="5" max="201" value={input.grid.spotSteps} onChange={e => updateGrid('spotSteps', n(e.target.value))} /></label>
-            <label className={labelClass}>Pontos de data<input className={fieldClass} type="number" min="2" max="60" value={input.grid.dateSteps} onChange={e => updateGrid('dateSteps', n(e.target.value))} /></label>
-            <label className={labelClass}>Entrada por ordem<input className={fieldClass} type="number" value={input.costs.entry.fixedPerOrder} onChange={e => setInput(v => ({ ...v, costs: { ...v.costs, entry: { ...v.costs.entry, fixedPerOrder: n(e.target.value) } } }))} /></label>
-            <label className={labelClass}>Entrada por contrato<input className={fieldClass} type="number" value={input.costs.entry.perContract} onChange={e => setInput(v => ({ ...v, costs: { ...v.costs, entry: { ...v.costs.entry, perContract: n(e.target.value) } } }))} /></label>
-            <label className={labelClass}>Entrada sobre notional (%)<input className={fieldClass} type="number" step="0.001" value={input.costs.entry.percentNotional * 100} onChange={e => setInput(v => ({ ...v, costs: { ...v.costs, entry: { ...v.costs.entry, percentNotional: n(e.target.value) / 100 } } }))} /></label>
-            <label className={labelClass}>Exercício por contrato<input className={fieldClass} type="number" value={input.costs.exercisePerContract} onChange={e => setInput(v => ({ ...v, costs: { ...v.costs, exercisePerContract: n(e.target.value) } }))} /></label>
+            <label className={labelClass}>Spot mínimo<NumberField className={fieldNumClass} tipo="monetario" aria-label="Spot mínimo" value={input.grid.spotMin} onValueChange={v => updateGrid('spotMin', n(v))} /></label>
+            <label className={labelClass}>Spot máximo<NumberField className={fieldNumClass} tipo="monetario" aria-label="Spot máximo" value={input.grid.spotMax} onValueChange={v => updateGrid('spotMax', n(v))} /></label>
+            <label className={labelClass}>Pontos de preço<NumberField className={fieldNumClass} tipo="inteiro" min={5} max={201} aria-label="Pontos de preço" value={input.grid.spotSteps} onValueChange={v => updateGrid('spotSteps', n(v))} /></label>
+            <label className={labelClass}>Pontos de data<NumberField className={fieldNumClass} tipo="inteiro" min={2} max={60} aria-label="Pontos de data" value={input.grid.dateSteps} onValueChange={v => updateGrid('dateSteps', n(v))} /></label>
+            <label className={labelClass}>Entrada por ordem<NumberField className={fieldNumClass} tipo="monetario" aria-label="Entrada por ordem" value={input.costs.entry.fixedPerOrder} onValueChange={x => setInput(v => ({ ...v, costs: { ...v.costs, entry: { ...v.costs.entry, fixedPerOrder: n(x) } } }))} /></label>
+            <label className={labelClass}>Entrada por contrato<NumberField className={fieldNumClass} tipo="monetario" aria-label="Entrada por contrato" value={input.costs.entry.perContract} onValueChange={x => setInput(v => ({ ...v, costs: { ...v.costs, entry: { ...v.costs.entry, perContract: n(x) } } }))} /></label>
+            <label className={labelClass}>Entrada sobre notional (%)<NumberField className={fieldNumClass} tipo="taxa" aria-label="Entrada sobre notional (%)" value={pct(input.costs.entry.percentNotional)} onValueChange={x => setInput(v => ({ ...v, costs: { ...v.costs, entry: { ...v.costs.entry, percentNotional: n(x) / 100 } } }))} /></label>
+            <label className={labelClass}>Exercício por contrato<NumberField className={fieldNumClass} tipo="monetario" aria-label="Exercício por contrato" value={input.costs.exercisePerContract} onValueChange={x => setInput(v => ({ ...v, costs: { ...v.costs, exercisePerContract: n(x) } }))} /></label>
             <label className="col-span-2 text-xs flex gap-2 items-center"><input type="checkbox" checked={input.costs.includeExitCosts} onChange={e => setInput(v => ({ ...v, costs: { ...v.costs, includeExitCosts: e.target.checked } }))} /> Incluir custos de saída (configurados iguais à entrada)</label>
           </div></details>
 
@@ -214,8 +217,8 @@ export function OptionsPanel() {
           <Button className="w-full" onClick={run} disabled={loading || !input.legs.length}>{loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <BarChart3 className="h-4 w-4 mr-2" />} Simular estratégia</Button>
 
           <section className="space-y-2 border-t border-white/10 pt-4">
-            <div className="flex gap-2"><input className={fieldClass} value={simulationName} onChange={e => setSimulationName(e.target.value)} /><Button size="sm" variant="outline" onClick={() => persist(false)} title="Salvar"><Save className="h-4 w-4" /></Button><Button size="sm" variant="outline" onClick={() => persist(true)} title="Duplicar"><Copy className="h-4 w-4" /></Button></div>
-            {saved.length > 0 && <select className={fieldClass} defaultValue="" onChange={e => { const item = saved.find(s => s.id === e.target.value); if (item) { setInput(item.input); setSimulationName(item.name); setResult(null); } }}><option value="" disabled>Carregar simulação salva…</option>{saved.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
+            <div className="flex gap-2"><input aria-label="Nome da simulação" className={fieldClass} value={simulationName} onChange={e => setSimulationName(e.target.value)} /><Button size="sm" variant="outline" onClick={() => persist(false)} title="Salvar"><Save className="h-4 w-4" /></Button><Button size="sm" variant="outline" onClick={() => persist(true)} title="Duplicar"><Copy className="h-4 w-4" /></Button></div>
+            {saved.length > 0 && <select aria-label="Carregar simulação salva" className={fieldClass} defaultValue="" onChange={e => { const item = saved.find(s => s.id === e.target.value); if (item) { setInput(item.input); setSimulationName(item.name); setResult(null); } }}><option value="" disabled>Carregar simulação salva…</option>{saved.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
             <div className="grid grid-cols-2 gap-2"><Button size="sm" variant="outline" onClick={() => download('simulacao-opcoes.json', JSON.stringify({ schemaVersion: SCHEMA_VERSION, name: simulationName, input }, null, 2), 'application/json')}><Download className="h-3.5 w-3.5 mr-1" /> JSON</Button><Button size="sm" variant="outline" onClick={exportLegs}><Download className="h-3.5 w-3.5 mr-1" /> Pernas CSV</Button><Button size="sm" variant="outline" onClick={exportGrid} disabled={!result}><Download className="h-3.5 w-3.5 mr-1" /> Cenários CSV</Button><Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}><Upload className="h-3.5 w-3.5 mr-1" /> Importar</Button></div>
             <input ref={fileRef} className="hidden" type="file" accept=".json,.csv,text/csv,application/json" onChange={e => importFile(e.target.files?.[0])} />
           </section>
@@ -223,14 +226,14 @@ export function OptionsPanel() {
       </aside>
 
       <section className="overflow-y-auto p-4 sm:p-6 space-y-5">
-        {!result ? <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-20"><CandlestickChart className="h-12 w-12 text-primary/50" /><h3 className="font-semibold">Monte e simule sua estratégia</h3><p className="text-sm text-muted-foreground max-w-md">O resultado mostrará payoff, efeito do tempo, sensibilidade à volatilidade e gregas consolidadas.</p></div> : <>
+        {!result ? <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-20"><CandlestickChart className="h-12 w-12 text-primary" /><h3 className="font-semibold">Monte e simule sua estratégia</h3><p className="text-sm text-muted-foreground max-w-md">O resultado mostrará payoff, efeito do tempo, sensibilidade à volatilidade e gregas consolidadas.</p></div> : <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[['Prêmio líquido', money(result.summary.netPremium)], ['Valor teórico', money(result.summary.currentValue)], ['Lucro máximo', result.summary.profitUnlimited ? 'Ilimitado' : money(result.summary.maxProfit)], ['Perda máxima', result.summary.lossUnlimited ? 'Ilimitada' : money(result.summary.maxLoss)]].map(([label, value]) => <Card key={label}><CardContent className="p-4"><div className="text-xs text-muted-foreground">{label}</div><div className="text-lg font-bold tabular-nums mt-1">{value}</div></CardContent></Card>)}
           </div>
-          <Card><CardHeader><CardTitle className="text-sm">Resultado por preço e data</CardTitle></CardHeader><CardContent><div className="h-[330px]"><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData}><CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,.08)" /><XAxis dataKey="spot" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} tickFormatter={v => `R$${Number(v).toLocaleString('pt-BR', { notation: 'compact' })}`} /><Tooltip formatter={(v: number) => money(v)} labelFormatter={v => `Spot: ${money(Number(v))}`} /><Legend /><ReferenceLine y={0} stroke="#94a3b8" />{result.valuationCurves.map((curve, i) => <Line key={curve.date} type="monotone" dataKey={curve.date} name={formatDate(curve.date)} stroke={['#22c55e', '#38bdf8', '#f59e0b'][i]} dot={false} strokeWidth={2} />)}</LineChart></ResponsiveContainer></div></CardContent></Card>
-          <Card><CardHeader><CardTitle className="text-sm">Mapa de resultado — preço × data</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><div className="min-w-[680px]"><div className="grid gap-1 mb-1" style={{ gridTemplateColumns: `90px repeat(${result.spots.length}, minmax(11px, 1fr))` }}><span />{result.spots.map((s, i) => <span key={s} className="text-[9px] text-muted-foreground text-center">{i % Math.max(1, Math.floor(result.spots.length / 8)) === 0 ? s.toFixed(0) : ''}</span>)}</div>{result.heatmap.map(row => <div key={row.date} className="grid gap-1 mb-1" style={{ gridTemplateColumns: `90px repeat(${result.spots.length}, minmax(11px, 1fr))` }}><span className="text-[10px] text-muted-foreground pr-2">{formatDate(row.date)}</span>{row.values.map((v, i) => { const alpha = .12 + .78 * Math.min(1, Math.abs(v) / maxAbsHeat); return <span key={i} className="h-5 rounded-[2px]" style={{ backgroundColor: v >= 0 ? `rgba(34,197,94,${alpha})` : `rgba(239,68,68,${alpha})` }} title={`${formatDate(row.date)} · Spot ${money(result.spots[i])} · P&L ${money(v)}`} />; })}</div>)}</div></div><p className="text-[10px] text-muted-foreground mt-2">Verde: lucro · vermelho: prejuízo. Passe o cursor sobre uma célula para detalhes.</p></CardContent></Card>
+          <Card><CardHeader><CardTitle className="text-sm">Resultado por preço e data</CardTitle></CardHeader><CardContent><div className="h-[330px]"><GraficoSeguro altura="h-[330px]"><OptionsGrafico chartData={chartData} curves={result.valuationCurves} /></GraficoSeguro></div></CardContent></Card>
+          <Card><CardHeader><CardTitle className="text-sm">Mapa de resultado — preço × data</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><div className="min-w-[680px]"><div className="grid gap-1 mb-1" style={{ gridTemplateColumns: `90px repeat(${result.spots.length}, minmax(11px, 1fr))` }}><span />{result.spots.map((s, i) => <span key={s} className="text-xs text-muted-foreground text-center">{i % Math.max(1, Math.floor(result.spots.length / 8)) === 0 ? s.toFixed(0) : ''}</span>)}</div>{result.heatmap.map(row => <div key={row.date} className="grid gap-1 mb-1" style={{ gridTemplateColumns: `90px repeat(${result.spots.length}, minmax(11px, 1fr))` }}><span className="text-xs text-muted-foreground pr-2">{formatDate(row.date)}</span>{row.values.map((v, i) => { const alpha = .12 + .78 * Math.min(1, Math.abs(v) / maxAbsHeat); return <span key={i} className="h-5 rounded-[2px]" style={{ backgroundColor: v >= 0 ? `rgba(34,197,94,${alpha})` : `rgba(239,68,68,${alpha})` }} title={`${formatDate(row.date)} · Spot ${money(result.spots[i])} · P&L ${money(v)}`} />; })}</div>)}</div></div><p className="text-xs text-muted-foreground mt-2">Verde: lucro · vermelho: prejuízo. Passe o cursor sobre uma célula para detalhes.</p></CardContent></Card>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <Card><CardHeader><CardTitle className="text-sm">Gregas consolidadas</CardTitle></CardHeader><CardContent><div className="grid grid-cols-5 gap-2">{Object.entries(result.summary.greeks).map(([key, value]) => <div key={key} className="rounded border border-white/10 p-2 text-center"><div className="text-[10px] uppercase text-muted-foreground">{key}</div><div className="text-sm font-semibold tabular-nums">{value.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}</div></div>)}</div><div className="mt-4 text-xs text-muted-foreground">Break-even: {result.summary.breakEvens.length ? result.summary.breakEvens.map(money).join(' · ') : 'não identificado na faixa'}</div></CardContent></Card>
+            <Card><CardHeader><CardTitle className="text-sm">Gregas consolidadas</CardTitle></CardHeader><CardContent><div className="grid grid-cols-5 gap-2">{Object.entries(result.summary.greeks).map(([key, value]) => <div key={key} className="rounded border border-white/10 p-2 text-center"><div className="text-xs uppercase text-muted-foreground">{key}</div><div className="text-sm font-semibold tabular-nums">{value.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}</div></div>)}</div><div className="mt-4 text-xs text-muted-foreground">Break-even: {result.summary.breakEvens.length ? result.summary.breakEvens.map(money).join(' · ') : 'não identificado na faixa'}</div></CardContent></Card>
             <Card><CardHeader><CardTitle className="text-sm">Premissas e alertas</CardTitle></CardHeader><CardContent className="space-y-2">{result.warnings.map(w => <div key={w} className="flex gap-2 text-xs text-amber-200"><AlertTriangle className="h-4 w-4 shrink-0" />{w}</div>)}</CardContent></Card>
           </div>
           <Card><CardHeader><CardTitle className="text-sm">Reconciliação por perna</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><table className="w-full text-xs"><thead className="text-muted-foreground"><tr>{['Perna', 'Mercado', 'Teórico', 'IV', 'Valor posição', 'P&L', 'Delta', 'Theta', 'Vega'].map(h => <th key={h} className="text-right first:text-left p-2 border-b border-white/10">{h}</th>)}</tr></thead><tbody>{result.legs.map((leg, i) => <tr key={leg.id} className="border-b border-white/5"><td className="p-2">{input.legs[i]?.symbol || `Perna ${i + 1}`}</td><td className="p-2 text-right">{money(leg.marketPrice)}</td><td className="p-2 text-right">{money(leg.theoreticalPrice)}</td><td className="p-2 text-right">{leg.impliedVolatility == null ? '—' : `${(leg.impliedVolatility * 100).toFixed(2)}%`}</td><td className="p-2 text-right">{money(leg.positionValue)}</td><td className={`p-2 text-right ${leg.pnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>{money(leg.pnl)}</td><td className="p-2 text-right">{leg.greeks.delta.toFixed(3)}</td><td className="p-2 text-right">{leg.greeks.theta.toFixed(3)}</td><td className="p-2 text-right">{leg.greeks.vega.toFixed(3)}</td></tr>)}</tbody></table></div></CardContent></Card>

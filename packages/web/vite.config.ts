@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
@@ -19,9 +19,35 @@ function cabecalhosSegurancaVercel(): Record<string, string> {
   return Object.fromEntries((geral?.headers ?? []).map(h => [h.key, h.value]))
 }
 
+/** Chunks (prefixo do nome) carregados sob demanda e fora do precache. */
+const PESADOS = ['xlsx', 'jspdf*', 'html2canvas*', 'purify*', 'index.es', 'generateCategoricalChart', 'LineChart'];
+
+/**
+ * Emite `warm.json` com os chunks do recharts (fora do precache, mas usados por 4 abas).
+ * O app os baixa em ociosidade (src/lib/aquecerCache.ts) para o cache de runtime do SW: as abas
+ * com gráficos funcionam offline sem inflar o precache.
+ */
+function listaAquecimento(): Plugin {
+  return {
+    name: 'lista-aquecimento',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      const arquivos = Object.values(bundle)
+        .filter(c => c.type === 'chunk' && /^(generateCategoricalChart|LineChart)/.test(c.name))
+        .map(c => `/${c.fileName}`);
+      this.emitFile({ type: 'asset', fileName: 'warm.json', source: JSON.stringify(arquivos) });
+    },
+  };
+}
+
+/** Versão do app (package.json) — vai no link de compartilhamento e no histórico. */
+const APP_VERSION = (JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')) as { version: string }).version
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [
     react(),
+    listaAquecimento(),
     VitePWA({
       // Nova versão fica "waiting" até o usuário aceitar no toast (UpdateToast.tsx)
       registerType: 'prompt',
@@ -40,8 +66,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui'],
-        background_color: '#0b1326',
-        theme_color: '#0b1326',
+        background_color: '#0a0c0d',
+        theme_color: '#0a0c0d',
         categories: ['finance', 'business', 'productivity'],
         icons: [
           { src: '/pwa-64x64.png', sizes: '64x64', type: 'image/png' },
@@ -59,8 +85,10 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff2}'],
-        // chunks de xlsx / jspdf / recharts passam do limite padrão de 2 MiB
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // Bibliotecas pesadas e só sob demanda ficam FORA do precache (meta: precache <= 1 MiB);
+        // entram no cache de runtime (CacheFirst, abaixo) no primeiro uso online.
+        // Fontes também ficam de fora: são baixadas no 1º carregamento online e guardadas no cache de runtime.
+        globIgnores: [...PESADOS.map(n => `assets/${n}-*.js`), 'assets/*.woff2'],
         // O hash (#/app/...) nunca chega ao SW: toda navegação cai no shell
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
@@ -70,27 +98,38 @@ export default defineConfig({
         inlineWorkboxRuntime: true,
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'StaleWhileRevalidate',
+            // Fontes self-host (hash no nome): CacheFirst
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/.+\.woff2$/.test(url.pathname),
+            handler: 'CacheFirst',
             options: {
-              cacheName: 'google-fonts-css',
+              cacheName: 'fontes',
+              matchOptions: { ignoreVary: true },
               expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [200] },
             },
           },
           {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            // Chunks JS fora do precache (xlsx, jspdf, recharts...): imutáveis (hash no nome) → CacheFirst.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/.+\.js$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'google-fonts-files',
-              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
+              cacheName: 'chunks-sob-demanda',
+              // Vary: Origin (vite preview/CDNs) fazia o <script type=module> não casar com o fetch() do aquecimento
+              matchOptions: { ignoreVary: true },
+              expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [200] },
             },
           },
           {
             // GETs da API (mesma origem no dev, Render em produção — a URL só é conhecida no build).
             // NetworkFirst: online sempre busca dado novo; offline devolve o último em cache.
             // POSTs (cálculos) nunca são cacheados.
-            urlPattern: ({ url, request }) => request.method === 'GET' && /\/api\//.test(url.pathname),
+            // Só origem própria ou Render, e nunca rotas administrativas/de cálculo (item 11 da revisão)
+            urlPattern: ({ url, request, sameOrigin }) =>
+              request.method === 'GET' &&
+              (sameOrigin || /\.onrender\.com$/.test(url.hostname)) &&
+              /^\/api\//.test(url.pathname) &&
+              !/^\/api\/(admin|calcular|tesouraria\/calc)/.test(url.pathname),
             handler: 'NetworkFirst',
             method: 'GET',
             options: {
@@ -113,13 +152,15 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // Motor de cálculo compilado a partir do fonte (ESM, tree-shaking); carregado só no cálculo local
+      '@correcao/core': path.resolve(__dirname, '../core/src/index.ts'),
     },
   },
   server: {
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
+        target: `http://localhost:${process.env.E2E_API_PORT || 3001}`,
         changeOrigin: true,
       },
     },
@@ -130,7 +171,7 @@ export default defineConfig({
     headers: cabecalhosSegurancaVercel(),
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
+        target: `http://localhost:${process.env.E2E_API_PORT || 3001}`,
         changeOrigin: true,
       },
     },

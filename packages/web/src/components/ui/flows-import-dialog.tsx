@@ -137,27 +137,27 @@ export function FlowsImportDialog({
 
         {!lendo && resultado?.tipo === 'fora-do-modelo' && (
           <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 space-y-1" role="alert">
-            <p className="flex items-center gap-1.5 text-sm font-medium text-destructive">
+            <p className="flex items-center gap-1.5 text-sm font-medium text-erro">
               <AlertTriangle className="h-4 w-4 shrink-0" /> Arquivo fora do modelo padrão
             </p>
-            <p className="text-xs text-destructive/90">{resultado.mensagem}</p>
+            <p className="text-xs text-erro">{resultado.mensagem}</p>
           </div>
         )}
 
         {!lendo && resultado?.tipo === 'erros' && (
           <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 space-y-2" role="alert">
-            <p className="flex items-center gap-1.5 text-sm font-medium text-destructive">
+            <p className="flex items-center gap-1.5 text-sm font-medium text-erro">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               Nenhum fluxo foi importado: {resultado.erros.length} {resultado.erros.length === 1 ? 'erro encontrado' : 'erros encontrados'}
             </p>
             <div className="max-h-40 overflow-y-auto space-y-0.5">
               {resultado.erros.slice(0, ERROS_EXIBIDOS).map((e, i) => (
-                <p key={i} className="text-xs text-destructive/90">
+                <p key={i} className="text-xs text-erro">
                   {e.linha > 0 ? `Linha ${e.linha}: ` : ''}{e.mensagem}
                 </p>
               ))}
               {resultado.erros.length > ERROS_EXIBIDOS && (
-                <p className="text-xs text-destructive/80">… e mais {resultado.erros.length - ERROS_EXIBIDOS} erro(s).</p>
+                <p className="text-xs text-erro">… e mais {resultado.erros.length - ERROS_EXIBIDOS} erro(s).</p>
               )}
             </div>
             <p className="text-xs text-muted-foreground">Corrija a planilha e importe novamente.</p>

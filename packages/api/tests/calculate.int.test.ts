@@ -294,3 +294,55 @@ describe('POST /api/calcular', () => {
     });
   });
 });
+
+describe('POST /api/calcular — taxa zero é válida (sem índice externo)', () => {
+  const t4 = (extra: Record<string, unknown>) => ({
+    thesisType: 'FLUXO_COMPLETO',
+    initialAmount: 12000,
+    startDate: '2025-01-15',
+    endDate: '2025-01-15',
+    indexType: 'PREFIXADA',
+    dayCountBasis: 365,
+    amortizationSystem: 'PRICE',
+    numberOfPeriods: 12,
+    ...extra,
+  });
+
+  it('Fluxo Completo Price com remunerationRate 0 → parcela = principal/n', async () => {
+    const res = await request(app).post('/api/calcular').send(t4({ remunerationRate: 0 }));
+    expect(res.status).toBe(200);
+    expect(res.body.fullFlowResult.totalInterest).toBe(0);
+    expect(res.body.fullFlowResult.rows[0].totalPayment).toBeCloseTo(1000, 8);
+  });
+
+  it('Fluxo Completo sem remunerationRate → 400', async () => {
+    const res = await request(app).post('/api/calcular').send(t4({}));
+    expect(res.status).toBe(400);
+  });
+
+  it('Valor Presente com discountRate 0 → VP = soma dos fluxos', async () => {
+    const res = await request(app).post('/api/calcular').send({
+      thesisType: 'VALOR_PRESENTE',
+      startDate: '2025-01-01',
+      endDate: '2025-01-01',
+      indexType: 'PREFIXADA',
+      dayCountBasis: 365,
+      discountRate: 0,
+      cashFlows: [
+        { date: '2025-07-01', amount: 500 },
+        { date: '2026-01-01', amount: 700 },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.dcfResult.totalPV).toBeCloseTo(1200, 8);
+  });
+
+  it('Valor Presente sem discountRate → 400', async () => {
+    const res = await request(app).post('/api/calcular').send({
+      thesisType: 'VALOR_PRESENTE', startDate: '2025-01-01', endDate: '2025-01-01',
+      indexType: 'PREFIXADA', dayCountBasis: 365,
+      cashFlows: [{ date: '2025-07-01', amount: 500 }],
+    });
+    expect(res.status).toBe(400);
+  });
+});

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { mensagemErro } from '@/lib/erros';
 import { Landmark, RefreshCw, CheckCircle2, AlertTriangle, Calculator } from 'lucide-react';
 import {
   Select,
@@ -84,7 +85,7 @@ export function TesourariaPanel() {
       const data = await runTesourariaCalc(selected, body);
       setResult({ body, data });
     } catch (err: any) {
-      setError(err.response?.data?.error || err.message || 'Erro no cálculo. Revise os parâmetros — taxas em %, prazos em dias.');
+      setError(mensagemErro(err, 'Erro no cálculo. Revise os parâmetros — taxas em %, prazos em dias.'));
       setResult(null);
     } finally {
       setCalcLoading(false);
@@ -97,7 +98,7 @@ export function TesourariaPanel() {
   return (
     <div className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr] max-w-[1600px] mx-auto w-full h-full">
       {/* ── Sidebar: seletor + formulário ── */}
-      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
+      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
         <div className="p-5 space-y-5">
           <div className="flex items-center gap-2">
             <Landmark className="h-5 w-5 text-primary" />
@@ -105,15 +106,15 @@ export function TesourariaPanel() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground">Cálculo</label>
+            <label htmlFor="tes-calculo" className="text-xs text-muted-foreground">Cálculo</label>
             <Select value={selected} onValueChange={setSelected}>
-              <SelectTrigger>
+              <SelectTrigger id="tes-calculo">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {GRUPOS.map(grupo => (
                   <SelectGroup key={grupo}>
-                    <SelectLabel className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                    <SelectLabel className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                       {grupo}
                     </SelectLabel>
                     {CALCULADORES.filter(c => c.grupo === grupo).map(c => (
@@ -125,7 +126,7 @@ export function TesourariaPanel() {
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-[11px] text-muted-foreground/80">{calc.descricao}</p>
+            <p className="text-xs text-muted-foreground">{calc.descricao}</p>
           </div>
 
           <TesourariaForm calc={calc} snapshot={snapshot} loading={calcLoading} onSubmit={handleSubmit} />
@@ -142,17 +143,17 @@ export function TesourariaPanel() {
                 <Landmark className="h-4 w-4 text-primary" />
                 Premissas de mercado
                 {snapshot && (
-                  <span className="text-xs font-normal text-muted-foreground/80">· {formatDate(snapshot.dataRef)}</span>
+                  <span className="text-xs font-normal text-muted-foreground">· {formatDate(snapshot.dataRef)}</span>
                 )}
               </CardTitle>
               <div className="flex items-center gap-2">
                 {snapshot &&
                   (liveStale ? (
-                    <span className="flex items-center gap-1 text-[11px] text-amber-400 bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded">
+                    <span className="flex items-center gap-1 text-xs text-amber-400 bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded">
                       <AlertTriangle className="h-3 w-3" /> desatualizado
                     </span>
                   ) : (
-                    <span className="flex items-center gap-1 text-[11px] text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded">
+                    <span className="flex items-center gap-1 text-xs text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded">
                       <CheckCircle2 className="h-3 w-3" /> atualizado
                     </span>
                   ))}
@@ -177,18 +178,18 @@ export function TesourariaPanel() {
                   ['SOFR', snapshot.escalares.sofrAa, 'sofrAa'],
                 ].map(([label, val, key]) => (
                   <div key={key as string} className="rounded border border-white/5 bg-white/5 px-3 py-2" title={datasNoTextoBR(snapshot.proveniencia[key as string]?.fonte ?? '')}>
-                    <div className="text-[11px] text-muted-foreground">{label as string}</div>
+                    <div className="text-xs text-muted-foreground">{label as string}</div>
                     <div className="text-sm font-semibold tabular-nums text-foreground mt-0.5">{pct(val as number)}</div>
                   </div>
                 ))}
                 <div className="rounded border border-white/5 bg-white/5 px-3 py-2" title={datasNoTextoBR(snapshot.proveniencia.usdbrl?.fonte ?? '')}>
-                  <div className="text-[11px] text-muted-foreground">USD/BRL</div>
+                  <div className="text-xs text-muted-foreground">USD/BRL</div>
                   <div className="text-sm font-semibold tabular-nums text-foreground mt-0.5">
                     {snapshot.escalares.usdbrl.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
                   </div>
                 </div>
                 <div className="rounded border border-white/5 bg-white/5 px-3 py-2" title={datasNoTextoBR(snapshot.proveniencia.eurusd?.fonte ?? '')}>
-                  <div className="text-[11px] text-muted-foreground">EUR/USD</div>
+                  <div className="text-xs text-muted-foreground">EUR/USD</div>
                   <div className="text-sm font-semibold tabular-nums text-foreground mt-0.5">
                     {snapshot.escalares.eurusd.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
                   </div>
@@ -198,7 +199,7 @@ export function TesourariaPanel() {
               <p className="text-sm text-muted-foreground">{snapLoading ? 'Carregando premissas…' : 'Premissas indisponíveis (usando seeds).'}</p>
             )}
             {snapshot && (
-              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                 {([
                   ['Curva pré', 'diPre', snapshot.curvas.diPre?.length],
                   ['Curva real', 'real', snapshot.curvas.real?.length],
@@ -212,7 +213,7 @@ export function TesourariaPanel() {
                     </span>
                   );
                 })}
-                <span className="text-muted-foreground/60">Cupom cambial / UST: seed manual.</span>
+                <span className="text-muted-foreground">Cupom cambial / UST: seed manual.</span>
               </div>
             )}
           </CardContent>
@@ -228,7 +229,7 @@ export function TesourariaPanel() {
           </CardHeader>
           <CardContent className="pt-4">
             {error && (
-              <div className="mb-4 text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded px-3 py-2">
+              <div role="alert" className="mb-4 text-sm text-erro bg-destructive/10 border border-destructive/20 rounded px-3 py-2">
                 {error}
               </div>
             )}
@@ -241,7 +242,7 @@ export function TesourariaPanel() {
                 <p className="text-sm text-muted-foreground">
                   Preencha os parâmetros e clique em <span className="text-primary font-medium">Calcular</span>.
                 </p>
-                <p className="text-[11px] text-muted-foreground/60 max-w-md mx-auto">
+                <p className="text-xs text-muted-foreground max-w-md mx-auto">
                   O resultado vem em três camadas: o <span className="text-foreground/80">veredito</span> (a decisão em uma
                   frase), o <span className="text-foreground/80">conceito</span> (entenda o que está por trás) e o{' '}
                   <span className="text-foreground/80">modo mesa</span> (números, fórmula e premissas para auditoria).

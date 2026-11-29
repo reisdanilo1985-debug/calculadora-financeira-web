@@ -1,4 +1,7 @@
 import React, { useState, useMemo } from 'react';
+import { mensagemErro } from '@/lib/erros';
+import { fmtNum } from '@/lib/formatacao';
+import { NumberField } from '@/components/ui/number-field';
 import { Download, Landmark, AlertCircle, HelpCircle, X, FileSpreadsheet, BookOpen } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -7,62 +10,30 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { getPtaxSummary, PtaxSummaryData } from '@/lib/api';
 import { hojeISO, somarDiasISO } from '@/lib/datas';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend
-} from 'recharts';
+import { lazy } from 'react';
+import { isoBrasilia, dataBR } from '@/lib/datasBrasilia';
+import { GraficoSeguro } from '@/components/ui/grafico-seguro';
+const PtaxGrafico = lazy(() => import('./PtaxGrafico'));
 
 const PTAX_LATAM = ['ARS', 'CLP', 'MXN', 'COP', 'PEN', 'UYU', 'PYG'];
 const PTAX_MAJORS = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CNY', 'AUD', 'CAD'];
 
 // Identidade visual mantendo paleta emerald/primary da aplicação
 const COLORS: Record<string, string> = {
-  USD: '#10b981', // primary/emerald
-  EUR: '#3b82f6', // blue
-  GBP: '#8b5cf6', // violet
-  JPY: '#f43f5e', // rose
-  CHF: '#f59e0b', // amber
-  CNY: '#ef4444', // red
-  ARS: '#60a5fa', 
-  CLP: '#ef4444', 
-  MXN: '#22c55e', 
-  COP: '#facc15', 
-  PEN: '#ef4444', 
-  UYU: '#3b82f6', 
-  PYG: '#ef4444', 
+  USD: '#6fd6a8', // primary/emerald
+  EUR: '#9bb7d4', // blue
+  GBP: '#b8a6e0', // violet
+  JPY: '#ff7a66', // rose
+  CHF: '#ffb224', // amber
+  CNY: '#ff7a66', // red
+  ARS: '#9bb7d4', 
+  CLP: '#ff7a66', 
+  MXN: '#6fd6a8', 
+  COP: '#ffb224', 
+  PEN: '#ff7a66', 
+  UYU: '#9bb7d4', 
+  PYG: '#ff7a66', 
 };
-
-/**
- * Data civil 'AAAA-MM-DD' de Brasília (fuso em que a PTAX é publicada), sem
- * depender do fuso do navegador nem do servidor:
- *   - "AAAA-MM-DD" ou dataHoraCotacao da Olinda ("AAAA-MM-DD HH:mm:ss.SSS",
- *     já em horário de Brasília) → os 10 primeiros caracteres;
- *   - instante ISO com fuso ("…Z") → convertido para America/Sao_Paulo.
- */
-function isoBrasilia(valor: string): string {
-  if (/^\d{4}-\d{2}-\d{2}(?:$| )/.test(valor)) return valor.slice(0, 10);
-  const d = new Date(valor);
-  if (isNaN(d.getTime())) return String(valor).slice(0, 10);
-  const partes = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(d);
-  const parte = (tipo: string) => partes.find(p => p.type === tipo)?.value ?? '';
-  return `${parte('year')}-${parte('month')}-${parte('day')}`;
-}
-
-/** 'DD/MM/AAAA' da data civil de Brasília */
-function dataBR(valor: string): string {
-  return isoBrasilia(valor).split('-').reverse().join('/');
-}
 
 /** Data civil de uma cotação: dataHoraCotacao publicada pela Olinda (fallback: instante) */
 function diaCotacao(q: { date: string; timestamp?: string }): string {
@@ -102,7 +73,7 @@ function BulletinHelpModal({ onClose }: { onClose: () => void }) {
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-black/60" />
       <div
         className="relative z-10 w-full max-w-lg glass-card rounded-xl border border-white/10 shadow-2xl p-6 space-y-5 max-h-[80vh] overflow-y-scroll scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent"
         onClick={e => e.stopPropagation()}
@@ -131,8 +102,8 @@ function BulletinHelpModal({ onClose }: { onClose: () => void }) {
                 {item.icon} {item.title}
               </p>
               <p className="text-xs text-muted-foreground leading-relaxed">{item.description}</p>
-              <p className="text-xs text-primary/80">
-                <span className="font-semibold text-foreground/60">Quando usar: </span>
+              <p className="text-xs text-primary">
+                <span className="font-semibold text-foreground/85">Quando usar: </span>
                 {item.when}
               </p>
             </div>
@@ -141,7 +112,7 @@ function BulletinHelpModal({ onClose }: { onClose: () => void }) {
 
         {/* Tip */}
         <div className="rounded-lg bg-primary/10 border border-primary/20 px-4 py-3">
-          <p className="text-xs text-primary/90">
+          <p className="text-xs text-primary">
             <span className="font-semibold">💡 Dica:</span> Para a maioria dos casos — contratos, relatórios financeiros e correções monetárias — use sempre o <strong>Fechamento Oficial</strong>.
           </p>
         </div>
@@ -160,28 +131,33 @@ export function PtaxPanel() {
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [podeRepetir, setPodeRepetir] = useState(false);
   const [summary, setSummary] = useState<PtaxSummaryData | null>(null);
-  const [conversionAmount, setConversionAmount] = useState<string>('');
+  const [conversionAmount, setConversionAmount] = useState<number | undefined>(undefined);
 
   const handleFetch = async () => {
     if (!startDate || !endDate) {
+      setPodeRepetir(false);
       setError('Informe as datas inicial e final.');
       return;
     }
     // Datas 'AAAA-MM-DD' comparam como texto; um único dia (início = fim) é permitido.
     if (startDate > endDate) {
+      setPodeRepetir(false);
       setError('Data inicial não pode ser posterior à final.');
       return;
     }
 
     setError('');
+    setPodeRepetir(false);
     setLoading(true);
     try {
       // Enviadas como data civil 'AAAA-MM-DD' (sem hora nem fuso).
       const data = await getPtaxSummary(currency, startDate, endDate, bulletin);
       setSummary(data);
     } catch (err: any) {
-      setError(err.response?.data?.error || err.message || 'Erro ao buscar dados do PTAX da base Olinda do BCB.');
+      setPodeRepetir(true);
+      setError(mensagemErro(err, 'Erro ao buscar dados do PTAX da base Olinda do BCB.'));
     } finally {
       setLoading(false);
     }
@@ -189,7 +165,7 @@ export function PtaxPanel() {
 
   const handleDownloadAccountingCSV = () => {
     if (!summary) return;
-    const fmt = (n: number) => n.toFixed(4).replace('.', ',');
+    const fmt = (n: number) => fmtNum(n, 4);
     const periodLabel = `${dataBR(summary.periodStart)} a ${dataBR(summary.periodEnd)}`;
     const rows = [
       ['Conversão de Demonstrações Contábeis - PTAX BCB'],
@@ -272,7 +248,7 @@ export function PtaxPanel() {
     {showHelp && <BulletinHelpModal onClose={() => setShowHelp(false)} />}
     <div className="flex-1 grid grid-cols-1 lg:grid-cols-[380px_1fr] max-w-[1600px] mx-auto w-full">
       {/* Sidebar: Form */}
-      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm glass-panel mb-0 rounded-none border-y-0 border-l-0 p-5">
+      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 glass-panel mb-0 rounded-none border-y-0 border-l-0 p-5">
         <h2 className="text-lg font-semibold flex items-center gap-2 mb-1">
           <Landmark className="h-5 w-5 text-primary" />
           Câmbio PTAX Oficial
@@ -300,10 +276,10 @@ export function PtaxPanel() {
           
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label>Tipo de Boletim PTAX</Label>
+              <Label htmlFor="ptax-boletim">Tipo de Boletim PTAX</Label>
               <button
                 onClick={() => setShowHelp(true)}
-                className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary transition-colors"
+                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
                 type="button"
               >
                 <HelpCircle className="h-3.5 w-3.5" />
@@ -311,6 +287,7 @@ export function PtaxPanel() {
               </button>
             </div>
              <select
+               id="ptax-boletim"
                value={bulletin}
                onChange={e => setBulletin(e.target.value)}
                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ring"
@@ -322,7 +299,7 @@ export function PtaxPanel() {
              </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Data Inicial</Label>
               <DateInputBR value={startDate} max={endDate} onChange={setStartDate} />
@@ -334,9 +311,10 @@ export function PtaxPanel() {
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 p-3 rounded border border-destructive/20">
+            <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-erro bg-destructive/10 p-3 rounded border border-destructive/20">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
+              {podeRepetir && <Button type="button" variant="outline" size="sm" className="ml-auto shrink-0" disabled={loading} onClick={handleFetch}>Tentar de novo</Button>}
             </div>
           )}
 
@@ -351,7 +329,7 @@ export function PtaxPanel() {
         {!summary ? (
           <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
             <div className="rounded-full bg-primary/10 border border-primary/20 p-5">
-              <Landmark className="h-10 w-10 text-primary/60" />
+              <Landmark className="h-10 w-10 text-primary" />
             </div>
             <div>
               <p className="text-base font-medium text-foreground/80">Monitor PTAX</p>
@@ -374,7 +352,7 @@ export function PtaxPanel() {
             </div>
 
             {/* ── Conversão de Demonstrações Contábeis ── */}
-            <Card className="glass-card ring-1 ring-primary/30 bg-gradient-to-br from-primary/[0.06] to-transparent">
+            <Card className="glass-card ring-1 ring-primary/30">
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
@@ -398,40 +376,40 @@ export function PtaxPanel() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="rounded-lg border border-blue-500/20 bg-blue-500/[0.04] p-4 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold uppercase tracking-widest text-blue-400/80">DRE · Resultado</span>
-                      <span className="text-[10px] text-muted-foreground">Cotação Média</span>
+                      <span className="text-xs font-semibold uppercase tracking-widest text-blue-400">DRE · Resultado</span>
+                      <span className="text-xs text-muted-foreground">Cotação Média</span>
                     </div>
                     <div className="space-y-0.5">
                       <div className="flex justify-between items-baseline">
                         <span className="text-xs text-muted-foreground">Compra:</span>
-                        <span className="font-mono text-sm">R$ {summary.averageBuyRate.toFixed(4)}</span>
+                        <span className="font-mono text-sm">R$ {fmtNum(summary.averageBuyRate, 4)}</span>
                       </div>
                       <div className="flex justify-between items-baseline">
                         <span className="text-xs text-muted-foreground">Venda:</span>
-                        <span className="font-mono text-xl font-semibold text-blue-400">R$ {summary.averageSellRate.toFixed(4)}</span>
+                        <span className="font-mono text-xl font-semibold text-blue-400">R$ {fmtNum(summary.averageSellRate, 4)}</span>
                       </div>
                     </div>
-                    <p className="text-[10px] text-muted-foreground/70 pt-1 border-t border-blue-500/10">
+                    <p className="text-xs text-muted-foreground pt-1 border-t border-blue-500/10">
                       Média aritmética de {summary.businessDays} dia(s) com cotação no período.
                     </p>
                   </div>
 
                   <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.04] p-4 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold uppercase tracking-widest text-emerald-400/80">BP · Patrimonial</span>
-                      <span className="text-[10px] text-muted-foreground">PTAX Fechamento</span>
+                      <span className="text-xs font-semibold uppercase tracking-widest text-emerald-400">BP · Patrimonial</span>
+                      <span className="text-xs text-muted-foreground">PTAX Fechamento</span>
                     </div>
                     <div className="space-y-0.5">
                       <div className="flex justify-between items-baseline">
                         <span className="text-xs text-muted-foreground">Compra:</span>
-                        <span className="font-mono text-sm">R$ {summary.lastQuoteBuy.toFixed(4)}</span>
+                        <span className="font-mono text-sm">R$ {fmtNum(summary.lastQuoteBuy, 4)}</span>
                       </div>
                       <div className="flex justify-between items-baseline">
                         <span className="text-xs text-muted-foreground">Venda:</span>
-                        <span className="font-mono text-xl font-semibold text-emerald-400">R$ {summary.lastQuoteSell.toFixed(4)}</span>
+                        <span className="font-mono text-xl font-semibold text-emerald-400">R$ {fmtNum(summary.lastQuoteSell, 4)}</span>
                       </div>
                     </div>
-                    <p className="text-[10px] text-muted-foreground/70 pt-1 border-t border-emerald-500/10">
+                    <p className="text-xs text-muted-foreground pt-1 border-t border-emerald-500/10">
                       Última cotação disponível: {dataBR(summary.lastQuoteDate)}.
                     </p>
                   </div>
@@ -441,23 +419,22 @@ export function PtaxPanel() {
                 <div className="rounded-lg border border-white/8 bg-white/[0.02] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <Label className="text-xs">Simulador de Conversão</Label>
-                    <span className="text-[10px] text-muted-foreground">Informe um valor em {summary.currency} para ver a equivalência em R$</span>
+                    <span className="text-xs text-muted-foreground">Informe um valor em {summary.currency} para ver a equivalência em R$</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-muted-foreground font-medium shrink-0">{summary.currency}</span>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      min="0"
+                    <NumberField
+                      tipo="monetario" min={0} aria-label={`Valor em ${summary.currency}`}
                       value={conversionAmount}
-                      onChange={e => setConversionAmount(e.target.value)}
-                      placeholder="ex: 100000"
+                      onValueChange={setConversionAmount}
+                      placeholder="ex: 100.000"
                       className="font-mono"
+                      wrapperClassName="flex-1"
                     />
                   </div>
                   {(() => {
-                    const amount = parseFloat(conversionAmount);
-                    if (!conversionAmount || isNaN(amount) || amount <= 0) return null;
+                    const amount = conversionAmount;
+                    if (amount === undefined || !(amount > 0)) return null;
                     const fmtBRL = (n: number) =>
                       n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                     const dre = amount * summary.averageSellRate;
@@ -465,11 +442,11 @@ export function PtaxPanel() {
                     return (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
                         <div className="rounded-md bg-blue-500/[0.06] border border-blue-500/10 px-3 py-2">
-                          <p className="text-[10px] uppercase tracking-wider text-blue-400/70">DRE (Média Venda)</p>
+                          <p className="text-xs uppercase tracking-wider text-blue-400">DRE (Média Venda)</p>
                           <p className="font-mono text-sm font-semibold text-blue-300">R$ {fmtBRL(dre)}</p>
                         </div>
                         <div className="rounded-md bg-emerald-500/[0.06] border border-emerald-500/10 px-3 py-2">
-                          <p className="text-[10px] uppercase tracking-wider text-emerald-400/70">BP (PTAX Fechamento Venda)</p>
+                          <p className="text-xs uppercase tracking-wider text-emerald-400">BP (PTAX Fechamento Venda)</p>
                           <p className="font-mono text-sm font-semibold text-emerald-300">R$ {fmtBRL(bp)}</p>
                         </div>
                       </div>
@@ -489,11 +466,11 @@ export function PtaxPanel() {
                     <p className="text-xs text-muted-foreground">{dataBR(summary.lastQuoteDate)}</p>
                     <div className="flex justify-between items-baseline pt-1">
                       <span className="text-xs text-muted-foreground">Compra:</span>
-                      <span className="font-mono text-base font-medium">R$ {summary.lastQuoteBuy.toFixed(4)}</span>
+                      <span className="font-mono text-base font-medium">R$ {fmtNum(summary.lastQuoteBuy, 4)}</span>
                     </div>
                     <div className="flex justify-between items-baseline">
                       <span className="text-xs text-muted-foreground">Venda:</span>
-                      <span className="font-mono text-base font-medium text-primary">R$ {summary.lastQuoteSell.toFixed(4)}</span>
+                      <span className="font-mono text-base font-medium text-primary">R$ {fmtNum(summary.lastQuoteSell, 4)}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -507,11 +484,11 @@ export function PtaxPanel() {
                   <div className="space-y-1 pt-4">
                     <div className="flex justify-between items-baseline pt-1">
                       <span className="text-xs text-muted-foreground">Média Compra:</span>
-                      <span className="font-mono text-sm">R$ {summary.averageBuyRate.toFixed(4)}</span>
+                      <span className="font-mono text-sm">R$ {fmtNum(summary.averageBuyRate, 4)}</span>
                     </div>
                     <div className="flex justify-between items-baseline">
                       <span className="text-xs text-muted-foreground">Média Venda:</span>
-                      <span className="font-mono text-sm">R$ {summary.averageSellRate.toFixed(4)}</span>
+                      <span className="font-mono text-sm">R$ {fmtNum(summary.averageSellRate, 4)}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -525,11 +502,11 @@ export function PtaxPanel() {
                   <div className="space-y-1 pt-4">
                     <div className="flex justify-between items-baseline pt-1 group" title={dataBR(summary.minSellDate)}>
                       <span className="text-xs text-muted-foreground">Mínima (V):</span>
-                      <span className="font-mono text-sm">R$ {summary.minSellRate.toFixed(4)}</span>
+                      <span className="font-mono text-sm">R$ {fmtNum(summary.minSellRate, 4)}</span>
                     </div>
                     <div className="flex justify-between items-baseline group" title={dataBR(summary.maxSellDate)}>
                       <span className="text-xs text-muted-foreground">Máxima (V):</span>
-                      <span className="font-mono text-sm text-rose-500">R$ {summary.maxSellRate.toFixed(4)}</span>
+                      <span className="font-mono text-sm text-rose-500">R$ {fmtNum(summary.maxSellRate, 4)}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -563,57 +540,7 @@ export function PtaxPanel() {
                 </CardHeader>
                 <CardContent>
                   <div className="h-[280px] sm:h-[400px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border/50" vertical={false} />
-                        <XAxis 
-                          dataKey="date" 
-                          stroke="currentColor" 
-                          className="text-muted-foreground text-xs" 
-                          tickLine={false} 
-                          axisLine={false}
-                          minTickGap={30}
-                        />
-                        <YAxis 
-                          stroke="currentColor" 
-                          className="text-muted-foreground text-xs" 
-                          tickLine={false} 
-                          axisLine={false}
-                          tickFormatter={(val) => `R$ ${val.toFixed(2)}`}
-                          domain={['auto', 'auto']}
-                        />
-                        <Tooltip 
-                          contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
-                          formatter={(value: number, name: string) => [`R$ ${value.toFixed(4)}`, name.toLowerCase() === 'compra' ? 'Compra' : 'Venda']}
-                          labelFormatter={(label: string, payload: ReadonlyArray<{ payload?: { fullDate?: string } }>) => {
-                            const bruto = payload?.[0]?.payload?.fullDate;
-                            return bruto ? dataBR(bruto) : label;
-                          }}
-                          labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600, marginBottom: '4px' }}
-                        />
-                        <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                        <Line
-                          type="monotone"
-                          dataKey="compra"
-                          name="Compra"
-                          stroke={'#3b82f6'}
-                          strokeOpacity={0.8}
-                          strokeWidth={2}
-                          strokeDasharray="5 5"
-                          dot={false}
-                          activeDot={{ r: 4, strokeWidth: 0 }}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="venda"
-                          name="Venda"
-                          stroke={'#10b981'}
-                          strokeWidth={2}
-                          dot={false}
-                          activeDot={{ r: 4, strokeWidth: 0 }}
-                        />
-                      </LineChart>
-                    </ResponsiveContainer>
+                    <GraficoSeguro><PtaxGrafico chartData={chartData} /></GraficoSeguro>
                   </div>
                 </CardContent>
               </Card>

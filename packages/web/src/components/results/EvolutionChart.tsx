@@ -5,6 +5,7 @@ import {
 } from 'recharts';
 import { CalculationResult, CalculationMemoryRow } from '@/lib/api';
 import { formatCurrency, formatDate, formatDateShort } from '@/lib/utils';
+import { fmtPct, fmtNum } from '@/lib/formatacao';
 
 interface EvolutionChartProps {
   result: CalculationResult;
@@ -22,10 +23,10 @@ function CustomTooltip({ active, payload, label, result }: any) {
       <p className="text-muted-foreground font-medium">{formatDate(new Date(label))}</p>
       <p className="text-primary font-mono text-sm font-bold">{formatCurrency(value)}</p>
       <p className={`font-mono ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
-        {isPositive ? '+' : ''}{variation.toFixed(4)}%
+        {fmtPct(variation, 4, { sinal: true })}
       </p>
       {data?.amortizationAmount > 0 && (
-        <p className="text-destructive border-t border-border/40 pt-1 mt-1">
+        <p className="text-erro border-t border-border/40 pt-1 mt-1">
           Amortização: {formatCurrency(data.amortizationAmount)}
         </p>
       )}
@@ -61,9 +62,9 @@ export function EvolutionChart({ result }: EvolutionChartProps) {
   const projectionStart = result.projectionStartDate;
 
   const formatYAxis = (value: number) => {
-    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-    if (value >= 1_000) return `${(value / 1_000).toFixed(0)}k`;
-    return value.toFixed(0);
+    if (value >= 1_000_000) return `${fmtNum(value / 1_000_000, 1)} mi`;
+    if (value >= 1_000) return `${fmtNum(value / 1_000, 0)} mil`;
+    return fmtNum(value, 0);
   };
 
   const uniqueMonthTicks = useMemo(() => {
@@ -87,12 +88,12 @@ export function EvolutionChart({ result }: EvolutionChartProps) {
         <AreaChart data={chartData} margin={{ top: 25, right: 8, bottom: 0, left: 8 }}>
           <defs>
             <linearGradient id="balanceGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="hsl(217, 91%, 60%)" stopOpacity={0.25} />
-              <stop offset="95%" stopColor="hsl(217, 91%, 60%)" stopOpacity={0.02} />
+              <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.25} />
+              <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.02} />
             </linearGradient>
             <linearGradient id="projectedGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="hsl(45, 80%, 50%)" stopOpacity={0.25} />
-              <stop offset="95%" stopColor="hsl(45, 80%, 50%)" stopOpacity={0.02} />
+              <stop offset="5%" stopColor="hsl(var(--ref))" stopOpacity={0.25} />
+              <stop offset="95%" stopColor="hsl(var(--ref))" stopOpacity={0.02} />
             </linearGradient>
           </defs>
           <CartesianGrid
@@ -120,11 +121,11 @@ export function EvolutionChart({ result }: EvolutionChartProps) {
           {projectionStart && (
             <ReferenceLine
               x={projectionStart}
-              stroke="hsl(45, 80%, 50%)"
+              stroke="hsl(var(--ref))"
               strokeDasharray="4 4"
               label={{
                 value: 'Premissas',
-                fill: 'hsl(45, 80%, 50%)',
+                fill: 'hsl(var(--ref))',
                 fontSize: 11,
                 position: 'top',
               }}
@@ -134,11 +135,11 @@ export function EvolutionChart({ result }: EvolutionChartProps) {
           <Area
             type="monotone"
             dataKey="balance"
-            stroke="hsl(217, 91%, 60%)"
+            stroke="hsl(var(--primary))"
             strokeWidth={2}
             fill="url(#balanceGrad)"
             dot={false}
-            activeDot={{ r: 4, fill: 'hsl(217, 91%, 60%)' }}
+            activeDot={{ r: 4, fill: 'hsl(var(--primary))' }}
             name="Saldo"
           />
         </AreaChart>

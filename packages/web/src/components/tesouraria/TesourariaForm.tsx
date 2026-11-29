@@ -138,16 +138,17 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
       {visibleFields.map(f => (
         <div key={f.key} className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <Label className="text-xs text-muted-foreground">
+            <Label htmlFor={`tes-${f.key}`} className="text-xs text-muted-foreground">
               {f.label}
-              {f.optional && <span className="ml-1 text-[10px] opacity-60">(opcional)</span>}
+              {f.optional && <span className="ml-1 text-xs">(opcional)</span>}
             </Label>
             {f.premise && (
               <button
                 type="button"
                 onClick={() => toggleAuto(f)}
                 title={auto[f.key] ? 'Usando premissa automática — clique para editar' : 'Manual — clique para usar premissa'}
-                className={`flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded transition-colors ${
+                aria-label={`${f.label}: ${auto[f.key] ? 'auto — usando premissa automática' : 'manual — clique para usar a premissa'}`}
+                className={`flex items-center gap-1 text-xs px-1.5 py-0.5 rounded transition-colors ${
                   auto[f.key]
                     ? 'text-primary bg-primary/10 border border-primary/20'
                     : 'text-muted-foreground hover:text-foreground border border-white/10'
@@ -161,7 +162,7 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
 
           {f.kind === 'select' ? (
             <Select value={String(values[f.key] ?? '')} onValueChange={val => setVal(f.key, val)}>
-              <SelectTrigger>
+              <SelectTrigger id={`tes-${f.key}`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -173,7 +174,7 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
               </SelectContent>
             </Select>
           ) : f.kind === 'date' ? (
-            <DateInputBR value={values[f.key] || ''} onChange={iso => setVal(f.key, iso)} placeholder="dd/mm/aaaa" />
+            <DateInputBR id={`tes-${f.key}`} value={values[f.key] || ''} onChange={iso => setVal(f.key, iso)} placeholder="dd/mm/aaaa" aria-describedby={erroVisivel(f.key) ? `tes-${f.key}-erro` : undefined} />
           ) : f.kind === 'flows' ? (
             <FlowsEditor
               rows={values[f.key] || []}
@@ -185,10 +186,12 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
             // type="text": o type="number" do navegador lê "-10.000" como −10.
             // A leitura pt-BR é feita no buildBody (mesma regra da validação).
             <Input
+              id={`tes-${f.key}`}
+              aria-describedby={erroVisivel(f.key) ? `tes-${f.key}-erro` : undefined}
               type="text"
               inputMode={f.kind === 'numlist' ? 'text' : 'decimal'}
               autoComplete="off"
-              className="font-mono tabular-nums"
+              className="font-mono tabular-nums text-base"
               value={paraTexto(displayVal(f))}
               disabled={!!(f.premise && auto[f.key])}
               onChange={e => setVal(f.key, e.target.value)}
@@ -198,10 +201,10 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
             />
           )}
           {f.kind !== 'flows' && erroVisivel(f.key) && (
-            <p className="text-[10px] text-destructive">{erroVisivel(f.key)}</p>
+            <p id={`tes-${f.key}-erro`} className="text-xs text-erro">{erroVisivel(f.key)}</p>
           )}
           {f.help && f.kind !== 'numlist' && (
-            <p className="text-[10px] text-muted-foreground/70">{f.help}</p>
+            <p className="text-xs text-muted-foreground">{f.help}</p>
           )}
         </div>
       ))}

@@ -4,6 +4,7 @@
 
 import axios from 'axios';
 import { cabecalhosAdmin } from './adminToken';
+import { calcularLocal, podeCalcularLocal } from './calculoLocal';
 
 const rawUrl = import.meta.env.VITE_API_URL || '';
 const baseURL = rawUrl.endsWith('/api') ? rawUrl : (rawUrl ? `${rawUrl}/api` : '/api');
@@ -215,8 +216,15 @@ export interface CacheStatusItem {
 }
 
 /** Executa um cálculo de correção financeira */
-export async function runCalculation(request: CalculationRequest): Promise<CalculationResult> {
-  const { data } = await api.post<CalculationResult>('/calcular', request);
+export async function runCalculation(request: CalculationRequest, signal?: AbortSignal): Promise<CalculationResult> {
+  // Teses sem série externa (Valor Presente, Fluxo Completo, prefixada) calculam no aparelho com o
+  // mesmo código do servidor: instantâneo e funciona offline. As demais dependem da API.
+  if (podeCalcularLocal(request)) {
+    const r = await calcularLocal(request);
+    if (signal?.aborted) throw new axios.CanceledError();
+    return r;
+  }
+  const { data } = await api.post<CalculationResult>('/calcular', request, { signal });
   return data;
 }
 

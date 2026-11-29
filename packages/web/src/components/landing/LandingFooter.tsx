@@ -70,7 +70,7 @@ export function LandingFooter({ onNavigate }: LandingFooterProps) {
       </div>
 
       <div className="max-w-[1200px] mx-auto px-6 mt-10 pt-6 border-t border-white/5">
-        <p className="text-[11px] text-muted-foreground/50 leading-relaxed">
+        <p className="text-xs text-muted-foreground leading-relaxed">
           Os cálculos desta plataforma seguem as convenções de mercado brasileiras
           (base 252 dias úteis, pro-rata de índices mensais, convenção CETIP/B3 para
           percentual do CDI). Resultados têm caráter informativo e não constituem

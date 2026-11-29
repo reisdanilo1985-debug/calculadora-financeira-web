@@ -9,6 +9,8 @@
  * enquanto a aba estiver aberta.
  */
 
+import { mensagemErro } from '@/lib/erros';
+
 export const ADMIN_TOKEN_HEADER = 'x-admin-token';
 
 let tokenEmMemoria: string | null = null;
@@ -53,5 +55,7 @@ export async function executarComoAdmin<T>(acao: (token: string | null) => Promi
 /** Mensagem amigável para erros das operações administrativas. */
 export function mensagemErroAdmin(err: any, padrao: string): string {
   if (err instanceof OperacaoAdminCancelada) return err.message;
-  return err?.response?.data?.error || err?.message || padrao;
+  // 503 do admin explica a configuração do servidor (sem token) — mantém o texto do servidor
+  if (err?.response?.status === 503 && typeof err.response.data?.error === 'string') return err.response.data.error;
+  return mensagemErro(err, padrao);
 }

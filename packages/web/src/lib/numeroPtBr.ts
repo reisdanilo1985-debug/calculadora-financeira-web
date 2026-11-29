@@ -25,7 +25,7 @@
 
 export type LeituraNumero =
   | { tipo: 'vazio' }
-  | { tipo: 'ok'; valor: number; ambiguo: boolean }
+  | { tipo: 'ok'; valor: number; ambiguo: boolean; aviso?: string }
   | { tipo: 'erro'; mensagem: string };
 
 export type LeituraLista =
@@ -148,12 +148,101 @@ export function parseListaInteirosPtBr(entrada: unknown): LeituraLista {
  */
 export function formatarNumeroPtBr(n: number): string {
   if (!Number.isFinite(n)) return '';
-  let s = String(n);
-  if (/e/i.test(s)) {
-    // notação científica (|n| < 1e-6 ou ≥ 1e21): expande para dígitos simples
-    s = Math.abs(n) < 1
-      ? n.toFixed(20).replace(/0+$/, '').replace(/\.$/, '')
-      : BigInt(Math.round(n)).toString();
+  const s = String(n);
+  const m = /^(-?)(\d+)(?:\.(\d+))?e([+-]\d+)$/i.exec(s);
+  if (!m) return s.replace('.', ',');
+  // notação científica ("5e-324", "1.5e+21"): expande os dígitos exatos do mantissa, sem toFixed
+  const [, sinal, int, frac = '', exp] = m;
+  const digitos = int + frac;
+  const e = Number(exp) + int.length; // posição da vírgula em relação ao início dos dígitos
+  const texto = e <= 0
+    ? `0,${'0'.repeat(-e)}${digitos}`
+    : e >= digitos.length
+      ? digitos + '0'.repeat(e - digitos.length)
+      : `${digitos.slice(0, e)},${digitos.slice(e)}`;
+  return sinal + texto;
+}
+
+/* ───────────────────────── Campos de formulário ─────────────────────────
+ *
+ * `lerCampo` é a regra única dos <NumberField> (e do schema zod abaixo).
+ *
+ * REGRA DE AMBIGUIDADE ("1.234", um ponto + exatamente 3 dígitos, sem vírgula):
+ *  - tipo 'taxa'      → DECIMAL: "1.234" = 1,234. Taxas, fatores, preços unitários
+ *                        e prêmios quase nunca passam de 999 e o hábito en-US de
+ *                        digitar "1.234" é comum. Milhar em taxa exige vírgula
+ *                        ("1.234,00") ou 2+ pontos ("1.234.567").
+ *  - tipo 'monetario' → MILHAR: "1.234" = 1234 (valores em R$, patrimônio, spot).
+ *  - tipo 'inteiro'   → MILHAR: "1.234" = 1234; decimais ("1,5" / "1.5") → erro.
+ *  Demais formas: "1,5" e "1.5" = 1,5 · "1.234,56" = 1234,56 · "1234.56" = 1234,56.
+ *
+ * Colar: só as PONTAS são toleradas — sinal, marcador de moeda ("R$", "US$", "USD", conforme a moeda
+ * do campo) e "%" (campos de taxa): "R$ 1.234,56" → 1234,56. Espaço/símbolo no meio ("1 2", "1%2"),
+ * marcador de outra moeda e "%" fora de taxa → erro. O campo mostra um aviso quando o ponto é
+ * ambíguo. Vazio → `vazio` (o campo decide; nunca vira 0 aqui).
+ * Negativos só com `negativo: true`; `min`/`max` inclusivos.
+ */
+
+export type TipoCampo = 'taxa' | 'monetario' | 'inteiro';
+
+export interface ConfigCampo {
+  tipo: TipoCampo;
+  min?: number;
+  max?: number;
+  /** Aceita sinal negativo (padrão: não). */
+  negativo?: boolean;
+  /** Moeda do campo monetário (padrão BRL): o marcador da outra moeda é recusado. */
+  moeda?: 'BRL' | 'USD';
+}
+
+/**
+ * Decoração aceita ao digitar/colar, só nas pontas: [sinal] [R$|US$|USD] [sinal] número [%].
+ * Espaço só ao redor do marcador/sinal ("R$ 1.234,56", "- 5"); espaço ou "%" no MEIO do número
+ * ("1 2", "1%2") é erro — antes a remoção global transformava em 12.
+ */
+const DECORADO = /^\s*([+\-−]?)\s*(R\$|US\$|USD)?\s*([+\-−]?)\s*([\d.,]+)\s*(%)?\s*$/i;
+
+export function lerCampo(entrada: unknown, cfg: ConfigCampo): LeituraNumero {
+  let bruto: unknown = entrada;
+  if (typeof entrada === 'string') {
+    const t = entrada.trim();
+    if (t === '') return { tipo: 'vazio' };
+    const m = DECORADO.exec(t);
+    if (!m) {
+      return { tipo: 'erro', mensagem: `Número inválido — sem espaços ou símbolos no meio (${EXEMPLO}).` };
+    }
+    const [, s1, marcador, s2, corpo, pct] = m;
+    if (s1 && s2) return { tipo: 'erro', mensagem: 'Sinal duplicado.' };
+    const moedaDoMarcador = marcador ? (marcador.toUpperCase() === 'R$' ? 'BRL' : 'USD') : undefined;
+    if (moedaDoMarcador) {
+      if (cfg.tipo !== 'monetario') return { tipo: 'erro', mensagem: 'Este campo não é um valor em moeda.' };
+      const esperada = cfg.moeda ?? 'BRL';
+      if (moedaDoMarcador !== esperada) {
+        return { tipo: 'erro', mensagem: esperada === 'BRL' ? 'Este campo é em reais (R$): informe o valor já convertido.' : 'Este campo é em dólares (USD): informe o valor já convertido.' };
+      }
+    }
+    if (pct && cfg.tipo !== 'taxa') return { tipo: 'erro', mensagem: 'O símbolo % só vale em campos de taxa.' };
+    bruto = `${s1 || s2}${corpo}`;
   }
-  return s.replace('.', ',');
+  const r = parseNumeroPtBr(bruto);
+  if (r.tipo !== 'ok') return r;
+
+  let valor = r.valor;
+  let aviso: string | undefined;
+  if (r.ambiguo && cfg.tipo === 'taxa') {
+    // um ponto + 3 dígitos em taxa = decimal: reinterpreta "1.234" como "1,234"
+    const t = String(bruto).trim().replace('.', ',');
+    const d = parseNumeroPtBr(t);
+    if (d.tipo !== 'ok') return d;
+    valor = d.valor;
+    aviso = `"${String(bruto).trim()}" lido como ${t} (em taxas o ponto é decimal; para milhar use 1.234,00).`;
+  } else if (r.ambiguo && cfg.tipo !== 'taxa') {
+    aviso = `"${String(bruto).trim()}" lido como ${String(valor).replace('.', ',')} (ponto + 3 dígitos = milhar).`;
+  }
+  if (cfg.tipo === 'inteiro' && !Number.isInteger(valor)) return { tipo: 'erro', mensagem: 'Informe um número inteiro.' };
+  if (valor < 0 && !cfg.negativo) return { tipo: 'erro', mensagem: 'Este campo não aceita valor negativo.' };
+  const fmt = (n: number) => formatarNumeroPtBr(n);
+  if (cfg.min !== undefined && valor < cfg.min) return { tipo: 'erro', mensagem: `O mínimo é ${fmt(cfg.min)}.` };
+  if (cfg.max !== undefined && valor > cfg.max) return { tipo: 'erro', mensagem: `O máximo é ${fmt(cfg.max)}.` };
+  return { tipo: 'ok', valor, ambiguo: false, aviso };
 }

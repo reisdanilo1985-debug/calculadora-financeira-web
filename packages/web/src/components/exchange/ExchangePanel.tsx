@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { mensagemErro } from '@/lib/erros';
 import { Download, TrendingUp, Globe, BarChart3, AlertCircle, ArrowLeftRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -6,29 +7,23 @@ import { DateInputBR } from '@/components/ui/date-input-br';
 import { formatDate } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { NumericFormat } from 'react-number-format';
+import { NumberField } from '@/components/ui/number-field';
 import { getExchangeRates, getExchangeSummary, getLatestRates, LatestRate, ExchangeRateData, ExchangeSummaryData } from '@/lib/api';
 import { hojeISO, somarDiasISO } from '@/lib/datas';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend
-} from 'recharts';
+import { lazy } from 'react';
+import { GraficoSeguro } from '@/components/ui/grafico-seguro';
+const CambioGrafico = lazy(() => import('./CambioGrafico'));
+import { fmtPct, fmtNum } from '@/lib/formatacao';
 
 const AVAILABLE_CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CNY'];
 
 const COLORS: Record<string, string> = {
-  USD: '#10b981', // emerald
-  EUR: '#3b82f6', // blue
-  GBP: '#8b5cf6', // violet
-  JPY: '#f43f5e', // rose
-  CHF: '#f59e0b', // amber
-  CNY: '#ef4444', // red
+  USD: '#6fd6a8', // emerald
+  EUR: '#9bb7d4', // blue
+  GBP: '#b8a6e0', // violet
+  JPY: '#ff7a66', // rose
+  CHF: '#ffb224', // amber
+  CNY: '#ff7a66', // red
 };
 
 const ALL_CURRENCIES = ['BRL', 'USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CNY'];
@@ -94,20 +89,16 @@ function CurrencyConverter() {
       {/* Amount */}
       <div className="space-y-1.5">
         <Label className="text-xs">Valor</Label>
-        <NumericFormat
-          customInput={Input}
-          thousandSeparator="."
-          decimalSeparator=","
-          decimalScale={2}
-          allowNegative={false}
+        <NumberField
+          tipo="monetario" aria-label="Valor a converter"
           value={amount || ''}
-          onValueChange={v => setAmount(v.floatValue || 0)}
+          onValueChange={v => setAmount(v ?? 0)}
           className="font-mono"
         />
       </div>
 
       {/* From / To */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-col md:flex-row md:items-center gap-2">
         <div className="flex-1 space-y-1.5">
           <Label className="text-xs">De</Label>
           <select
@@ -121,7 +112,7 @@ function CurrencyConverter() {
           </select>
         </div>
 
-        <button onClick={swap} className="mt-5 p-2 rounded-md hover:bg-white/10 transition-colors text-muted-foreground hover:text-primary">
+        <button onClick={swap} aria-label="Inverter moedas (De ⇄ Para)" className="self-center md:mt-5 p-2 rounded-md hover:bg-white/10 transition-colors text-muted-foreground hover:text-primary">
           <ArrowLeftRight className="h-4 w-4" />
         </button>
 
@@ -142,19 +133,19 @@ function CurrencyConverter() {
       {/* Result */}
       {converted !== null && amount > 0 ? (
         <div className="rounded-xl bg-black/30 border border-primary/20 p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1 text-center">
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1 text-center">
             Resultado
           </p>
           <p className="font-display font-bold text-primary tabular-nums text-center leading-none"
              style={{ fontSize: 'clamp(1.5rem, 2.5vw, 2rem)' }}>
             {fmt(converted, to)}
-            <span className="ml-2 text-lg font-semibold text-foreground/70">{to}</span>
+            <span className="ml-2 text-lg font-semibold text-foreground/85">{to}</span>
           </p>
           {rateLabel && (
-            <p className="text-[11px] text-muted-foreground mt-2 text-center">{rateLabel}</p>
+            <p className="text-xs text-muted-foreground mt-2 text-center">{rateLabel}</p>
           )}
           {rateDate && (
-            <p className="text-[10px] text-muted-foreground/50 mt-0.5 text-center">
+            <p className="text-xs text-muted-foreground mt-0.5 text-center">
               BCB · {rateDate.split('-').reverse().join('/')}
             </p>
           )}
@@ -177,6 +168,7 @@ export function ExchangePanel() {
   const [selectedCurrencies, setSelectedCurrencies] = useState<string[]>(['USD', 'EUR']);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [podeRepetir, setPodeRepetir] = useState(false);
   
   const [rates, setRates] = useState<ExchangeRateData[] | null>(null);
   const [summaries, setSummaries] = useState<ExchangeSummaryData[] | null>(null);
@@ -189,20 +181,24 @@ export function ExchangePanel() {
 
   const handleFetch = async () => {
     if (selectedCurrencies.length === 0) {
+      setPodeRepetir(false);
       setError('Selecione pelo menos uma moeda.');
       return;
     }
     if (!startDate || !endDate) {
+      setPodeRepetir(false);
       setError('Informe as datas inicial e final.');
       return;
     }
     // Datas 'AAAA-MM-DD' comparam como texto; um único dia (início = fim) é permitido.
     if (startDate > endDate) {
+      setPodeRepetir(false);
       setError('Data inicial não pode ser posterior à final.');
       return;
     }
 
     setError('');
+    setPodeRepetir(false);
     setLoading(true);
     try {
       // Enviadas como data civil 'AAAA-MM-DD' (sem hora nem fuso).
@@ -212,7 +208,8 @@ export function ExchangePanel() {
       setSummaries(summaryData);
       setRates(ratesData);
     } catch (err: any) {
-      setError(err.response?.data?.error || err.message || 'Erro ao buscar taxas de câmbio');
+      setPodeRepetir(true);
+      setError(mensagemErro(err, 'Erro ao buscar taxas de câmbio.'));
     } finally {
       setLoading(false);
     }
@@ -280,7 +277,7 @@ export function ExchangePanel() {
   return (
     <div className="flex-1 grid grid-cols-1 lg:grid-cols-[380px_1fr] max-w-[1600px] mx-auto w-full">
       {/* Sidebar: Form */}
-      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 backdrop-blur-sm glass-panel mb-0 rounded-none border-y-0 border-l-0 p-5">
+      <aside className="border-r border-white/5 overflow-y-auto bg-card/20 glass-panel mb-0 rounded-none border-y-0 border-l-0 p-5">
         <h2 className="text-lg font-semibold flex items-center gap-2 mb-1">
           <Globe className="h-5 w-5 text-primary" />
           Central de Câmbio
@@ -309,7 +306,7 @@ export function ExchangePanel() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Data Inicial</Label>
               <DateInputBR value={startDate} max={endDate} onChange={setStartDate} />
@@ -321,9 +318,10 @@ export function ExchangePanel() {
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 p-3 rounded border border-destructive/20">
-              <AlertCircle className="h-4 w-4" />
-              {error}
+            <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-erro bg-destructive/10 p-3 rounded border border-destructive/20">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+              {podeRepetir && <Button type="button" variant="outline" size="sm" className="ml-auto shrink-0" disabled={loading} onClick={handleFetch}>Tentar de novo</Button>}
             </div>
           )}
 
@@ -338,12 +336,12 @@ export function ExchangePanel() {
         {!summaries ? (
           <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
             <div className="rounded-full bg-primary/10 border border-primary/20 p-5">
-              <BarChart3 className="h-10 w-10 text-primary/60" />
+              <BarChart3 className="h-10 w-10 text-primary" />
             </div>
             <div>
               <p className="text-base font-medium text-foreground/80">Nenhum câmbio consultado</p>
               <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-                Selecione as moedas e o período ao lado para visualizar os gráficos de evolução e sumários de mercado.
+                Selecione as moedas e o período para visualizar os gráficos de evolução e sumários de mercado.
               </p>
             </div>
           </div>
@@ -370,16 +368,16 @@ export function ExchangePanel() {
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between mb-3">
                         <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                             {s.currency} / BRL
                           </p>
-                          <p className="text-xs text-muted-foreground/60">{CURRENCY_NAMES[s.currency]}</p>
+                          <p className="text-xs text-muted-foreground">{CURRENCY_NAMES[s.currency]}</p>
                         </div>
                         <span
-                          className="text-[11px] font-bold px-2 py-0.5 rounded-full font-mono"
+                          className="text-xs font-bold px-2 py-0.5 rounded-full font-mono"
                           style={{ backgroundColor: `${currencyColor}22`, color: currencyColor }}
                         >
-                          ±{variation.toFixed(1)}%
+                          ±{fmtPct(variation, 1)}
                         </span>
                       </div>
 
@@ -388,28 +386,28 @@ export function ExchangePanel() {
                         className="font-display font-bold tabular-nums leading-none mb-3"
                         style={{ fontSize: '1.5rem', color: currencyColor }}
                       >
-                        R$ {s.averageRate.toFixed(4)}
+                        R$ {fmtNum(s.averageRate, 4)}
                       </p>
-                      <p className="text-[10px] text-muted-foreground/60 -mt-2 mb-3">Média do período</p>
+                      <p className="text-xs text-muted-foreground -mt-2 mb-3">Média do período</p>
 
                       {/* Min / Max row */}
                       <div className="grid grid-cols-2 gap-2">
                         <div className="rounded-md bg-emerald-500/10 px-2 py-1.5">
-                          <p className="text-[9px] uppercase tracking-wider text-emerald-400/70 font-semibold">Mín</p>
-                          <p className="text-xs font-mono font-semibold text-emerald-400">R$ {s.minRate.toFixed(4)}</p>
-                          <p className="text-[9px] text-muted-foreground/50 font-mono">{s.minRateDate.split('-').reverse().join('/')}</p>
+                          <p className="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Mín</p>
+                          <p className="text-xs font-mono font-semibold text-emerald-400">R$ {fmtNum(s.minRate, 4)}</p>
+                          <p className="text-xs text-muted-foreground font-mono">{s.minRateDate.split('-').reverse().join('/')}</p>
                         </div>
                         <div className="rounded-md bg-rose-500/10 px-2 py-1.5">
-                          <p className="text-[9px] uppercase tracking-wider text-rose-400/70 font-semibold">Máx</p>
-                          <p className="text-xs font-mono font-semibold text-rose-400">R$ {s.maxRate.toFixed(4)}</p>
-                          <p className="text-[9px] text-muted-foreground/50 font-mono">{s.maxRateDate.split('-').reverse().join('/')}</p>
+                          <p className="text-xs uppercase tracking-wider text-rose-400 font-semibold">Máx</p>
+                          <p className="text-xs font-mono font-semibold text-rose-400">R$ {fmtNum(s.maxRate, 4)}</p>
+                          <p className="text-xs text-muted-foreground font-mono">{s.maxRateDate.split('-').reverse().join('/')}</p>
                         </div>
                       </div>
 
                       {s.crossRateUSD && s.currency !== 'USD' && (
-                        <div className="flex justify-between text-[11px] pt-2.5 mt-2.5 border-t border-white/5">
+                        <div className="flex justify-between text-xs pt-2.5 mt-2.5 border-t border-white/5">
                           <span className="text-muted-foreground">{s.currency}/USD cross</span>
-                          <span className="font-mono text-foreground/70">{s.crossRateUSD.toFixed(4)}</span>
+                          <span className="font-mono text-foreground/85">{fmtNum(s.crossRateUSD, 4)}</span>
                         </div>
                       )}
                     </CardContent>
@@ -425,56 +423,14 @@ export function ExchangePanel() {
                   <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                     Evolução Histórica
                   </CardTitle>
-                  <p className="text-[10px] text-muted-foreground/60 font-normal normal-case tracking-normal">
+                  <p className="text-xs text-muted-foreground font-normal normal-case tracking-normal">
                     Cotações oficiais PTAX do Banco Central (fechamento, 1×/dia útil). CNY via AwesomeAPI. A PTAX é a
                     referência de contratos e NDFs — pode diferir do câmbio comercial em tempo real do ticker.
                   </p>
                 </CardHeader>
                 <CardContent>
                   <div className="h-[280px] sm:h-[400px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border/50" vertical={false} />
-                        <XAxis 
-                          dataKey="date" 
-                          stroke="currentColor" 
-                          className="text-muted-foreground text-xs" 
-                          tickLine={false} 
-                          axisLine={false}
-                          minTickGap={30}
-                        />
-                        <YAxis 
-                          stroke="currentColor" 
-                          className="text-muted-foreground text-xs" 
-                          tickLine={false} 
-                          axisLine={false}
-                          tickFormatter={(val) => `R$ ${val.toFixed(2)}`}
-                          domain={['auto', 'auto']}
-                        />
-                        <Tooltip 
-                          contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
-                          formatter={(value: number) => [`R$ ${value.toFixed(4)}`, undefined]}
-                          labelFormatter={(label, payload) => {
-                            const iso = payload?.[0]?.payload?.fullDate;
-                            return iso ? formatDate(iso) : label;
-                          }}
-                          labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600, marginBottom: '4px' }}
-                        />
-                        <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                        {selectedCurrencies.map(c => (
-                          <Line
-                            key={c}
-                            type="monotone"
-                            dataKey={c}
-                            name={c}
-                            stroke={COLORS[c] || '#ffffff'}
-                            strokeWidth={2}
-                            dot={false}
-                            activeDot={{ r: 4, strokeWidth: 0 }}
-                          />
-                        ))}
-                      </LineChart>
-                    </ResponsiveContainer>
+                    <GraficoSeguro><CambioGrafico chartData={chartData} selectedCurrencies={selectedCurrencies} COLORS={COLORS} /></GraficoSeguro>
                   </div>
                 </CardContent>
               </Card>

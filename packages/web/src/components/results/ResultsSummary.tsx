@@ -1,11 +1,15 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { TrendingUp, Calendar, DollarSign, Percent, AlertTriangle, WifiOff, Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Contador } from '@/components/ui/contador';
+import { Panel, Readout, ReadoutStrip } from '@/components/ui/instrumento';
+import { montarCronograma } from '@/lib/cronograma';
 import { CalculationResult } from '@/lib/api';
 import {
   formatCurrency, formatFactor, formatDate,
   INDEX_LABELS, BASIS_LABELS,
 } from '@/lib/utils';
+import { fmtNum, fmtPct, fmtTaxa, fmtTaxaNum, fmtFator, fmtAnos, fmtQtd } from '@/lib/formatacao';
 
 interface ResultsSummaryProps {
   result: CalculationResult;
@@ -27,29 +31,33 @@ const THESIS_COLORS: Record<string, string> = {
   CORRECAO_COM_JUROS: '',
 };
 
-function StatCard({
-  icon: Icon, label, value, sub, size = 'normal', valueColor,
+/**
+ * Tamanho do valor pelo comprimento do texto (sem truncar): valores longos reduzem
+ * a fonte e, no limite, quebram em outra linha (`overflow-wrap:anywhere`). Nunca "…".
+ */
+function tamanhoValor(value: string, size: 'normal' | 'large' | 'small'): string {
+  // O KPI principal ('large') ocupa a linha inteira no celular (`.kpi-heroi`): nunca fica menor que um secundário
+  // (célula de meia largura: ≈0,6 em por caractere; em 4 colunas, ≥ 820 px, reduz um degrau)
+  const n = value.length;
+  if (size === 'large') return n >= 16 ? 'text-xl' : 'text-2xl min-[820px]:text-xl';
+  if (n >= 12) return 'text-base';
+  if (n >= 10) return 'text-lg';
+  return size === 'small' ? 'text-lg' : 'text-xl';
+}
+
+export function StatCard({
+  label, value, sub, size = 'normal', valueColor,
 }: {
-  icon: React.ElementType; label: string; value: string;
+  icon?: React.ElementType; label: string; value: string;
   sub?: string; size?: 'normal' | 'large' | 'small'; valueColor?: string;
 }) {
-  const isLong = value.length > 14;
-  const valueClass =
-    size === 'large'
-      ? `${isLong ? 'text-base' : 'text-2xl'} font-bold font-mono text-foreground`
-      : size === 'small'
-      ? `${isLong ? 'text-xs' : 'text-lg'} font-semibold font-mono text-foreground/70`
-      : `${isLong ? 'text-sm' : 'text-xl'} font-bold font-mono ${valueColor || 'text-foreground'}`;
-
+  // Célula de leitura da faixa de KPIs: rótulo caixa-alta + valor mono; o destaque ('large') vai em âmbar
+  const cor = size === 'large' ? 'text-primary' : valueColor || 'text-foreground';
   return (
-    <div className="rounded-lg p-4 animate-fade-in card-hover relative overflow-hidden flex flex-col justify-center glass-card border-primary/40 border-l-2 border-l-primary shadow-[0_8px_30px_rgba(16,185,129,0.15)]">
-      <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary/20 blur-[40px] rounded-full pointer-events-none mix-blend-screen" />
-      <div className="flex items-center gap-1.5 mb-2 relative z-10">
-        <Icon className={`h-3.5 w-3.5 ${size === 'large' ? 'text-primary' : 'text-muted-foreground/60'}`} />
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
-      </div>
-      <div className={`${valueClass} truncate relative z-10`} title={value}>{value}</div>
-      {sub && <div className="text-[10px] text-muted-foreground/60 mt-1 font-mono truncate relative z-10">{sub}</div>}
+    <div data-kpi className={`grid content-start gap-2 min-w-0${size === 'large' ? ' kpi-heroi' : ''}`}>
+      <span className="lbl">{label}</span>
+      <div data-valor className={`num ${tamanhoValor(value, size)} font-medium leading-tight ${cor} [overflow-wrap:anywhere]`}>{size === 'large' ? <Contador texto={value} /> : value}</div>
+      {sub && <div className="tag [overflow-wrap:anywhere]">{sub}</div>}
     </div>
   );
 }
@@ -59,25 +67,23 @@ const PERIODICITY_LABELS: Record<string, string> = {
 };
 
 
-const fmtTaxa = (v: number, casas = 4) => v.toLocaleString('pt-BR', { maximumFractionDigits: casas });
 
 function DCFSummary({ result }: { result: CalculationResult }) {
   const dcf = result.dcfResult!;
   const tv = dcf.terminalValue;
   const temSaida = dcf.flows.some(f => f.nominalAmount < 0);
-  const nFluxos = `${dcf.flows.length} fluxo${dcf.flows.length !== 1 ? 's' : ''}`;
-  const duration = dcf.macaulayDuration != null ? `${dcf.macaulayDuration.toFixed(2)} anos` : null;
-  const taxa = `${fmtTaxa(dcf.discountRate)}% a.a.`;
+  const nFluxos = fmtQtd(dcf.flows.length, 'fluxo');
+  const duration = dcf.macaulayDuration != null ? fmtAnos(dcf.macaulayDuration) : null;
+  const taxa = `${fmtTaxa(dcf.discountRate)} a.a.`;
   // VPL abaixo de meio centavo e TIR a menos de 0,000001 p.p. da taxa: empate
   const vplZero = Math.abs(dcf.totalPV) < 0.005;
   const tirVsTaxa = dcf.irr == null ? 0 : Math.abs(dcf.irr - dcf.discountRate) < 1e-6 ? 0 : Math.sign(dcf.irr - dcf.discountRate);
   // Com saídas, a participação no VP (VPL) distorce: some da tabela
-  const contrib = (pct: number) => (temSaida ? '—' : `${pct.toFixed(1)}%`);
+  const contrib = (pct: number) => (temSaida ? '—' : fmtPct(pct, 1));
 
   return (
     <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard icon={DollarSign} label="Valor Nominal Total" value={formatCurrency(dcf.totalNominal)} sub={nFluxos} size="small" />
+      <div className="faixa-kpi vidro-heroi">
         <StatCard
           icon={TrendingUp}
           label={temSaida ? 'VPL' : 'Valor Presente Total'}
@@ -85,12 +91,13 @@ function DCFSummary({ result }: { result: CalculationResult }) {
           sub={tv ? `Fluxos ${formatCurrency(dcf.explicitPV)} + perpetuidade` : `Taxa: ${taxa}`}
           size="large"
         />
+        <StatCard icon={DollarSign} label="Valor Nominal Total" value={formatCurrency(dcf.totalNominal)} sub={nFluxos} size="small" />
         {dcf.irr != null ? (
           <StatCard
             icon={Percent}
             label="TIR"
-            value={`${fmtTaxa(dcf.irr, 2)}% a.a.`}
-            sub={`${fmtTaxa(dcf.irrMonthly ?? 0, 4)}% a.m. · taxa ${taxa}`}
+            value={`${fmtTaxa(dcf.irr)} a.a.`}
+            sub={`${fmtTaxa(dcf.irrMonthly ?? 0)} a.m. · taxa ${taxa}`}
             valueColor={tirVsTaxa > 0 ? 'text-emerald-400' : tirVsTaxa < 0 ? 'text-red-400' : undefined}
           />
         ) : temSaida ? (
@@ -101,7 +108,7 @@ function DCFSummary({ result }: { result: CalculationResult }) {
           <StatCard
             icon={Percent}
             label="Desconto Total"
-            value={`-${((1 - dcf.totalPV / dcf.totalNominal) * 100).toFixed(2)}%`}
+            value={`-${fmtPct((1 - dcf.totalPV / dcf.totalNominal) * 100)}`}
             sub={`Taxa: ${taxa}`}
             valueColor="text-orange-400"
           />
@@ -112,8 +119,8 @@ function DCFSummary({ result }: { result: CalculationResult }) {
             label="Valor Terminal (VP)"
             value={formatCurrency(tv.pv)}
             sub={temSaida
-              ? `base ${formatCurrency(tv.baseCashFlow)} · g ${fmtTaxa(tv.growthRate)}% a.a.`
-              : `${tv.contributionPercent.toFixed(1)}% do VP · g ${fmtTaxa(tv.growthRate)}% a.a.`}
+              ? `base ${formatCurrency(tv.baseCashFlow)} · g ${fmtTaxa(tv.growthRate)} a.a.`
+              : `${fmtPct(tv.contributionPercent, 1)} do VP · g ${fmtTaxa(tv.growthRate)} a.a.`}
           />
         ) : (
           <StatCard
@@ -128,7 +135,7 @@ function DCFSummary({ result }: { result: CalculationResult }) {
       {(dcf.irrWarning || temSaida) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 mt-3">
           {temSaida && (
-            <span className={`text-xs ${vplZero ? 'text-muted-foreground' : dcf.totalPV > 0 ? 'text-emerald-400/80' : 'text-red-400/80'}`}>
+            <span className={`text-xs ${vplZero ? 'text-muted-foreground' : dcf.totalPV > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
               {vplZero
                 ? `VPL zero a ${taxa}: o fluxo rende exatamente a taxa de desconto.`
                 : dcf.totalPV > 0
@@ -140,16 +147,16 @@ function DCFSummary({ result }: { result: CalculationResult }) {
             <span className="flex items-center gap-1 text-xs text-projected/80">
               <AlertTriangle className="h-3 w-3 shrink-0" />
               {dcf.irrWarning}
-              {dcf.irrs && dcf.irrs.length > 1 && ` (${dcf.irrs.map(x => `${fmtTaxa(x, 2)}%`).join(' · ')})`}
+              {dcf.irrs && dcf.irrs.length > 1 && ` (${dcf.irrs.map(x => fmtTaxa(x)).join(' · ')})`}
             </span>
           )}
         </div>
       )}
       {/* DCF flows mini-table */}
-      <div className="rounded-lg border border-white/5 overflow-hidden glass-panel mt-4">
+      <div data-scroll-x tabIndex={0} role="region" aria-label="Fluxos descontados (role para o lado)" className="rounded-lg border border-white/5 overflow-x-auto glass-panel mt-4">
         <table className="w-full text-xs">
           <thead>
-            <tr className="bg-white/5 text-muted-foreground text-[10px] uppercase tracking-wide border-b border-white/5">
+            <tr className="bg-white/5 text-muted-foreground text-xs uppercase tracking-wide border-b border-white/5">
               <th className="px-3 py-2 text-left">Data</th>
               <th className="px-3 py-2 text-right">Nominal</th>
               <th className="px-3 py-2 text-right">Fator Desc.</th>
@@ -162,7 +169,7 @@ function DCFSummary({ result }: { result: CalculationResult }) {
               <tr key={i} className="border-t border-white/5 hover:bg-white/5 transition-colors">
                 <td className="px-3 py-1.5 font-mono">{formatDate(new Date(f.date))}</td>
                 <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(f.nominalAmount)}</td>
-                <td className="px-3 py-1.5 text-right font-mono text-muted-foreground">{f.discountFactor.toFixed(6)}</td>
+                <td className="px-3 py-1.5 text-right font-mono text-muted-foreground">{fmtFator(f.discountFactor)}</td>
                 <td className="px-3 py-1.5 text-right font-mono font-semibold text-primary">{formatCurrency(f.pv)}</td>
                 <td className="px-3 py-1.5 text-right font-mono text-muted-foreground">{contrib(f.contributionPercent)}</td>
               </tr>
@@ -171,12 +178,12 @@ function DCFSummary({ result }: { result: CalculationResult }) {
               <tr className="border-t border-white/5 hover:bg-white/5 transition-colors">
                 <td className="px-3 py-1.5">
                   <span className="font-mono">{formatDate(new Date(tv.date))}</span>
-                  <span className="block text-[10px] text-muted-foreground">
-                    Perpetuidade {PERIODICITY_LABELS[tv.periodicity] ?? ''} · base {formatCurrency(tv.baseCashFlow)} · g {fmtTaxa(tv.growthRate)}% a.a.
+                  <span className="block text-xs text-muted-foreground">
+                    Perpetuidade {PERIODICITY_LABELS[tv.periodicity] ?? ''} · base {formatCurrency(tv.baseCashFlow)} · g {fmtTaxa(tv.growthRate)} a.a.
                   </span>
                 </td>
                 <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(tv.nominalValue)}</td>
-                <td className="px-3 py-1.5 text-right font-mono text-muted-foreground">{tv.discountFactor.toFixed(6)}</td>
+                <td className="px-3 py-1.5 text-right font-mono text-muted-foreground">{fmtFator(tv.discountFactor)}</td>
                 <td className="px-3 py-1.5 text-right font-mono font-semibold text-primary">{formatCurrency(tv.pv)}</td>
                 <td className="px-3 py-1.5 text-right font-mono text-muted-foreground">{contrib(tv.contributionPercent)}</td>
               </tr>
@@ -186,7 +193,7 @@ function DCFSummary({ result }: { result: CalculationResult }) {
               <td className="px-3 py-2 text-right font-mono">{formatCurrency(dcf.totalNominal)}</td>
               <td></td>
               <td className="px-3 py-2 text-right font-mono text-primary animate-pulse-glow rounded">{formatCurrency(dcf.totalPV)}</td>
-              <td className="px-3 py-2 text-right font-mono">{temSaida ? '—' : '100%'}</td>
+              <td className="px-3 py-2 text-right font-mono">{temSaida ? '—' : '100,00%'}</td>
             </tr>
           </tbody>
         </table>
@@ -210,40 +217,48 @@ function leituraComparacao(ff: NonNullable<CalculationResult['fullFlowResult']>)
 
 function FluxoCompletoSummary({ result }: { result: CalculationResult }) {
   const ff = result.fullFlowResult!;
+  // valores exibidos = cronograma em centavos (última parcela absorve a diferença)
+  const cron = useMemo(() => montarCronograma(ff), [ff]);
   const periodo = ff.periodicity && ff.periodicity !== 'MONTHLY'
-    ? ` · ${PERIODICITY_LABELS[ff.periodicity]} (${fmtTaxa(ff.periodRate ?? 0)}% ao período)`
+    ? ` · ${PERIODICITY_LABELS[ff.periodicity]} (${fmtTaxa(ff.periodRate ?? 0)} ao período)`
     : '';
-  const escolhido = ff.comparison?.find(c => c.system === ff.amortizationSystem);
+  const escolhidoMotor = ff.comparison?.find(c => c.system === ff.amortizationSystem);
+  const escolhido = escolhidoMotor && {
+    ...escolhidoMotor,
+    firstPayment: cron.primeiraParcela,
+    lastPayment: cron.ultimaParcela,
+    totalInterest: cron.totalJuros,
+    totalPayments: cron.totalPago,
+  };
   const leitura = leituraComparacao(ff);
   return (
     <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard icon={DollarSign} label="Principal" value={formatCurrency(ff.principal)} size="small" />
-        <StatCard icon={TrendingUp} label="Total Pago" value={formatCurrency(ff.totalPayments)} size="large" />
+      <div className="faixa-kpi vidro-heroi">
+        <StatCard icon={TrendingUp} label="Total Pago" value={formatCurrency(cron.totalPago)} size="large" />
+        <StatCard icon={DollarSign} label="Principal" value={formatCurrency(cron.principal)} size="small" />
         <StatCard
           icon={Percent}
           label="Total Juros"
-          value={formatCurrency(ff.totalInterest)}
-          sub={`${ff.annualRate}% a.a. | ${ff.amortizationSystem}${periodo}`}
-          valueColor="text-orange-400"
+          value={formatCurrency(cron.totalJuros)}
+          sub={`${fmtTaxa(ff.annualRate)} a.a. | ${ff.amortizationSystem}${periodo}`}
         />
         <StatCard
           icon={Calendar}
           label="Total Amortizado"
-          value={formatCurrency(ff.totalAmortized)}
-          sub={`${ff.rows.length} parcela${ff.rows.length !== 1 ? 's' : ''}`}
+          value={formatCurrency(cron.totalAmortizado)}
+          sub={fmtQtd(cron.linhas.length, 'parcela')}
         />
       </div>
 
       {ff.comparison && escolhido && (
         <div className="rounded-lg border border-white/5 overflow-hidden glass-panel mt-4">
-          <div className="px-3 py-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground border-b border-white/5">
+          <div className="px-3 py-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground border-b border-white/5">
             Comparação entre sistemas (mesmo principal, taxa, prazo e carência)
           </div>
-          <div className="overflow-x-auto">
+          <div data-scroll-x tabIndex={0} role="region" aria-label="Comparação entre sistemas (role para o lado)" className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="bg-white/5 text-muted-foreground text-[10px] uppercase tracking-wide border-b border-white/5">
+                <tr className="bg-white/5 text-muted-foreground text-xs uppercase tracking-wide border-b border-white/5">
                   <th className="px-3 py-2 text-left">Sistema</th>
                   <th className="px-3 py-2 text-right">1ª parcela</th>
                   <th className="px-3 py-2 text-right">Última parcela</th>
@@ -253,18 +268,19 @@ function FluxoCompletoSummary({ result }: { result: CalculationResult }) {
                 </tr>
               </thead>
               <tbody>
-                {ff.comparison.map(c => {
-                  const atual = c.system === ff.amortizationSystem;
+                {ff.comparison.map(cm => {
+                  const atual = cm.system === ff.amortizationSystem;
+                  const c = atual && escolhido ? escolhido : cm;
                   const dif = c.totalInterest - escolhido.totalInterest;
                   return (
                     <tr key={c.system} className={`border-t border-white/5 ${atual ? 'bg-primary/5 font-semibold' : 'hover:bg-white/5'} transition-colors`}>
                       <td className="px-3 py-1.5">
                         {SYSTEM_NAMES[c.system]}
-                        {atual && <span className="ml-1.5 text-[10px] font-normal text-primary">escolhido</span>}
+                        {atual && <span className="ml-1.5 text-xs font-normal text-primary">escolhido</span>}
                       </td>
                       <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(c.firstPayment)}</td>
                       <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(c.lastPayment)}</td>
-                      <td className="px-3 py-1.5 text-right font-mono text-orange-400/80">{formatCurrency(c.totalInterest)}</td>
+                      <td className="px-3 py-1.5 text-right font-mono text-orange-400">{formatCurrency(c.totalInterest)}</td>
                       <td className="px-3 py-1.5 text-right font-mono">{formatCurrency(c.totalPayments)}</td>
                       <td className="px-3 py-1.5 text-right font-mono text-muted-foreground">
                         {atual ? '—' : `${dif >= 0 ? '+' : '−'}${formatCurrency(Math.abs(dif))}`}
@@ -339,32 +355,27 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
       ) : (
         /* Standard T1/T3/T5 */
         <div className="space-y-4">
-          {/* Hero impact block */}
-          <div className="glass-card rounded-xl p-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">
-                Valor Corrigido
-              </p>
-              <p
-                className="font-display font-bold leading-none tabular-nums"
-                style={{ fontSize: 'clamp(1.5rem, 2.5vw, 2rem)', color: 'hsl(var(--primary))' }}
-              >
-                {formatCurrency(result.finalAmount)}
-              </p>
-            </div>
-            <div className="flex flex-col sm:items-end gap-1">
-              <span className={`text-2xl font-bold font-mono tabular-nums leading-none ${variationColor}`}>
-                {isPositive ? '+' : ''}{result.variationPercent.toFixed(4)}%
-              </span>
-              <span className="text-xs text-muted-foreground font-mono">
-                Fator {formatFactor(result.accumulatedFactor)}
-              </span>
-            </div>
-          </div>
+          {/* Valor-herói (mockup 01) + KPIs em faixa */}
+          <Panel reg as="section" aria-label="Resultado" className="vidro-heroi grid gap-4 p-5">
+            <Readout
+              tamanho="heroi"
+              rotulo={`Valor corrigido em ${formatDate(new Date(result.endDate))}`}
+              prefixo={result.currency === 'USD' ? 'USD' : 'R$'}
+              valor={<><Contador texto={fmtNum(result.finalAmount)} /><span className="cursor-bloco" aria-hidden="true" /></>}
+              data-testid="valor-heroi"
+            />
+            <ReadoutStrip>
+              <Readout rotulo="Fator acum." valor={formatFactor(result.accumulatedFactor)} />
+              <Readout rotulo="Correção" tom={isPositive ? 'alta' : 'queda'} valor={fmtPct(result.variationPercent, 4, { sinal: true })} />
+              <Readout
+                rotulo="Linhas da memória"
+                valor={String(result.memoryRows.length)}
+              />
+              <Readout rotulo="Principal" valor={fmtNum(result.initialAmount)} />
+            </ReadoutStrip>
+          </Panel>
 
-          {/* Supporting stats */}
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-            <StatCard icon={DollarSign} label="Montante Inicial" value={formatCurrency(result.initialAmount)} size="small" />
+          <div className="faixa-kpi">
             <StatCard
               icon={Calendar}
               label={result.totalAmortized > 0 ? 'Ganho / Amortizado' : 'Ganho Bruto'}
@@ -390,7 +401,7 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
 
       {/* Grace period info */}
       {result.gracePeriodInfo && (
-        <div className="flex flex-wrap gap-4 px-1 text-xs text-orange-400/70">
+        <div className="flex flex-wrap gap-4 px-1 text-xs text-orange-400">
           {result.gracePeriodInfo.deferredInterest > 0 && (
             <span>Juros diferidos na carência: <strong>{formatCurrency(result.gracePeriodInfo.deferredInterest)}</strong></span>
           )}
@@ -411,7 +422,7 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
             </span>
           )}
           {result.warning && (
-            <span className="flex items-center gap-1 text-xs text-destructive/70">
+            <span className="flex items-center gap-1 text-xs text-erro">
               <WifiOff className="h-3 w-3 shrink-0" />
               {result.warning}
             </span>

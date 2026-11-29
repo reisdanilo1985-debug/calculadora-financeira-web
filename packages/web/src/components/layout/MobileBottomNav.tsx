@@ -1,6 +1,7 @@
 import React from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { NAV_ITEMS, PRIMARY_TABS } from '@/lib/navItems';
+import { useTecladoVirtual } from '@/hooks/useTecladoVirtual';
 
 /** Altura da barra (sem a área segura inferior). Usada também no espaçador da HomePage. */
 export const BOTTOM_NAV_HEIGHT = 56;
@@ -15,17 +16,21 @@ interface MobileBottomNavProps {
 /** Barra de abas fixa no rodapé — só no celular (`md:hidden`). */
 export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNavProps) {
   const items = NAV_ITEMS.filter(i => PRIMARY_TABS.includes(i.key));
+  const { aberto: teclado } = useTecladoVirtual();
+  // Teclado aberto: a barra de abas sai de cena (libera a área útil; a barra de ação ocupa a base)
+  if (teclado) return null;
   const moreActive = !PRIMARY_TABS.includes(activeTab);
 
   const itemClass = (active: boolean) =>
-    `w-full h-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium leading-none transition-colors active:scale-95 ${
-      active ? 'text-primary' : 'text-muted-foreground'
+    `w-full h-full flex flex-col items-center justify-center gap-0.5 text-xs font-semibold leading-none ${
+      active ? 'text-primary shadow-[inset_0_2px_0_hsl(var(--primary))]' : 'text-muted-foreground'
     }`;
 
   return (
     <nav
       aria-label="Navegação principal"
-      className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-background/95 backdrop-blur-xl"
+      data-bottom-nav
+      className="vidro md:hidden fixed inset-x-0 bottom-0 z-40 border-t"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <ul className="grid grid-cols-5" style={{ height: BOTTOM_NAV_HEIGHT }}>
@@ -36,12 +41,13 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
               <button
                 type="button"
                 onClick={() => onSelect(key)}
-                aria-label={label}
                 aria-current={active ? 'page' : undefined}
                 className={itemClass(active)}
               >
-                <Icon className={`h-5 w-5 ${active ? 'stroke-[2.25]' : ''}`} />
-                <span className="truncate max-w-full px-1">{short}</span>
+                <Icon aria-hidden className={`h-5 w-5 ${active ? 'stroke-[2.25]' : ''}`} />
+                {/* texto visível abreviado; leitores de tela recebem o nome completo */}
+                <span aria-hidden className="truncate max-w-full">{short}</span>
+                <span className="sr-only">{label}</span>
               </button>
             </li>
           );
@@ -50,12 +56,12 @@ export function MobileBottomNav({ activeTab, onSelect, onMore }: MobileBottomNav
           <button
             type="button"
             onClick={onMore}
-            aria-label="Mais seções"
-            aria-haspopup="menu"
+            aria-haspopup="dialog"
             className={itemClass(moreActive)}
           >
-            <MoreHorizontal className={`h-5 w-5 ${moreActive ? 'stroke-[2.25]' : ''}`} />
-            <span className="truncate max-w-full px-1">Mais</span>
+            <MoreHorizontal aria-hidden className={`h-5 w-5 ${moreActive ? 'stroke-[2.25]' : ''}`} />
+            <span aria-hidden className="truncate max-w-full">Mais</span>
+            <span className="sr-only">Mais seções</span>
           </button>
         </li>
       </ul>

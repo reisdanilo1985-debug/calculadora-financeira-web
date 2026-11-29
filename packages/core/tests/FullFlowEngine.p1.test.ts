@@ -248,9 +248,10 @@ describe('FullFlowEngine — carência ≥ prazo e prazo longo', () => {
     expect(Math.abs(conciliacao(input))).toBeLessThan(TOL);
   });
 
-  it('V-T4-6c: Price n = 1200 → saldo final 0 em menos de 5 s', () => {
+  it('V-T4-6c: Price n = 600 (teto do produto) → saldo final 0 em menos de 5 s; acima do teto é recusado', () => {
+    expect(() => calculate(t4(AmortizationSystem.PRICE, { numberOfPeriods: 1200 }))).toThrow(/600 parcelas/);
     const t0 = Date.now();
-    const r = calculate(t4(AmortizationSystem.PRICE, { numberOfPeriods: 1200 }));
+    const r = calculate(t4(AmortizationSystem.PRICE, { numberOfPeriods: 600 }));
     const ms = Date.now() - t0;
     expect(Math.abs(r.finalAmount)).toBeLessThan(TOL);
     expect(ms).toBeLessThan(5000);

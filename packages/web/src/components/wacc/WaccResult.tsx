@@ -84,11 +84,11 @@ export function WaccResult({ result, request }: WaccResultProps) {
 
             <div className="flex gap-8">
               <div className="text-center md:text-left">
-                <p className="text-[10px] uppercase text-muted-foreground font-bold tracking-widest">Custo do Equity (Ke)</p>
+                <p className="text-xs uppercase text-muted-foreground font-bold tracking-widest">Custo do Equity (Ke)</p>
                 <p className="text-xl font-bold text-emerald-400">{fmtPct(result.custoEquity)}</p>
               </div>
               <div className="text-center md:text-left">
-                <p className="text-[10px] uppercase text-muted-foreground font-bold tracking-widest">Custo da Dívida (Kd)</p>
+                <p className="text-xs uppercase text-muted-foreground font-bold tracking-widest">Custo da Dívida (Kd)</p>
                 <p className="text-xl font-bold text-rose-400">{fmtPct(result.custoDividaAfterTax)}</p>
               </div>
             </div>
@@ -105,7 +105,7 @@ export function WaccResult({ result, request }: WaccResultProps) {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-col gap-1">
-              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Market Cap (Equity)</p>
+              <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Market Cap (Equity)</p>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold">{fmtCurr(request.marketCap)}</span>
                 <span className="text-sm text-blue-400 font-bold">{fmtPct(result.pesoEquity)}</span>
@@ -116,7 +116,7 @@ export function WaccResult({ result, request }: WaccResultProps) {
               <div className="h-full bg-rose-400" style={{ width: `${result.pesoDivida}%` }} />
             </div>
             <div className="flex flex-col gap-1">
-              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Dívida Bruta (Mercado)</p>
+              <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Dívida Bruta (Mercado)</p>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold">{fmtCurr(request.dividaBruta)}</span>
                 <span className="text-sm text-rose-400 font-bold">{fmtPct(result.pesoDivida)}</span>
@@ -175,11 +175,11 @@ export function WaccResult({ result, request }: WaccResultProps) {
       {/* ── Análise de Sensibilidade (calculada pelo motor, em p.p.) ── */}
       <Card className="glass-card border-emerald-500/10">
         <CardHeader className="py-3 border-b border-white/10 flex flex-row items-center justify-between">
-          <CardTitle className="text-sm font-semibold flex items-center gap-2 text-emerald-400/80">
+          <CardTitle className="text-sm font-semibold flex items-center gap-2 text-emerald-400">
             <AlertCircle className="h-4 w-4" />
             Análise de Sensibilidade
           </CardTitle>
-          <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest bg-white/5 px-2 py-0.5 rounded">Fase 1</span>
+          <span className="text-xs text-muted-foreground uppercase font-bold tracking-widest bg-white/5 px-2 py-0.5 rounded">Fase 1</span>
         </CardHeader>
         <CardContent className="pt-4 py-4 px-4 text-center">
            <p className="text-xs text-muted-foreground mb-4">Como o WACC varia com um choque isolado em cada premissa (WACC recalculado, em pontos percentuais)</p>
@@ -187,12 +187,12 @@ export function WaccResult({ result, request }: WaccResultProps) {
              <div className="grid grid-cols-2 gap-4">
                 {sensibilidade.map(s => (
                   <div key={s.id} className="bg-white/5 p-4 rounded-lg flex flex-col gap-2" title={s.descricao}>
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">{ROTULO_CHOQUE[s.id]}</span>
-                    <span className={`text-lg font-bold ${s.deltaWaccPP !== null && s.deltaWaccPP < 0 ? 'text-emerald-400' : 'text-rose-400/80'}`}>
+                    <span className="text-xs uppercase font-bold text-muted-foreground tracking-widest">{ROTULO_CHOQUE[s.id]}</span>
+                    <span className={`text-lg font-bold ${s.deltaWaccPP !== null && s.deltaWaccPP < 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                       {s.deltaWaccPP === null ? '—' : `${fmtPP(s.deltaWaccPP)} no WACC`}
                     </span>
                     {s.id === 'ir' && s.decomposicao && (
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {fmtPP(s.decomposicao.viaCustoDivida)} via Kd · {fmtPP(s.decomposicao.viaBeta)} via β realavancado
                       </span>
                     )}
@@ -202,7 +202,7 @@ export function WaccResult({ result, request }: WaccResultProps) {
            ) : (
              <p className="text-xs text-muted-foreground">Sensibilidade indisponível para este cálculo.</p>
            )}
-           <p className="text-[9px] text-muted-foreground italic mt-4 uppercase tracking-tighter">* Demais premissas constantes. Beta +10% sobre o beta alavancado; IR inclui a realavancagem do beta; D/E +10% com V = E + D constante e Kd inalterado.</p>
+           <p className="text-xs text-muted-foreground italic mt-4 uppercase tracking-tighter">* Demais premissas constantes. Beta +10% sobre o beta alavancado; IR inclui a realavancagem do beta; D/E +10% com V = E + D constante e Kd inalterado.</p>
         </CardContent>
       </Card>
     </div>

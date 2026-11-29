@@ -61,17 +61,17 @@ export function AccordionTrigger({ id, children, subtitle, className = '', icon 
       onClick={() => toggle(id)}
       className={`w-full flex items-center gap-2 text-left group transition-colors ${className}`}
     >
-      {icon && <span className="text-primary/60 shrink-0">{icon}</span>}
+      {icon && <span className="text-primary shrink-0">{icon}</span>}
       <div className="flex-1 min-w-0">
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground group-hover:text-foreground transition-colors">
           {children}
         </span>
         {subtitle && !isOpen && (
-          <span className="block text-[10px] text-muted-foreground/50 truncate mt-0.5">{subtitle}</span>
+          <span className="block text-xs text-muted-foreground truncate mt-0.5">{subtitle}</span>
         )}
       </div>
       <ChevronDown
-        className={`h-3.5 w-3.5 text-muted-foreground/50 shrink-0 transition-transform duration-200 ${
+        className={`h-3.5 w-3.5 text-muted-foreground shrink-0 transition-transform duration-200 ${
           isOpen ? 'rotate-180' : ''
         }`}
       />

@@ -9,7 +9,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { NumberField, valorCampo } from '@/components/ui/number-field';
 import { datasNoTextoBR } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { 
@@ -141,13 +141,24 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
   const fmtPct = (v: number) => `${v.toFixed(2).replace('.', ',')}%`;
   const dataBaseCRP = paises.find(item => item.codigo === formData.pais)?.dataBase;
 
+  const [erroEnvio, setErroEnvio] = useState<string | null>(null);
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Entrada inválida nunca vira 0: bloqueia o envio e leva o foco ao campo com erro
+    const invalido = Object.values(formData).some(v => typeof v === 'number' && Number.isNaN(v));
+    if (invalido) {
+      setErroEnvio('Corrija os campos numéricos inválidos antes de calcular.');
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      window.setTimeout(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 60);
+      return;
+    }
+    setErroEnvio(null);
     onCalculate(formData);
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {erroEnvio && <p role="alert" className="text-sm text-erro">{erroEnvio}</p>}
       {/* ── Seção 1: Identificação ── */}
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-primary">
@@ -162,9 +173,9 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground/60" />
+                    <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground" />
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="max-w-xs text-[10px]">
+                  <TooltipContent side="right" className="max-w-xs text-xs">
                     Define o Beta Desalavancado (Risco do Negócio) conforme tabelas de Damodaran.
                   </TooltipContent>
                 </Tooltip>
@@ -228,9 +239,9 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground/60" />
+                    <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground" />
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="max-w-xs text-[10px]">
+                  <TooltipContent side="right" className="max-w-xs text-xs">
                     {referenciaAtual
                       ? `Referência ${formData.moeda} nominal ${fmtPct(referenciaAtual.rf)} (data-base ${referenciaAtual.dataBase ? datasNoTextoBR(referenciaAtual.dataBase) : '—'}). ${referenciaAtual.observacao ?? ''}`
                       : `Informe a Rf em ${formData.moeda} (mesma moeda e regime do cálculo).`}
@@ -239,16 +250,16 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
               </TooltipProvider>
             </Label>
             <div className="relative">
-              <Input
-                type="number"
-                step="0.01"
+              <NumberField
+                bloquearInvalido
+                tipo="taxa" negativo aria-label="Taxa livre de risco"
                 className="pr-8"
-                value={formData.taxaLivreDeRisco || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, taxaLivreDeRisco: parseFloat(e.target.value) || 0 }))}
-                placeholder="ex: 4.20"
+                value={valorCampo(formData.taxaLivreDeRisco)}
+                onValueChange={(v) => setFormData(prev => ({ ...prev, taxaLivreDeRisco: v ?? 0 }))}
+                placeholder="ex: 4,20"
                 required
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground font-medium uppercase">% a.a.</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium uppercase">% a.a.</span>
             </div>
           </div>
 
@@ -258,9 +269,9 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground/60" />
+                    <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground" />
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="max-w-xs text-[10px]">
+                  <TooltipContent side="right" className="max-w-xs text-xs">
                     {referenciaAtual
                       ? `Prêmio de mercado maduro (Damodaran, ${referenciaAtual.dataBase ? datasNoTextoBR(referenciaAtual.dataBase) : 'data-base não informada'}): ${fmtPct(referenciaAtual.erp)}. O risco-país entra à parte (CRP).`
                       : 'Prêmio pelo risco de mercado maduro; o risco-país entra à parte (CRP).'}
@@ -269,16 +280,16 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
               </TooltipProvider>
             </Label>
             <div className="relative">
-              <Input
-                type="number"
-                step="0.01"
+              <NumberField
+                bloquearInvalido
+                tipo="taxa" aria-label="Equity Risk Premium"
                 className="pr-8"
-                value={formData.premioRiscoMercado || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, premioRiscoMercado: parseFloat(e.target.value) || 0 }))}
-                placeholder="ex: 5.80"
+                value={valorCampo(formData.premioRiscoMercado)}
+                onValueChange={(v) => setFormData(prev => ({ ...prev, premioRiscoMercado: v ?? 0 }))}
+                placeholder="ex: 5,80"
                 required
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground font-medium uppercase">% a.a.</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium uppercase">% a.a.</span>
             </div>
           </div>
 
@@ -288,20 +299,20 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground/60" />
+                    <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground" />
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="max-w-xs text-[10px]">
+                  <TooltipContent side="right" className="max-w-xs text-xs">
                     Beta do setor sem dívida. Sugerido automaticamente ao selecionar o setor.
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
             </Label>
-            <Input
-              type="number"
-              step="0.01"
-              value={formData.betaDesalavancado || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, betaDesalavancado: parseFloat(e.target.value) || 0 }))}
-              placeholder="ex: 1.05"
+            <NumberField
+                bloquearInvalido
+              tipo="taxa" aria-label="Beta desalavancado"
+              value={valorCampo(formData.betaDesalavancado)}
+              onValueChange={(v) => setFormData(prev => ({ ...prev, betaDesalavancado: v ?? 0 }))}
+              placeholder="ex: 1,05"
               required
             />
           </div>
@@ -312,25 +323,25 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground/60" />
+                    <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground" />
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="max-w-xs text-[10px]">
+                  <TooltipContent side="right" className="max-w-xs text-xs">
                     Country Risk Premium (Damodaran{dataBaseCRP ? `, ${datasNoTextoBR(dataBaseCRP)}` : ''}). Sugerido automaticamente ao selecionar o país.
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
             </Label>
             <div className="relative">
-              <Input
-                type="number"
-                step="0.01"
+              <NumberField
+                bloquearInvalido
+                tipo="taxa" aria-label="Prêmio de risco-país"
                 className="pr-8"
-                value={formData.premioRiscoPais || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, premioRiscoPais: parseFloat(e.target.value) || 0 }))}
-                placeholder="ex: 4.30"
+                value={valorCampo(formData.premioRiscoPais)}
+                onValueChange={(v) => setFormData(prev => ({ ...prev, premioRiscoPais: v ?? 0 }))}
+                placeholder="ex: 4,30"
                 required
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground font-medium uppercase">% a.a.</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium uppercase">% a.a.</span>
             </div>
           </div>
         </div>
@@ -349,20 +360,22 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Market Cap (Equity)</Label>
-              <Input
-                type="number"
-                value={formData.marketCap || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, marketCap: parseFloat(e.target.value) || 0 }))}
+              <NumberField
+                bloquearInvalido
+                tipo="monetario" aria-label="Valor de mercado do patrimônio"
+                value={valorCampo(formData.marketCap)}
+                onValueChange={(v) => setFormData(prev => ({ ...prev, marketCap: v ?? 0 }))}
                 placeholder="Valor de Mercado"
                 required
               />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Dívida Bruta (Market Value)</Label>
-              <Input
-                type="number"
-                value={formData.dividaBruta || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, dividaBruta: parseFloat(e.target.value) || 0 }))}
+              <NumberField
+                bloquearInvalido
+                tipo="monetario" aria-label="Dívida bruta"
+                value={valorCampo(formData.dividaBruta)}
+                onValueChange={(v) => setFormData(prev => ({ ...prev, dividaBruta: v ?? 0 }))}
                 placeholder="Dívida de Mercado"
                 required
               />
@@ -374,25 +387,25 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground/60" />
+                    <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground" />
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="max-w-xs text-[10px]">
+                  <TooltipContent side="right" className="max-w-xs text-xs">
                     No Brasil (Lucro Real): tipicamente 34%.
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
             </Label>
             <div className="relative">
-              <Input
-                type="number"
-                step="0.01"
+              <NumberField
+                bloquearInvalido
+                tipo="taxa" aria-label="Alíquota de IR"
                 className="pr-8"
-                value={formData.aliquotaIR || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, aliquotaIR: parseFloat(e.target.value) || 0 }))}
+                value={valorCampo(formData.aliquotaIR)}
+                onValueChange={(v) => setFormData(prev => ({ ...prev, aliquotaIR: v ?? 0 }))}
                 placeholder="ex: 34"
                 required
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground font-medium uppercase">%</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium uppercase">%</span>
             </div>
           </div>
         </div>
@@ -413,25 +426,25 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground/60" />
+                  <HelpCircle className="h-3 w-3 cursor-help text-muted-foreground" />
                 </TooltipTrigger>
-                <TooltipContent side="right" className="max-w-xs text-[10px]">
+                <TooltipContent side="right" className="max-w-xs text-xs">
                   Taxa anual média paga sobre as dívidas onerosas da firma.
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
           </Label>
           <div className="relative">
-            <Input
-              type="number"
-              step="0.01"
+            <NumberField
+                bloquearInvalido
+              tipo="taxa" aria-label="Custo da dívida pré-impostos"
               className="pr-8"
-              value={formData.custoDividaPreTax || ''}
-              onChange={(e) => setFormData(prev => ({ ...prev, custoDividaPreTax: parseFloat(e.target.value) || 0 }))}
-              placeholder="ex: 12.50"
+              value={valorCampo(formData.custoDividaPreTax)}
+              onValueChange={(v) => setFormData(prev => ({ ...prev, custoDividaPreTax: v ?? 0 }))}
+              placeholder="ex: 12,50"
               required
             />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground font-medium uppercase">% a.a.</span>
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium uppercase">% a.a.</span>
           </div>
         </div>
       </div>
@@ -445,7 +458,7 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
           <Calculator className="h-4 w-4" />
           {loading ? 'Calculando...' : 'Calcular WACC / CMPC'}
         </Button>
-        <p className="text-[10px] text-center text-muted-foreground mt-3 uppercase tracking-tighter opacity-60">
+        <p className="text-xs text-center text-muted-foreground mt-3 uppercase tracking-tighter">
           Fundamentação: Metodologia Aswath Damodaran (NYU Stern){referenciaAtual?.dataBase ? ` · Dados ${datasNoTextoBR(referenciaAtual.dataBase)}` : ''}
         </p>
       </div>
