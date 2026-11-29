@@ -89,7 +89,7 @@ test.describe('P1-1 barra fixa Calcular', () => {
     await page.getByLabel('Número de parcelas').fill('12');
     await page.getByRole('button', { name: 'Price' }).last().click();
     await page.getByLabel('Número de parcelas').focus();
-    const req = page.waitForRequest((r) => r.url().includes('/api/calcular'));
+    const req = page.evaluate(() => new Promise((ok) => window.addEventListener('calculo:local', ok, { once: true })));
     await page.getByRole('button', { name: 'Calcular', exact: true }).click();
     await req;
     await expect(page.locator('[data-resultado]')).toBeVisible();

@@ -17,3 +17,4 @@ export * from './engines/RetirementEngine';
 export * from './utils/businessDays';
 export * from './treasury';
 export * from './options';
+export * from './services/CalculoPayload';

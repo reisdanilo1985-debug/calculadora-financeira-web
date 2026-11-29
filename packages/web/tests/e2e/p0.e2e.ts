@@ -21,6 +21,22 @@ async function preencherFluxo(page: Page, o: { principal: string; taxa: string; 
   await page.getByRole('button', { name: o.sistema ?? 'Price' }).last().click();
 }
 
+
+/** Payload do cálculo: teses sem índice calculam no aparelho (evento `calculo:local`); as demais vão à API. */
+function esperarPayload(page: Page): Promise<any> {
+  return page.evaluate(() => new Promise((ok) => window.addEventListener('calculo:local', (e) => ok((e as CustomEvent).detail), { once: true })));
+}
+
+/** Tese que depende de índice (CDI): é a que ainda passa pela API; Fluxo Completo/VP calculam no aparelho. */
+async function abrirCorrecaoCdi(page: Page) {
+  await sem(page);
+  await page.goto('/#/app/calculadora');
+  await page.getByLabel('Data Inicial', { exact: true }).fill('02/01/2025');
+  await page.getByLabel('Data Final', { exact: true }).fill('03/02/2025');
+  await page.getByRole('button', { name: /Montante e Spread/ }).click();
+  await page.getByLabel('Valor', { exact: true }).fill('10000');
+}
+
 const calcular = (page: Page) => page.getByRole('button', { name: 'Calcular', exact: true }).click();
 
 test.describe('P0-2 KPIs sem truncamento', () => {
@@ -89,9 +105,9 @@ test.describe('P0-4/P0-5 campos numéricos pt-BR e payload', () => {
     test(`taxa "${digitado}" chega à API como ${esperado}`, async ({ page }) => {
       await abrirFluxo(page);
       await preencherFluxo(page, { principal: '100000', taxa: digitado, parcelas: '12' });
-      const req = page.waitForRequest((r) => r.url().includes('/api/calcular') && r.method() === 'POST');
+      const req = esperarPayload(page);
       await calcular(page);
-      const body = (await req).postDataJSON();
+      const body = await req;
       expect(body.remunerationRate).toBe(esperado);
       expect(body.numberOfPeriods).toBe(12);
       expect(body.initialAmount).toBe(100000);
@@ -105,9 +121,9 @@ test.describe('P0-4/P0-5 campos numéricos pt-BR e payload', () => {
       await page.getByLabel('Número de parcelas').focus();
       await page.getByLabel('Principal', { exact: true }).blur();
       await expect(page.getByLabel('Principal', { exact: true })).toHaveValue(/^R\$\s1\.234,56$/);
-      const req = page.waitForRequest((r) => r.url().includes('/api/calcular'));
+      const req = esperarPayload(page);
       await calcular(page);
-      expect((await req).postDataJSON().initialAmount).toBe(1234.56);
+      expect((await req).initialAmount).toBe(1234.56);
     });
   }
 
@@ -138,8 +154,7 @@ test.describe('P0-6 nome do arquivo exportado', () => {
 
 test.describe('P0-7 erros, resultado obsoleto e rolagem', () => {
   test('sem conexão: mensagem em pt-BR, role=alert, contraste ≥ 4,5:1', async ({ page, context }) => {
-    await abrirFluxo(page);
-    await preencherFluxo(page, { principal: '100000', taxa: '10', parcelas: '12' });
+    await abrirCorrecaoCdi(page);
     await page.route('**/api/calcular', (r) => r.abort('internetdisconnected'));
     await calcular(page);
     const alerta = page.getByRole('alert').filter({ hasText: 'Sem conexão' });
@@ -163,8 +178,7 @@ test.describe('P0-7 erros, resultado obsoleto e rolagem', () => {
   });
 
   test('erro 500 do servidor: mensagem própria', async ({ page }) => {
-    await abrirFluxo(page);
-    await preencherFluxo(page, { principal: '100000', taxa: '10', parcelas: '12' });
+    await abrirCorrecaoCdi(page);
     await page.route('**/api/calcular', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' }));
     await calcular(page);
     await expect(page.getByRole('alert').filter({ hasText: 'O servidor teve um problema' })).toBeVisible();
