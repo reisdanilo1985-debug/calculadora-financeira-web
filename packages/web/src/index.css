@@ -659,15 +659,16 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
 @keyframes trava { from { transform: scale(1.045); } to { transform: scale(1); } }
 
 /* ── Contagem do número: texto final real no DOM; quadros desenhados por pseudo-elemento ── */
-.contador { display: inline-block; position: relative; max-width: 100%; }
+.contador { position: relative; }
 .contador[data-contando] { -webkit-text-fill-color: transparent; }
 .contador[data-contando]::after {
   content: attr(data-frame);
   content: attr(data-frame) / '';
   position: absolute;
   left: 0;
+  right: 0;
   top: 0;
-  white-space: pre;
+  overflow-wrap: anywhere; /* mesmo quebra do texto real: o quadro nunca alarga o contêiner */
   -webkit-text-fill-color: currentColor;
 }
 
