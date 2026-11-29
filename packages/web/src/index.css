@@ -50,7 +50,7 @@
     --secondary: 200 15% 12%;           /* #1a2023 */
     --secondary-foreground: 180 9% 85.3%;
     --muted: 192 11% 8.8%;              /* #141819 */
-    --muted-foreground: 193 8% 57.6%;   /* #8a989c  dim */
+    --muted-foreground: 193 8% 61%;     /* ≈#939fa3  dim (Etapa 10: +contraste sobre vidro/mesh) */
     --accent: 200 15% 12%;
     --accent-foreground: 180 9% 85.3%;
     --destructive: 8 60% 30%;
@@ -70,15 +70,16 @@
     --u: 8px;                           /* grid de 8 px */
 
     /* ── Vidro fumê (ponto único de ajuste; usado por .vidro, .vidro-modal e painéis) ── */
-    --glass-bg: 195 12% 6.7% / 0.66;    /* grafite translúcido das barras (cabeçalho, abas, ação) */
-    --glass-bg-forte: 195 12% 6.7% / 0.80; /* diálogos/gavetas: mais texto, mais opacidade */
-    --glass-painel: 195 12% 6.7% / 0.78;   /* painéis sem blur (formulário, cartões) */
+    --glass-bg: 195 12% 6.7% / 0.82;    /* grafite translúcido das barras (cabeçalho, abas, ação): ≥ .8 para o texto não vazar */
+    --glass-bg-forte: 195 12% 6.7% / 0.88; /* diálogos/gavetas e cartão-herói: mais texto, mais opacidade */
+    --glass-painel: 195 12% 6.7% / 0.84;   /* painéis sem blur (formulário, cartões) */
     --glass-border: 0 0% 100% / 0.09;
     --glass-highlight: 0 0% 100% / 0.12;   /* filete de luz no topo (inset) */
-    --glass-blur: 14px;
+    --glass-highlight-fraco: 0 0% 100% / 0.07; /* idem, painéis no fluxo */
+    --glass-blur: 12px;
     --glass-sat: 1.2;
     --glass-sombra: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 28px -10px rgb(0 0 0 / 0.55);
-    --mesh-alpha: 0.22;                  /* intensidade máxima do âmbar do fundo (contraste AA medido) */
+    --mesh-alpha: 0.16;                  /* âmbar estático do fundo (Etapa 10: sem animação; AA medido em pixels reais) */
   }
   /* Sem backdrop-filter, ou usuário pede menos transparência/mais contraste: vidro vira quase opaco */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -92,7 +93,7 @@
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     :root {
       --glass-bg: 195 12% 6.7% / 1; --glass-bg-forte: 195 12% 6.7% / 1; --glass-painel: 195 12% 6.7% / 1;
-      --glass-border: 0 0% 100% / 0.22; --mesh-alpha: 0;
+      --glass-border: 0 0% 100% / 0.22; --mesh-alpha: 0; --border: 197 13% 24%;
     }
   }
 }
@@ -125,7 +126,10 @@
     [contenteditable],
     table,
     pre,
-    code {
+    code,
+    [data-valor],
+    .num,
+    .memorial {
       -webkit-user-select: text;
       user-select: text;
     }
@@ -424,6 +428,12 @@ button, [role="button"] {
   .faixa-kpi > *:nth-child(2n) { border-right: 1px solid hsl(var(--border)); }
   .faixa-kpi > *:nth-child(4n) { border-right: 0; }
 }
+/* KPI principal (maior valor): linha inteira no celular, para nunca ficar menor que um secundário */
+@media (max-width: 819px) {
+  .faixa-kpi > .kpi-heroi { grid-column: 1 / -1; border-right: 0; }
+  .faixa-kpi:has(> .kpi-heroi) > *:nth-child(2n) { border-right: 1px solid hsl(var(--border)); }
+  .faixa-kpi:has(> .kpi-heroi) > *:nth-child(2n+1) { border-right: 0; }
+}
 .faixa-kpi > *:last-child { border-bottom: 0; }
 
 .segmentos {
@@ -556,15 +566,14 @@ button, [role="button"] {
 body::before {
   content: '';
   position: fixed;
-  inset: -25%;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(38% 32% at 18% 14%, hsl(var(--primary) / var(--mesh-alpha)), transparent 70%),
-    radial-gradient(34% 30% at 86% 58%, hsl(var(--primary) / calc(var(--mesh-alpha) * 0.7)), transparent 70%),
-    radial-gradient(44% 36% at 28% 96%, hsl(30 90% 48% / calc(var(--mesh-alpha) * 0.8)), transparent 70%);
-  animation: mesh 52s ease-in-out infinite alternate;
-  will-change: transform;
+    radial-gradient(60% 42% at 14% 8%, hsl(var(--primary) / var(--mesh-alpha)), transparent 72%),
+    radial-gradient(50% 36% at 92% 52%, hsl(var(--primary) / calc(var(--mesh-alpha) * 0.7)), transparent 72%),
+    radial-gradient(64% 40% at 24% 100%, hsl(30 90% 48% / calc(var(--mesh-alpha) * 0.8)), transparent 72%);
+  /* Etapa 10: estático (sem animação, sem will-change): o backdrop-filter das barras não precisa refazer o blur a cada quadro */
 }
 body::after {
   content: '';
@@ -575,18 +584,16 @@ body::after {
   opacity: 0.05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-@keyframes mesh {
-  0%   { transform: translate3d(0, 0, 0) scale(1); }
-  50%  { transform: translate3d(4%, 3%, 0) scale(1.08) rotate(3deg); }
-  100% { transform: translate3d(-3%, 5%, 0) scale(1.04) rotate(-2deg); }
-}
-html[data-oculta] body::before { animation-play-state: paused; }
+/* grão: só em telas largas (no celular o 5% de opacidade não se vê e custa uma camada fixa em tela cheia) */
+@media (max-width: 767px) { body::after { display: none; } }
+/* ticker: pausa com a aba oculta ou recolhido (cabeçalho .vidro não repinta à toa) */
+html[data-oculta] .animate-marquee, [data-recolhido] .animate-marquee { animation-play-state: paused; }
 
 /* ── Vidro: barras (cabeçalho, abas, ação) e modais ── */
 /* Painéis e seções: fumê translúcido SEM blur (o fundo é suave; o blur fica só onde há conteúdo passando por baixo) */
 .painel, .secao, .faixa-kpi, .glass-panel, .glass-card {
   background: hsl(var(--glass-painel));
-  box-shadow: inset 0 1px 0 hsl(var(--glass-highlight) / 0.7);
+  box-shadow: inset 0 1px 0 hsl(var(--glass-highlight-fraco));
 }
 .vidro,
 .vidro-modal {
@@ -608,23 +615,21 @@ html[data-oculta] body::before { animation-play-state: paused; }
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
 }
-/* Cartão-herói do resultado: 1 camada de blur */
+/* Cartão-herói do resultado: fumê SEM blur (fica sobre o fundo estático; o blur é só das barras/modais) */
 .vidro-heroi {
   background: hsl(var(--glass-bg-forte));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
   box-shadow: inset 0 1px 0 hsl(var(--glass-highlight)), var(--glass-sombra);
 }
 /* A barra de ação só é vidro no celular (no desktop é linha comum do formulário) */
 @media (min-width: 768px) {
   [data-action-bar] { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
 }
-/* ≤ 4 camadas de blur ao mesmo tempo: com modal aberto, as barras de trás (já cobertas pela cortina) perdem o blur */
-body:has([role='dialog']) .vidro,
-body:has([role='dialog']) [data-action-bar],
-body:has([role='dialog']) .vidro-heroi {
+/* Modal de verdade aberto (não o popover de ajuda, `data-nao-modal`): as barras de trás, já cobertas pela cortina,
+   perdem o blur E ficam quase opacas (sem o blur, o texto de trás vazaria nítido). */
+body:has([role='dialog']:not([data-nao-modal])) :is(.vidro, [data-action-bar], .vidro-heroi) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  background: hsl(var(--card) / 0.96);
 }
 html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vidro] [data-action-bar], html[data-sem-vidro] .vidro-heroi {
   -webkit-backdrop-filter: none;
@@ -634,36 +639,36 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
   .vidro, .vidro-modal, [data-action-bar], .vidro-heroi { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
-/* Varredura de luz única na borda do cartão de resultado */
+/* Assinatura do resultado (coreografia curta, ~560 ms, só transform/opacity):
+   filete âmbar de 1 px no topo do cartão cresce com scaleX; marcas de registro "travam" nos cantos. */
 .faixa-kpi { position: relative; }
-/* assinatura: ao concluir o cálculo uma luz âmbar percorre a borda do cartão, uma vez (~700 ms) */
 .faixa-kpi::before {
   content: '';
   position: absolute;
-  inset: -1px;
-  padding: 1px;
+  left: -1px; right: -1px; top: -1px;
+  height: 1px;
   pointer-events: none;
-  background: linear-gradient(100deg, transparent 38%, hsl(var(--primary)) 50%, transparent 62%) 130% 0 / 300% 100% no-repeat;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: varredura 700ms cubic-bezier(0.4, 0, 0.2, 1) 250ms 1 both;
+  background: hsl(var(--primary));
+  transform-origin: left center;
+  animation: filete 460ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms 1 both;
 }
-@keyframes varredura {
-  from { background-position: 130% 0; opacity: 1; }
-  90%  { opacity: 1; }
-  to   { background-position: -30% 0; opacity: 0; }
+@keyframes filete {
+  from { transform: scaleX(0); opacity: 1; }
+  55%  { transform: scaleX(1); opacity: 1; }
+  to   { transform: scaleX(1); opacity: 0; }
 }
-/* o valor-herói "trava" no fim da contagem */
-.heroi-trava { display: inline-block; transform-origin: left center; animation: trava 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 560ms both; }
-@keyframes trava { from { transform: scale(1.045); } to { transform: scale(1); } }
+.vidro-heroi.painel-reg::before { animation: reg-trava-a 260ms cubic-bezier(0.2, 0.9, 0.3, 1) 300ms 1 both; }
+.vidro-heroi.painel-reg::after  { animation: reg-trava-b 260ms cubic-bezier(0.2, 0.9, 0.3, 1) 300ms 1 both; }
+@keyframes reg-trava-a { from { transform: translate(-4px, -4px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes reg-trava-b { from { transform: translate(4px, 4px); opacity: 0.4; } to { transform: none; opacity: 1; } }
 
-/* ── Contagem do número: texto final real no DOM; quadros desenhados por pseudo-elemento ── */
+/* ── Contagem do número: o texto final real fica no DOM (invisível só na pintura enquanto conta);
+   os quadros são desenhados por um irmão aria-hidden (`.contador-camada`), sem depender de `content: attr() / ''` ── */
 .contador { position: relative; }
+.contador-camada { display: none; }
 .contador[data-contando] { -webkit-text-fill-color: transparent; }
-.contador[data-contando]::after {
-  content: attr(data-frame);
-  content: attr(data-frame) / '';
+.contador[data-contando] > .contador-camada {
+  display: block;
   position: absolute;
   left: 0;
   right: 0;
@@ -677,7 +682,7 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
 @media (hover: hover) {
   .btn-ripple:hover:not(:disabled) { box-shadow: 0 0 0 1px hsl(var(--primary) / 0.5), 0 0 18px -2px hsl(var(--primary) / 0.45); }
 }
-.btn-ripple:focus-visible { box-shadow: 0 0 0 2px hsl(var(--ring)), 0 0 18px -2px hsl(var(--primary) / 0.45); }
+.btn-ripple:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; box-shadow: 0 0 18px -2px hsl(var(--primary) / 0.45); }
 .btn-ripple::after {
   content: '';
   position: absolute;
@@ -692,15 +697,11 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
   transform: scale(0.05);
   pointer-events: none;
 }
-.btn-ripple[data-ripple]::after { animation: ripple 520ms ease-out 1; }
-@keyframes ripple {
-  0%   { opacity: 0.9; transform: scale(0.05); }
-  100% { opacity: 0; transform: scale(1); }
-}
+/* a ondulação é animada por Web Animations (lib/efeitos.ts), sem forçar reflow no toque */
 
 /* ── Troca de aba: entrada curta (crossfade + deslize de 6 px); sem animação para quem reduz movimento ── */
-.aba-entra { animation: aba-entra 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-@keyframes aba-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.aba-entra { animation: aba-entra 160ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes aba-entra { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 /* ── Skeleton com brilho (só transform/opacity) ── */
 .skel { position: relative; overflow: hidden; background: hsl(var(--muted)); border-radius: 2px; }
@@ -708,7 +709,7 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 20%, hsl(0 0% 100% / 0.07) 50%, transparent 80%);
+  background: linear-gradient(100deg, transparent 20%, hsl(var(--primary) / 0.09) 50%, transparent 80%);
   transform: translateX(-100%);
   animation: shimmer 1.4s ease-in-out infinite;
 }
@@ -717,13 +718,21 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
 .skel-atrasado { opacity: 0; animation: skel-surge 150ms ease-out 250ms forwards; }
 @keyframes skel-surge { to { opacity: 1; } }
 
-/* ── Movimento reduzido: sem mesh, sem varredura, sem ondulação, sem shimmer, sem transições de entrada ── */
+/* ── Movimento reduzido: sem varredura, sem ondulação, sem shimmer, sem entradas animadas (inclui Radix e utilitários) ── */
 @media (prefers-reduced-motion: reduce) {
-  body::before { animation: none; will-change: auto; }
   .faixa-kpi::before { animation: none; display: none; }
-  .heroi-trava, .aba-entra, .btn-ripple[data-ripple]::after, .skel::after, .skel-atrasado { animation: none; }
+  .vidro-heroi.painel-reg::before, .vidro-heroi.painel-reg::after { animation: none; }
+  .aba-entra, .btn-ripple::after, .skel::after, .skel-atrasado,
+  .animate-fade-in, .animate-slide-in-right, [class*='animate-in'], [class*='animate-out'] { animation: none !important; }
   .skel-atrasado { opacity: 1; }
   .contador[data-contando] { -webkit-text-fill-color: currentColor; }
-  .contador[data-contando]::after { display: none; }
+  .contador[data-contando] > .contador-camada { display: none; }
   .btn-ripple:hover:not(:disabled) { box-shadow: none; }
+  button, [role="button"] { transition: none; }
 }
+/* Contraste aumentado: sem mesh nem grão */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  body::before, body::after { display: none; }
+}
+/* Mobile: o rodapé fixo (ação + abas) não esconde o que recebe foco/rolagem */
+@media (max-width: 767px) { html { scroll-padding-bottom: 9rem; } }
