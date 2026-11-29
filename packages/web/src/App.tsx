@@ -21,6 +21,7 @@ const VALID_TABS = new Set([
   'wacc',
   'aposentadoria',
   'indices',
+  'hp12c',
 ]);
 
 interface Route {

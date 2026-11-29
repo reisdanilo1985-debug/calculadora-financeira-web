@@ -15,6 +15,7 @@ import type { FormSnapshot } from '@/lib/snapshot';
 import type { CalculationResult, CompareResult } from '@/lib/api';
 import { hapticoToque } from '@/lib/haptico';
 import { useArmadilhaFoco } from '@/lib/armadilhaFoco';
+import { modoPaisagemGlobal } from '@/lib/modoPaisagem';
 import { LiveTickerBar } from '@/components/dashboard/LiveTickerBar';
 
 // Cada aba vira um chunk próprio (carregado ao abrir a aba; o SW pré-carrega todos para uso offline).
@@ -27,6 +28,7 @@ const PtaxPanel = abaLazy(() => import('@/components/ptax/PtaxPanel').then(m => 
 const WaccPanel = abaLazy(() => import('@/components/wacc/WaccPanel').then(m => ({ default: m.WaccPanel })));
 const RetirementPanel = abaLazy(() => import('@/components/retirement/RetirementPanel').then(m => ({ default: m.RetirementPanel })));
 const TesourariaPanel = abaLazy(() => import('@/components/tesouraria/TesourariaPanel').then(m => ({ default: m.TesourariaPanel })));
+const Hp12cPanel = abaLazy(() => import('@/components/hp12c/Hp12cPanel').then(m => ({ default: m.Hp12cPanel })));
 const OptionsPanel = abaLazy(() => import('@/components/options/OptionsPanel').then(m => ({ default: m.OptionsPanel })));
 
 const HELP_STEPS = [
@@ -58,6 +60,7 @@ const TITULOS_ABA: Record<string, string> = {
   wacc: 'WACC',
   aposentadoria: 'Aposentadoria',
   indices: 'Índices e administração',
+  hp12c: 'HP 12C',
 };
 
 function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {
@@ -181,6 +184,8 @@ export function HomePage({ initialTab }: HomePageProps) {
   }, [activeTab]);
 
   const goTab = (key: string) => {
+    // O toque no botão da 12C é o gesto que a tela cheia e a trava de orientação exigem
+    if (key === 'hp12c') void modoPaisagemGlobal().entrar();
     setActiveTab(key);
     setMobileMenuOpen(false);
   };
@@ -237,7 +242,7 @@ export function HomePage({ initialTab }: HomePageProps) {
             {NAV_ITEMS.map(item => (
               <button
                 key={item.key}
-                onClick={() => setActiveTab(item.key)}
+                onClick={() => goTab(item.key)}
                 aria-current={activeTab === item.key ? 'page' : undefined}
                 className={`text-sm font-medium transition-colors whitespace-nowrap ${activeTab === item.key ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}
               >
@@ -449,6 +454,11 @@ export function HomePage({ initialTab }: HomePageProps) {
             {/* Tab: Opções */}
             <TabsContent value="opcoes" className="flex-1 m-0 data-[state=active]:flex flex-col">
               <Suspense fallback={<AbaSkeleton />}><OptionsPanel /></Suspense>
+            </TabsContent>
+
+            {/* Tab: HP 12C (entrada → tela cheia + paisagem) */}
+            <TabsContent value="hp12c" className="flex-1 m-0 data-[state=active]:flex flex-col">
+              <Suspense fallback={<AbaSkeleton />}><Hp12cPanel onSair={() => goTab('calculadora')} /></Suspense>
             </TabsContent>
 
             {/* Tab: WACC */}

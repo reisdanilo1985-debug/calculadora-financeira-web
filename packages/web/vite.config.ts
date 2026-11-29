@@ -53,7 +53,7 @@ export default defineConfig({
       registerType: 'prompt',
       // Registro feito uma única vez via useRegisterSW (virtual:pwa-register/react)
       injectRegister: false,
-      includeAssets: ['icon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
+      includeAssets: ['icon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png', 'atalho-hp12c-192x192.png'],
       manifest: {
         id: '/',
         name: 'Correção Financeira',
@@ -65,6 +65,8 @@ export default defineConfig({
         start_url: '/#/app/calculadora',
         scope: '/',
         display: 'standalone',
+        // Explícito: a 12C pede paisagem só em runtime (fullscreen + lock); o app como um todo continua livre
+        orientation: 'any',
         display_override: ['standalone', 'minimal-ui'],
         background_color: '#0a0c0d',
         theme_color: '#0a0c0d',
@@ -81,6 +83,8 @@ export default defineConfig({
           { name: 'Comparador', short_name: 'Comparar', url: '/#/app/comparador', icons: ICON_192 },
           { name: 'Câmbio', short_name: 'Câmbio', url: '/#/app/cambio', icons: ICON_192 },
           { name: 'Tesouraria', short_name: 'Tesour.', url: '/#/app/tesouraria', icons: ICON_192 },
+          // Sem gesto do usuário no atalho: a aba mostra a tela de entrada ("Entrar em modo 12C"). `orientation` segue 'any'.
+          { name: 'HP 12C', short_name: '12C', url: '/#/app/hp12c', icons: [{ src: '/atalho-hp12c-192x192.png', sizes: '192x192', type: 'image/png' }] },
         ],
       },
       workbox: {

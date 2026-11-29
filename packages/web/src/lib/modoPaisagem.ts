@@ -26,6 +26,8 @@ export interface EstadoModo {
   entrou: boolean;
   telaCheia: boolean;
   travado: boolean;
+  /** Pedidos de tela cheia/trava ainda em andamento (a UI não mostra o aviso "gire" nesse intervalo). */
+  tentando: boolean;
 }
 
 export interface ResultadoEntrada { telaCheia: boolean; travado: boolean }
@@ -36,14 +38,14 @@ export function ambientePadrao(): AmbienteModo | null {
 }
 
 export function criarModoPaisagem(amb: AmbienteModo | null = ambientePadrao()) {
-  let estado: EstadoModo = { entrou: false, telaCheia: false, travado: false };
+  let estado: EstadoModo = { entrou: false, telaCheia: false, travado: false, tentando: false };
   const ouvintes = new Set<() => void>();
   let pedimosTelaCheia = false;
   let ouvindo = false;
 
   const definir = (p: Partial<EstadoModo>) => {
     const novo = { ...estado, ...p };
-    if (novo.entrou === estado.entrou && novo.telaCheia === estado.telaCheia && novo.travado === estado.travado) return;
+    if (novo.entrou === estado.entrou && novo.telaCheia === estado.telaCheia && novo.travado === estado.travado && novo.tentando === estado.tentando) return;
     estado = novo;
     ouvintes.forEach(f => f());
   };
@@ -62,8 +64,8 @@ export function criarModoPaisagem(amb: AmbienteModo | null = ambientePadrao()) {
 
   /** Toque de entrada. Devolve o que funcionou; nunca rejeita. */
   async function entrar(): Promise<ResultadoEntrada> {
-    definir({ entrou: true });
-    if (!amb) return { telaCheia: false, travado: false };
+    definir({ entrou: true, tentando: true });
+    if (!amb) { definir({ tentando: false }); return { telaCheia: false, travado: false }; }
     ouvir();
     let telaCheia = false;
     try {
@@ -80,7 +82,7 @@ export function criarModoPaisagem(amb: AmbienteModo | null = ambientePadrao()) {
     } catch { travado = false; }
     // Saiu (sair()) enquanto as promessas corriam: desfaz o que acabou de conseguir
     if (!estado.entrou) { desfazer(telaCheia, travado); return { telaCheia: false, travado: false }; }
-    definir({ telaCheia, travado });
+    definir({ telaCheia, travado, tentando: false });
     return { telaCheia, travado };
   }
 
@@ -93,13 +95,13 @@ export function criarModoPaisagem(amb: AmbienteModo | null = ambientePadrao()) {
   }
 
   /** Entrada sem tela cheia (ex.: desktop). */
-  function continuarSemTelaCheia() { definir({ entrou: true }); }
+  function continuarSemTelaCheia() { definir({ entrou: true, tentando: false }); }
 
   /** Desfaz o que `entrar()` fez: destrava a orientação e sai da tela cheia (só a que nós pedimos). */
   function sair() {
     const eraTelaCheia = estado.telaCheia && pedimosTelaCheia;
     const eraTravado = estado.travado;
-    definir({ entrou: false, telaCheia: false, travado: false });
+    definir({ entrou: false, telaCheia: false, travado: false, tentando: false });
     desfazer(eraTelaCheia, eraTravado);
   }
 
