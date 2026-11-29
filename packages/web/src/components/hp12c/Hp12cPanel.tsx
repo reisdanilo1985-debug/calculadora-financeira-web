@@ -8,7 +8,7 @@ import { useModoPaisagem } from '@/hooks/useModoPaisagem';
 import { hapticoToque } from '@/lib/haptico';
 import { Icone12C } from './Icone12C';
 import { TECLAS, codigoDoTeclado, rotuloAria, toqueEmBreve, type Tecla } from './teclas';
-import { aoClickTecla, aoPointerDownTecla, agendaFimDoToque, CLASSE_TOQUE, HOLD_TOQUE_MS } from './toqueTecla';
+import { aoClickTecla, aoPointerDownTecla, aoPointerUpTecla, marcarVibDoPointerDown, agendaFimDoToque, CLASSE_TOQUE, HOLD_TOQUE_MS } from './toqueTecla';
 import { Visor7seg } from './Visor7seg';
 
 const CHAVE = 'hp12c:estado:v1';
@@ -77,7 +77,7 @@ const PASSOS = [
   'Digite um número e toque em ENTER para empilhar (RPN: primeiro os dois números, depois a operação). Ex.: 2 ENTER 3 + = 5.',
   'Financeiro: digite o valor e toque na tecla da variável (n, i, PV, PMT, FV) para guardá-la; toque na variável logo após outra tecla financeira (n, i, PV, PMT, FV) para calculá-la; qualquer outra tecla antes faz a variável GUARDAR o valor do visor. Ex.: 100000 PV · 1 i · 360 n · PMT.',
   'i é a taxa por período: se o prazo é em meses, use a taxa mensal. 12× multiplica anos por 12 (n) e g 12÷ divide a taxa anual por 12 (i).',
-  'f (âmbar) e g (cinza-azulado) ativam as legendas acima e abaixo das teclas. f + dígito define as casas decimais (FIX).',
+  'f (laranja) e g (azul-claro) ativam as legendas acima e abaixo das teclas. f + dígito define as casas decimais (FIX). ON e depois a tecla decimal (como na 12C) troca o visor entre o padrão HP (1,234.56) e o brasileiro (1.234,56).',
   'BEG (g 7) = pagamentos no início do período; END (g 8) = no fim. CHS troca o sinal: saídas de caixa são negativas.',
   'Não há (ainda): programação (PRGM), títulos (PRICE/YTM), juros simples (INT) e MEM. IRR deixa a taxa em i; AMORT soma as parcelas em n.',
   'O teclado físico funciona: dígitos, + − * /, Enter, Backspace/Esc (CLx), f e g. O estado fica salvo só neste aparelho.',
@@ -153,11 +153,11 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
     avisoTimer.current = window.setTimeout(() => setAviso(null), 1600);
   }, []);
 
-  const apertar = React.useCallback((t: Tecla) => {
+  const apertar = React.useCallback((t: Tecla, opts?: { vibrar?: boolean }) => {
     const calc = calcRef.current!;
     const antes = calc.estado();
     const codigo = antes.g && t.codigoG ? t.codigoG : t.codigo;
-    hapticoToque();
+    if (opts?.vibrar !== false) hapticoToque();
     if (toqueEmBreve(t, antes.f, antes.g)) mostrarAviso('em breve');
     calc.tecla(codigo);
     guardar(calc);
@@ -287,8 +287,12 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
               onPointerDown={e => {
                 if (!aoPointerDownTecla(e)) return;
                 iniciarToqueVisual(t.id);
-                apertar(t);
+                // tenta vibrar já no pointerdown; no Chrome Android isso costuma falhar
+                // (não conta como ativação) — o pointerup tenta de novo.
+                marcarVibDoPointerDown(e.currentTarget, hapticoToque());
+                apertar(t, { vibrar: false });
               }}
+              onPointerUp={e => { aoPointerUpTecla(e, hapticoToque); }}
               onClick={e => {
                 const acao = aoClickTecla(e);
                 if (acao === 'ativado') { iniciarToqueVisual(t.id); apertar(t); }
@@ -303,7 +307,7 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
                 </>
               ) : (
                 <>
-                  <span aria-hidden className="hp-rot">{t.rotulo}</span>
+                  <span aria-hidden className="hp-rot">{t.id === 'dot' ? (snap.formatoDecimal === 'BR' ? ',' : '.') : t.rotulo}</span>
                   <span aria-hidden className="hp-leg hp-leg-g">{t.g ?? ''}</span>
                 </>
               )}

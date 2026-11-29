@@ -29,7 +29,7 @@ describe('Etapa 13 — flag C (n fracionário com PMT)', () => {
   it('pela calculadora: STO EEX liga C e PMT dá −604,31', () => {
     const c = nova('STO EEX 1000 PV 10 i 2.5 n PMT');
     expect(c.estado().c).toBe(true);
-    expect(c.estado().display).toBe('-604,31');
+    expect(c.estado().display).toBe('-604.31');
   });
   it('FV com PMT e C ligado e ida e volta (PV ← FV)', () => {
     expect(resolverTVM('fv', p({ pv: 1000, pmt: -300, i: 10, n: 2.5 }, true)).toNumber()).toBeCloseTo(Number(fr.fv_c), 8);
@@ -51,14 +51,14 @@ describe('Etapa 13 — armazenar × calcular e stack lift', () => {
   it('7 ENTER 2 PV 3 + = 10 (gravar desabilita o lift)', () => expect(X(nova('7 ENTER 2 PV 3 +'))).toBe(10));
   it('calcula só depois de outra tecla financeira', () => {
     const c = nova('100000 PV 1 i 360 n PMT');
-    expect(c.estado().display).toBe('-1.028,61');
+    expect(c.estado().display).toBe('-1,028.61');
     // CLx entre as duas: a segunda GRAVA zero em n
     expect(reg(nova('100000 PV 1 i 360 n PMT CLx n'), 'n')).toBe(0);
   });
   it('sobrevive à serialização (próxima tecla financeira ainda calcula)', () => {
     const c = Calculadora12C.restaurar(nova('100000 PV 1 i 360 n').serializar());
     teclas(c, 'PMT');
-    expect(c.estado().display).toBe('-1.028,61');
+    expect(c.estado().display).toBe('-1,028.61');
   });
 });
 

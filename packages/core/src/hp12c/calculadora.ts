@@ -12,7 +12,7 @@ import { Fluxo, MAX_FLUXOS, MAX_NJ, irr, npv } from './fluxo';
 import { amortizar } from './amort';
 import { Data, dias30360, diaDaSemana, diasReais, escreverData, lerData, somarDias } from './datas';
 import { db, sl, soyd } from './depreciacao';
-import { Somas, desvioAmostral, media, mediaPonderada, regressao } from './estatistica';
+import { Somas, desvioAmostral, media, mediaPonderada, regressao, regressaoX } from './estatistica';
 
 interface Entrada {
   mant: string;
@@ -48,6 +48,10 @@ interface Dados {
   ultimaFin: boolean;
   dmy: boolean;
   diaSemana: number | null;
+  /** true = padrão HP (1,234.56); false = BR (1.234,56). */
+  decimalHp: boolean;
+  /** ON foi tocado: a próxima tecla decimal troca o formato. */
+  aguardandoSep: boolean;
 }
 
 export interface EstadoCalculadora12C {
@@ -66,13 +70,15 @@ export interface EstadoCalculadora12C {
   tvm: Record<VarTVM, string>;
   fluxos: { valor: string; vezes: number }[];
   formatoData: 'DMY' | 'MDY';
+  /** Padrão da 12C (HP) ou brasileiro (BR). ON + tecla decimal troca. */
+  formatoDecimal: 'HP' | 'BR';
   amortizados: number;
 }
 
 const ALIAS: Record<string, string> = {
   '×': '*', x: '*', '÷': '/', '−': '-', ',': '.', 'X<>Y': 'x<>y', 'x≷y': 'x<>y',
   RDOWN: 'R↓', INV: '1/x', POW: 'y^x', SQRT: '√x', EXP: 'e^x', DPCT: 'Δ%', 'ΔDYS': 'DDYS',
-  'Σ+': 'SIGMA+', 'Σ-': 'SIGMA-', 'ŷ,r': 'YR', 'x̄': 'MEDIA', s: 'DESVIO', 'x̄w': 'XW', 'n!': 'FAT',
+  'Σ+': 'SIGMA+', 'Σ-': 'SIGMA-', 'ŷ,r': 'YR', 'x̂,r': 'XR', 'x̄': 'MEDIA', s: 'DESVIO', 'x̄w': 'XW', 'n!': 'FAT',
   '12×': '12x',
 };
 const FISICAS = new Set([
@@ -87,7 +93,7 @@ const MAPA_F: Record<string, string> = {
 const MAPA_G: Record<string, string> = {
   n: '12x', i: '12÷', PV: 'CF0', PMT: 'CFj', FV: 'Nj', '7': 'BEG', '8': 'END', '4': 'D.MY',
   '5': 'M.DY', EEX: 'DDYS', CHS: 'DATE', 'y^x': '√x', '1/x': 'e^x', '%T': 'LN', 'Δ%': 'FRAC',
-  '%': 'INTG', '0': 'MEDIA', '.': 'DESVIO', '1': 'YR', '2': 'XW', '3': 'FAT', '+': 'SIGMA+',
+  '%': 'INTG', '0': 'MEDIA', '.': 'DESVIO', '1': 'XR', '2': 'YR', '6': 'XW', '3': 'FAT', '+': 'SIGMA+',
   '-': 'SIGMA-', ENTER: 'LSTx',
 };
 const VARS_TVM: VarTVM[] = ['n', 'i', 'PV', 'PMT', 'FV'].map((v) => v.toLowerCase() as VarTVM);
@@ -98,7 +104,7 @@ function novoDados(): Dados {
     reg: Array.from({ length: 20 }, () => ZERO),
     tvm: { n: ZERO, i: ZERO, pv: ZERO, pmt: ZERO, fv: ZERO },
     begin: false, c: false, fix: 2, f: false, g: false, erro: null, entrada: null, liftOk: true,
-    pend: null, fluxos: [], amortizados: 0, ultimaFin: false, dmy: false, diaSemana: null,
+    pend: null, fluxos: [], amortizados: 0, ultimaFin: false, dmy: false, diaSemana: null, decimalHp: true, aguardandoSep: false,
   };
 }
 function copiar(d: Dados): Dados {
@@ -132,6 +138,7 @@ export class Calculadora12C {
     s.liftOk = !!o.liftOk; s.pend = o.pend ?? null;
     s.fluxos = (o.fluxos as { valor: string; vezes: number }[]).map((f) => ({ valor: d(f.valor), vezes: f.vezes }));
     s.amortizados = o.amortizados | 0; s.ultimaFin = !!o.ultimaFin; s.dmy = !!o.dmy; s.diaSemana = o.diaSemana ?? null;
+    s.decimalHp = o.decimalHp !== false; s.aguardandoSep = !!o.aguardandoSep;
     return c;
   }
 
@@ -143,7 +150,7 @@ export class Calculadora12C {
       tvm: { n: t(s.tvm.n), i: t(s.tvm.i), pv: t(s.tvm.pv), pmt: t(s.tvm.pmt), fv: t(s.tvm.fv) },
       begin: s.begin, c: s.c, fix: s.fix, f: s.f, g: s.g, erro: s.erro, entrada: s.entrada,
       liftOk: s.liftOk, pend: s.pend, fluxos: s.fluxos.map((f) => ({ valor: t(f.valor), vezes: f.vezes })),
-      amortizados: s.amortizados, ultimaFin: s.ultimaFin, dmy: s.dmy, diaSemana: s.diaSemana,
+      amortizados: s.amortizados, ultimaFin: s.ultimaFin, dmy: s.dmy, diaSemana: s.diaSemana, decimalHp: s.decimalHp,
     });
   }
 
@@ -152,10 +159,11 @@ export class Calculadora12C {
     const t = (v: Dec) => v.toString();
     const x = this.valorX();
     let display: string;
+    const fmt = s.decimalHp ? 'HP' as const : 'BR' as const;
     if (s.erro !== null) display = `Error ${s.erro}`;
-    else if (s.entrada) display = formatarEntrada(s.entrada.mant || '0', s.entrada.neg, s.entrada.exp, s.entrada.expNeg);
+    else if (s.entrada) display = formatarEntrada(s.entrada.mant || '0', s.entrada.neg, s.entrada.exp, s.entrada.expNeg, fmt);
     else if (s.diaSemana !== null) display = this.formatarData(x);
-    else display = formatarFix(x, s.fix);
+    else display = formatarFix(x, s.fix, fmt);
     return {
       display,
       pilha: { x: t(x), y: t(s.y), z: t(s.z), t: t(s.t) },
@@ -167,6 +175,7 @@ export class Calculadora12C {
       tvm: { n: t(s.tvm.n), i: t(s.tvm.i), pv: t(s.tvm.pv), pmt: t(s.tvm.pmt), fv: t(s.tvm.fv) },
       fluxos: s.fluxos.map((f) => ({ valor: t(f.valor), vezes: f.vezes })),
       formatoData: s.dmy ? 'DMY' : 'MDY',
+      formatoDecimal: s.decimalHp ? 'HP' : 'BR',
       amortizados: s.amortizados,
     };
   }
@@ -199,6 +208,16 @@ export class Calculadora12C {
 
   private despachar(codigo: string): void {
     const s = this.s;
+    if (s.aguardandoSep) {
+      s.aguardandoSep = false;
+      if (codigo === '.') {
+        s.decimalHp = !s.decimalHp;
+        s.f = false; s.g = false;
+        return;
+      }
+      // outra tecla: o ON era só prefixo; cai no fluxo normal
+    }
+    if (codigo === 'ON') { s.aguardandoSep = true; s.f = false; s.g = false; return; }
     if (s.pend && this.resolverPendente(codigo)) return;
     if (codigo === 'f') { s.f = true; s.g = false; return; }
     if (codigo === 'g') { s.g = true; s.f = false; return; }
@@ -464,6 +483,12 @@ export class Calculadora12C {
         this.finalizar();
         const r = regressao(this.somas(), s.x);
         this.dupla(r.yEst, r.r);
+        return;
+      }
+      case 'XR': {
+        this.finalizar();
+        const r = regressaoX(this.somas(), s.x);
+        this.dupla(r.xEst, r.r);
         return;
       }
       default:

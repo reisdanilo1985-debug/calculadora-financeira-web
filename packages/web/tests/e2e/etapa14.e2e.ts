@@ -33,14 +33,14 @@ test.describe('Etapa 14 · toque (tátil + realce verde)', () => {
     await expect(page.locator('[data-hp12c]')).toBeVisible();
   }
 
-  test('pointerdown: vibra 10 ms, realce verde na hora, visor atualiza sem espera, click não duplica', async ({ page }) => {
+  test('pointerdown: tenta vibrar 25 ms, realce verde na hora, visor atualiza sem espera, click não duplica', async ({ page }) => {
     await entrar(page);
     const tecla7 = page.locator('[data-tecla="7"]');
     await tecla7.dispatchEvent('pointerdown', { button: 0 });
     // entrada imediata (não espera o fade de 200 ms)
     await expect(page.getByTestId('hp12c-visor')).toHaveText('7');
     const vib = await page.evaluate(() => (window as unknown as { __vib: unknown[] }).__vib);
-    expect(vib).toEqual([10]);
+    expect(vib).toEqual([25]);
     await expect(tecla7).toHaveClass(/hp-toque/);
     const verde = await tecla7.evaluate((el) => {
       const o = getComputedStyle(el, '::after');
@@ -54,6 +54,20 @@ test.describe('Etapa 14 · toque (tátil + realce verde)', () => {
     await tecla7.dispatchEvent('click');
     await expect(page.getByTestId('hp12c-visor')).toHaveText('7');
     const vib2 = await page.evaluate(() => (window as unknown as { __vib: unknown[] }).__vib);
-    expect(vib2).toEqual([10]);
+    expect(vib2).toEqual([25]);
+  });
+
+  test('toque real (tap) em Chromium mobile emulado dispara vibrate(25)', async ({ page }) => {
+    // .tap() gera um gesto confiável (pointerdown → pointerup). No Chrome Android o
+    // vibrate só é aceito após ativação; o app tenta no pointerdown e, se falhar, no pointerup.
+    await entrar(page);
+    const tecla7 = page.locator('[data-tecla="7"]');
+    await tecla7.tap();
+    await expect(page.getByTestId('hp12c-visor')).toHaveText('7');
+    const vib = await page.evaluate(() => (window as unknown as { __vib: unknown[] }).__vib);
+    expect(vib.length, `vibrate não disparou no tap: ${JSON.stringify(vib)}`).toBeGreaterThanOrEqual(1);
+    expect(vib[0]).toBe(25);
+    // um toque = uma vibração (o retry do pointerup não duplica se o pointerdown já vingou)
+    expect(vib.filter((x) => x === 25).length).toBe(1);
   });
 });

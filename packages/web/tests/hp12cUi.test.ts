@@ -27,11 +27,30 @@ describe('layout 12C', () => {
     expect(ids).not.toContain('END');
     expect(ids).not.toContain('12x');
   });
+  it('legendas g das teclas numéricas seguem a HP 12C (1=x̂,r, 2=ŷ,r, 6=x̄w)', () => {
+    const gDe = (id: string) => TECLAS.find(t => t.id === id)?.g;
+    expect(gDe('7')).toBe('BEG');
+    expect(gDe('8')).toBe('END');
+    expect(gDe('9')).toBe('MEM');
+    expect(gDe('4')).toBe('D.MY');
+    expect(gDe('5')).toBe('M.DY');
+    expect(gDe('6')).toBe('x̄w');
+    expect(gDe('1')).toBe('x̂,r');
+    expect(gDe('2')).toBe('ŷ,r');
+    expect(gDe('3')).toBe('n!');
+    expect(gDe('0')).toBe('x̄');
+    expect(gDe('dot')).toBe('s');
+    expect(gDe('sigma')).toBe('Σ−');
+    // mapeamento no motor: g+1 estima x, g+2 estima y, g+6 média ponderada
+    expect(estadoApos('g', '1')).toBe(estadoApos('XR'));
+    expect(estadoApos('g', '2')).toBe(estadoApos('YR'));
+    expect(estadoApos('g', '6')).toBe(estadoApos('XW'));
+  });
   it('legendas f/g implementadas = função que o motor executa (f+tecla ≡ código direto da legenda)', () => {
     const DIRETO: Record<string, string> = {
       AMORT: 'AMORT', NPV: 'NPV', RND: 'RND', IRR: 'IRR', SL: 'SL', SOYD: 'SOYD', DB: 'DB', 'Σ': 'CLEAR_SIGMA', REG: 'CLEAR_REG', FIN: 'CLEAR_FIN',
       '12×': '12x', '12÷': '12÷', CF0: 'CF0', CFj: 'CFj', Nj: 'Nj', BEG: 'BEG', END: 'END', 'D.MY': 'D.MY', 'M.DY': 'M.DY', 'ΔDYS': 'DDYS', DATE: 'DATE',
-      '√x': '√x', 'eˣ': 'e^x', LN: 'LN', FRAC: 'FRAC', INTG: 'INTG', 'x̄': 'MEDIA', s: 'DESVIO', 'ŷ,r': 'YR', 'x̄w': 'XW', 'n!': 'FAT', 'Σ−': 'SIGMA-', LSTx: 'LSTx',
+      '√x': '√x', 'eˣ': 'e^x', LN: 'LN', FRAC: 'FRAC', INTG: 'INTG', 'x̄': 'MEDIA', s: 'DESVIO', 'x̂,r': 'XR', 'ŷ,r': 'YR', 'x̄w': 'XW', 'n!': 'FAT', 'Σ−': 'SIGMA-', LSTx: 'LSTx',
     };
     let conferidas = 0;
     for (const t of TECLAS) {
@@ -55,7 +74,7 @@ describe('layout 12C', () => {
     const gPend = TECLAS.filter(t => t.gEmBreve).map(t => t.g);
     expect(fPend).toEqual(expect.arrayContaining(['INT', 'PRICE', 'YTM', 'P/R', 'PRGM']));
     expect(gPend).toEqual(expect.arrayContaining(['MEM', 'PSE', 'BST', 'GTO', 'x≤y', 'x=0']));
-    expect(TECLAS.filter(t => t.emBreve).map(t => t.id).sort()).toEqual(['ON', 'SST', 'rs']);
+    expect(TECLAS.filter(t => t.emBreve).map(t => t.id).sort()).toEqual(['SST', 'rs']);
     const prep = ['5', 'ENTER', '3', 'ENTER', '2'];
     const base = estadoApos(...prep);
     // f+INT (tecla i): prefixo some e o estado (exceto f) não executa juros/INT inventado
@@ -82,10 +101,10 @@ describe('fluxo pela UI = motor', () => {
   it('2 ENTER 3 + = 5 e TVM 100000 PV, 1 i, 360 n → PMT', () => {
     const c = new Calculadora12C();
     ['2', 'ENTER', '3', '+'].forEach(k => c.tecla(k));
-    expect(c.estado().display).toBe('5,00');
+    expect(c.estado().display).toBe('5.00');
     const d = new Calculadora12C();
     ['1', '0', '0', '0', '0', '0', 'PV', '1', 'i', '3', '6', '0', 'n', 'PMT'].forEach(k => d.tecla(k));
-    expect(d.estado().display).toBe('-1.028,61');
+    expect(d.estado().display).toBe('-1,028.61');
   });
   it('propriedade: serializar/restaurar após qualquer sequência de teclas dá o mesmo visor (persistência local)', () => {
     const cods = TECLAS.map(t => t.codigo);

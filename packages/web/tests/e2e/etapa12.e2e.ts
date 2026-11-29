@@ -128,15 +128,15 @@ test.describe('Etapa 12 · 12C em paisagem 844x390', () => {
     await tocar(page, '1', '0', '0', '0', '0', '0', 'PV', '1', 'i', '3', '6', '0', 'n', 'PMT');
     const core = new Calculadora12C();
     ['1', '0', '0', '0', '0', '0', 'PV', '1', 'i', '3', '6', '0', 'n', 'PMT'].forEach((k) => core.tecla(k));
-    expect(core.estado().display).toBe('-1.028,61');
+    expect(core.estado().display).toBe('-1,028.61');
     await expect(visor(page)).toHaveText(core.estado().display);
     await expect(page.locator('[data-ind="FIX"]')).toHaveText('FIX 2');
   });
 
-  test('RPN: 2 ENTER 3 + = 5,00; f/g acendem indicadores; erro aparece', async ({ page }) => {
+  test('RPN: 2 ENTER 3 + = 5.00; f/g acendem indicadores; erro aparece', async ({ page }) => {
     await entrar(page);
     await tocar(page, '2', 'ENTER', '3', 'add');
-    await expect(visor(page)).toHaveText('5,00');
+    await expect(visor(page)).toHaveText('5.00');
     await tocar(page, 'f');
     await expect(page.locator('[data-ind="f"]')).toHaveAttribute('data-on', 'true');
     await tocar(page, 'g');
@@ -156,11 +156,11 @@ test.describe('Etapa 12 · 12C em paisagem 844x390', () => {
     await page.keyboard.press('Enter');
     await page.keyboard.type('3');
     await page.keyboard.type('+');
-    await expect(visor(page)).toHaveText('5,00');
-    await expect(page.getByTestId('hp12c-anuncio')).toHaveText(/^Visor 5,00\. pagamentos no fim, END, FIX 2\./);
+    await expect(visor(page)).toHaveText('5.00');
+    await expect(page.getByTestId('hp12c-anuncio')).toHaveText(/^Visor 5.00\. pagamentos no fim, END, FIX 2\./);
     expect(await page.getByTestId('hp12c-anuncio').getAttribute('aria-live')).toBe('polite');
     await page.keyboard.press('Backspace');
-    await expect(visor(page)).toHaveText('0,00');
+    await expect(visor(page)).toHaveText('0.00');
   });
 
   test('cada tecla tem aria-label; o estado persiste no aparelho (localStorage)', async ({ page }) => {

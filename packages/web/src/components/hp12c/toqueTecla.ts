@@ -8,8 +8,8 @@
 export const DURACAO_TOQUE_MS = 200;
 /** Tempo que a classe fica ligada para o verde aparecer (o fade é o CSS). */
 export const HOLD_TOQUE_MS = 32;
-/** Duração pedida do tátil (hapticoToque usa o mesmo valor). */
-export const VIBRACAO_TOQUE_MS = 10;
+/** Duração do tátil (fonte de verdade: haptico.ts, 20–30 ms). */
+export { VIBRACAO_TOQUE_MS } from '@/lib/haptico';
 export const CLASSE_TOQUE = 'hp-toque';
 
 export function movimentoReduzido(): boolean {
@@ -42,6 +42,23 @@ export function aoPointerDownTecla(e: { button: number; currentTarget: HTMLEleme
   if (e.button !== 0) return false;
   e.currentTarget.dataset.hpTratado = '1';
   return true;
+}
+
+/**
+ * Se o pointerdown não conseguiu vibrar (Chrome Android só autoriza em
+ * pointerup/click/touchend), tenta de novo neste gesto de ativação.
+ */
+export function aoPointerUpTecla(e: { button: number; currentTarget: HTMLElement }, vibrar: () => boolean): void {
+  if (e.button !== 0) return;
+  if (e.currentTarget.dataset.hpVib === '0') {
+    vibrar();
+    e.currentTarget.dataset.hpVib = '1';
+  }
+}
+
+/** Marca se o vibrate do pointerdown vingou, para o pointerup saber se precisa tentar de novo. */
+export function marcarVibDoPointerDown(el: HTMLElement, ok: boolean): void {
+  el.dataset.hpVib = ok ? '1' : '0';
 }
 
 /**

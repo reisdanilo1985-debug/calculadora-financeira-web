@@ -70,18 +70,28 @@ describe('HP12C — pilha, aritmética e stack lift', () => {
     expect(X(nova('80 ENTER 20 %T'))).toBe(25);
     expect(X(nova('100 ENTER 80 Δ%'))).toBe(-20);
   });
-  it('entrada de dígitos, CHS, EEX e exibição pt-BR / FIX', () => {
+  it('entrada de dígitos, CHS, EEX e exibição no padrão HP / FIX', () => {
     const c = nova('1234.5');
-    expect(c.estado().display).toBe('1.234,5');
+    expect(c.estado().display).toBe('1,234.5');
     expect(c.estado().entrando).toBe(true);
     c.tecla('CHS');
     expect(X(c)).toBe(-1234.5);
     expect(nova('1 EEX 3').estado().pilha.x).toBe('1000');
     expect(nova('1 EEX 3 CHS').estado().pilha.x).toBe('0.001');
-    expect(nova('1234.5678 ENTER').estado().display).toBe('1.234,57');
-    expect(nova('f 4 1 ENTER 3 /').estado().display).toBe('0,3333');
+    expect(nova('1234.5678 ENTER').estado().display).toBe('1,234.57');
+    expect(nova('f 4 1 ENTER 3 /').estado().display).toBe('0.3333');
     expect(nova('f 0 2.5 ENTER').estado().display).toBe('3');
     expect(nova('12345678901 ENTER').estado().pilha.x).toBe('1234567890'); // limite de 10 dígitos
+    expect(nova('100 ENTER').estado().display).toBe('100.00');
+    expect(nova('100 ENTER').estado().formatoDecimal).toBe('HP');
+    const br = nova('100 ENTER ON .');
+    expect(br.estado().formatoDecimal).toBe('BR');
+    expect(br.estado().display).toBe('100,00');
+    br.tecla('ON'); br.tecla('.');
+    expect(br.estado().formatoDecimal).toBe('HP');
+    expect(br.estado().display).toBe('100.00');
+    const tvmBr = nova('100000 PV 1 i 360 n PMT ON .');
+    expect(tvmBr.estado().display).toBe('-1.028,61');
   });
   it('erros de matemática: Error 0, pilha preservada, qualquer tecla limpa', () => {
     const c = nova('1 ENTER 0 /');
@@ -111,7 +121,7 @@ describe('HP12C — TVM', () => {
   it('financiamento 100000, 1% a.m., 360 → PMT (END e BEG)', () => {
     const c = nova('100000 PV 1 i 360 n PMT');
     perto(X(c), fx.pmt_end);
-    expect(c.estado().display).toBe('-1.028,61');
+    expect(c.estado().display).toBe('-1,028.61');
     perto(X(nova('g 7 100000 PV 1 i 360 n PMT')), fx.pmt_beg);
   });
   it('FV e PV em END/BEG', () => {
@@ -197,7 +207,7 @@ describe('HP12C — amortização, datas, depreciação, estatística', () => {
   it('AMORT 12 parcelas (END/BEG) = juros, principal e saldo independentes', () => {
     const prep = '100000 PV 1 i 360 n PMT CLx 12 f n';
     const c = nova(prep);
-    expect(c.estado().display).toBe('-11.980,47');
+    expect(c.estado().display).toBe('-11,980.47');
     expect(X(c)).toBe(Number(fx.amort12_end[0]));
     expect(Y(c)).toBeCloseTo(Number(fr.amort_end[1]), 5); // etapa 13: PMT/principal/saldo ao mostrador
     expect(Number(c.estado().tvm.pv)).toBeCloseTo(Number(fr.amort_end[2]), 4);
@@ -234,7 +244,7 @@ describe('HP12C — amortização, datas, depreciação, estatística', () => {
     expect([X(d), Y(d)]).toEqual(fx.dep_db.map(Number));
     expect(nova(base + ' 6 f %T').estado().erro?.codigo).toBe(0);
   });
-  it('estatística: Σ+, x̄, s, ŷ,r', () => {
+  it('estatística: Σ+, x̄, s, ŷ,r, x̂,r, x̄w (g 2 / g 1 / g 6 como na 12C)', () => {
     const c = new Calculadora12C();
     fx.est.xs.forEach((x, k) => teclas(c, `${fx.est.ys[k]} ENTER ${x} g +`));
     expect(X(c)).toBe(5);
@@ -243,9 +253,16 @@ describe('HP12C — amortização, datas, depreciação, estatística', () => {
     teclas(c, 'g .');
     expect(X(c)).toBeCloseTo(fx.est.sx, 9);
     expect(Y(c)).toBeCloseTo(fx.est.sy, 9);
-    teclas(c, '6 g 1');
+    teclas(c, '6 g 2'); // ŷ,r na tecla 2: estimativa de y dado x=6
     expect(X(c)).toBeCloseTo(fx.est.yhat6, 8);
     expect(Y(c)).toBeCloseTo(fx.est.r, 8);
+    teclas(c, `${fx.est.ym} g 1`); // x̂,r na tecla 1: estimativa de x dado y=ȳ → x̄
+    expect(X(c)).toBeCloseTo(fx.est.xm, 8);
+    expect(Y(c)).toBeCloseTo(fx.est.r, 8);
+    teclas(c, 'g 6'); // x̄w na tecla 6
+    const sxy = fx.est.xs.reduce((a, x, k) => a + x * fx.est.ys[k], 0);
+    const sy = fx.est.ys.reduce((a, y) => a + y, 0);
+    expect(X(c)).toBeCloseTo(sxy / sy, 8);
     teclas(c, 'f SST'); // CLEAR Σ, na tecla SST como na 12C
     expect(c.estado().registradores[1]).toBe('0');
     expect(nova('g 0').estado().erro?.codigo).toBe(2);

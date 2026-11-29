@@ -36,6 +36,20 @@ export function regressao(s: Somas, x: Dec): { yEst: Dec; r: Dec } {
   return { yEst: A.plus(B.times(x)), r: num.div(dx.times(dy).sqrt()) };
 }
 
+/** Regressão linear invertida: devolve x̂(y) e o coeficiente de correlação r. */
+export function regressaoX(s: Somas, y: Dec): { xEst: Dec; r: Dec } {
+  const [n, sx, sxx, sy, syy, sxy] = s;
+  if (n.lt(2)) throw new ErroHP(2);
+  const dx = n.times(sxx).minus(sx.times(sx));
+  const dy = n.times(syy).minus(sy.times(sy));
+  if (dx.lte(0) || dy.lte(0)) throw new ErroHP(2);
+  const num = n.times(sxy).minus(sx.times(sy));
+  const Bp = num.div(dy); // x = A' + B'·y
+  if (Bp.isZero()) throw new ErroHP(2);
+  const Ap = sx.minus(Bp.times(sy)).div(n);
+  return { xEst: Ap.plus(Bp.times(y)), r: num.div(dx.times(dy).sqrt()) };
+}
+
 /** Média ponderada x̄w = Σxy / Σy. */
 export function mediaPonderada(s: Somas): Dec {
   if (s[3].isZero()) throw new ErroHP(2);
