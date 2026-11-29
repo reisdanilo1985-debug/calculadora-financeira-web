@@ -74,13 +74,13 @@ function GireOverlay({ onRetrato, onSair, refEl }: { onRetrato: () => void; onSa
 }
 
 
-/** Grade 8 faixas (legenda f + tecla) × 4 linhas. ENTER ocupa as teclas das linhas 3 e 4. */
+/** Grade 10 faixas (legenda, tecla, e colchete nas linhas 2 e 3). ENTER ocupa as teclas das linhas 3 e 4. */
 function posicaoTecla(t: Tecla, i: number): React.CSSProperties {
-  if (t.alta) return { gridColumn: 6, gridRow: '6 / span 3' };
+  if (t.alta) return { gridColumn: 6, gridRow: '8 / span 3' };
   const linha = i < 10 ? 0 : i < 20 ? 1 : i < 30 ? 2 : 3;
   const naLinha = linha < 3 ? i % 10 : i - 30; // L4: 9 teclas (ENTER já ocupou a col. 6)
   const col = linha < 3 ? naLinha + 1 : (naLinha < 5 ? naLinha + 1 : naLinha + 2);
-  return { gridColumn: col, gridRow: [2, 4, 6, 8][linha] };
+  return { gridColumn: col, gridRow: [2, 5, 8, 10][linha] };
 }
 
 const PASSOS = [
@@ -266,26 +266,32 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
               <span key={l} className="hp-leg hp-leg-f">{l}</span>
             ))}
           </div>
-          <div className="hp-legs hp-legs-2">
-            <div className="hp-grupo" style={{ gridColumn: '1 / 3' }}>
-              <span className="hp-grupo-nome">BOND</span>
-              <div className="hp-grupo-legs"><span className="hp-leg hp-leg-f">PRICE</span><span className="hp-leg hp-leg-f">YTM</span></div>
+          <div className="hp-colchetes hp-colchetes-2" aria-hidden="true">
+            <div className="hp-colchete" data-colchete="BOND" style={{ gridColumn: '1 / 3' }}>
+              <span className="hp-colchete-linha" />
+              <span className="hp-colchete-nome">BOND</span>
             </div>
-            <div className="hp-grupo" style={{ gridColumn: '3 / 6' }}>
-              <span className="hp-grupo-nome">DEPRECIATION</span>
-              <div className="hp-grupo-legs"><span className="hp-leg hp-leg-f">SL</span><span className="hp-leg hp-leg-f">SOYD</span><span className="hp-leg hp-leg-f">DB</span></div>
+            <div className="hp-colchete" data-colchete="DEPRECIATION" style={{ gridColumn: '3 / 6' }}>
+              <span className="hp-colchete-linha" />
+              <span className="hp-colchete-nome">DEPRECIATION</span>
+            </div>
+          </div>
+          <div className="hp-legs hp-legs-2">
+            {['PRICE', 'YTM', 'SL', 'SOYD', 'DB'].map((l, i) => (
+              <span key={l} className="hp-leg hp-leg-f" style={{ gridColumn: i + 1 }}>{l}</span>
+            ))}
+          </div>
+          <div className="hp-colchetes hp-colchetes-3" aria-hidden="true">
+            <div className="hp-colchete" data-colchete="CLEAR" style={{ gridColumn: '2 / 7' }}>
+              <span className="hp-colchete-linha" />
+              <span className="hp-colchete-nome">CLEAR</span>
             </div>
           </div>
           <div className="hp-legs hp-legs-3">
             <span className="hp-leg hp-leg-f hp-leg-pr" style={{ gridColumn: 1 }}>P/R</span>
-            <div className="hp-grupo hp-grupo-clear" style={{ gridColumn: '2 / 7' }}>
-              <span className="hp-grupo-nome">CLEAR</span>
-              <div className="hp-grupo-legs">
-                {['Σ', 'PRGM', 'FIN', 'REG', 'PREFIX'].map((l) => (
-                  <span key={l} className="hp-leg hp-leg-f">{l}</span>
-                ))}
-              </div>
-            </div>
+            {['Σ', 'PRGM', 'FIN', 'REG', 'PREFIX'].map((l, i) => (
+              <span key={l} className="hp-leg hp-leg-f" style={{ gridColumn: i + 2 }}>{l}</span>
+            ))}
           </div>
           <div className="hp-legs hp-legs-4" aria-hidden="true" />
           {TECLAS.map((t, i) => (

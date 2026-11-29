@@ -128,6 +128,60 @@ test.describe('Etapa 12 · 12C em paisagem 844x390', () => {
     expect(cores[1]).toBe('rgb(95, 184, 230)');
   });
 
+  test('colchetes BOND/DEPRECIATION/CLEAR centrados sobre o grupo, sem sobrepor legendas', async ({ page }) => {
+    await entrar(page);
+    const r = await page.evaluate(() => {
+      const box = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { l: r.left, r: r.right, t: r.top, b: r.bottom, cx: (r.left + r.right) / 2, w: r.width, h: r.height };
+      };
+      const overlap = (a: { l: number; r: number; t: number; b: number }, b: { l: number; r: number; t: number; b: number }) =>
+        a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+      const nome = (id: string) => {
+        const el = document.querySelector(`[data-colchete="${id}"] .hp-colchete-nome`);
+        const linha = document.querySelector(`[data-colchete="${id}"]`);
+        return { id, ...(el ? box(el) : { l: 0, r: 0, t: 0, b: 0, cx: 0, w: 0, h: 0 }), fs: el ? parseFloat(getComputedStyle(el).fontSize) : 0, grupo: linha ? box(linha) : null };
+      };
+      const cell = (id: string) => box(document.querySelector(`[data-tecla="${id}"]`)!);
+      const nomes = ['BOND', 'DEPRECIATION', 'CLEAR'].map(nome);
+      const legendas = [...document.querySelectorAll('.hp-leg-f, .hp-leg-g')].filter((e) => (e.textContent || '').trim()).map((e) => ({ t: (e.textContent || '').trim(), ...box(e), fs: parseFloat(getComputedStyle(e).fontSize) }));
+      const faces = [...document.querySelectorAll('.hp-tecla-face')].map((e) => box(e));
+      const choques: string[] = [];
+      for (const n of nomes) {
+        for (const L of legendas) {
+          if (overlap(n, L)) choques.push(`${n.id} × ${L.t}`);
+        }
+        for (const [i, f] of faces.entries()) {
+          if (overlap(n, f)) choques.push(`${n.id} × face#${i}`);
+        }
+      }
+      const mid = (a: { l: number; r: number }, b: { l: number; r: number }) => (Math.min(a.l, b.l) + Math.max(a.r, b.r)) / 2;
+      const ypx = cell('ypx'); const inv = cell('inv');
+      const pt = cell('pt'); const pc = cell('pc');
+      const sst = cell('SST'); const enter = cell('ENTER');
+      const fEl = document.querySelector('.hp-legs .hp-leg-f');
+      return {
+        choques,
+        nomes: nomes.map((n) => ({ id: n.id, cx: n.cx, w: n.w, h: n.h, fs: n.fs, gl: n.grupo?.l, gr: n.grupo?.r, gc: n.grupo ? (n.grupo.l + n.grupo.r) / 2 : 0 })),
+        alvo: {
+          BOND: mid(ypx, inv),
+          DEPRECIATION: mid(pt, pc),
+          CLEAR: mid(sst, enter),
+        },
+        fonteF: fEl ? parseFloat(getComputedStyle(fEl).fontSize) : 0,
+      };
+    });
+    expect(r.choques, `sobreposição: ${r.choques.join(', ')}`).toEqual([]);
+    for (const n of r.nomes) {
+      expect(n.fs, `${n.id} deve ter o mesmo corpo das legendas f`).toBeGreaterThanOrEqual(12);
+      expect(Math.abs(n.fs - r.fonteF), `${n.id} fonte ${n.fs} vs f ${r.fonteF}`).toBeLessThanOrEqual(0.5);
+      // centrado no colchete (a linha do grupo) e no conjunto de colunas correspondente
+      expect(Math.abs(n.cx - n.gc), `${n.id} não está no centro do colchete`).toBeLessThanOrEqual(3);
+      const alvo = r.alvo[n.id as 'BOND' | 'DEPRECIATION' | 'CLEAR'];
+      expect(Math.abs(n.cx - alvo), `${n.id} cx=${n.cx.toFixed(1)} alvo=${alvo.toFixed(1)}`).toBeLessThanOrEqual(8);
+    }
+  });
+
   test('toque de entrada dispara tela cheia e depois lock landscape; sair desfaz', async ({ page }) => {
     await entrar(page);
     expect(await chamadas(page)).toEqual(['fs', 'lock:landscape']);
