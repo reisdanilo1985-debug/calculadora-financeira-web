@@ -16,23 +16,51 @@ describe('layout 12C', () => {
     expect(TECLAS.find(t => t.id === 'n')!.aria).toBe('n, tempo (número de períodos)');
     expect(TECLAS.find(t => t.id === 'PMT')!.aria).toBe('PMT, pagamento');
   });
-  it('legenda f/g exibida = função que o motor executa (f+tecla ≡ código direto da legenda)', () => {
+  it('layout físico 10×4 na ordem da 12C (R/S, SST e ON visíveis; sem BEG/END/12× na linha 4)', () => {
+    const ids = TECLAS.filter(t => !t.alta).map(t => t.id);
+    const enter = TECLAS.find(t => t.alta)!;
+    expect(enter.id).toBe('ENTER');
+    expect(TECLAS.slice(0, 10).map(t => t.rotulo)).toEqual(['n', 'i', 'PV', 'PMT', 'FV', 'CHS', '7', '8', '9', '÷']);
+    expect(TECLAS.slice(20, 26).map(t => t.rotulo)).toEqual(['R/S', 'SST', 'R↓', 'x↔y', 'CLx', 'ENTER']);
+    expect(TECLAS.slice(30, 35).map(t => t.rotulo)).toEqual(['ON', 'f', 'g', 'STO', 'RCL']);
+    expect(ids).not.toContain('BEG');
+    expect(ids).not.toContain('END');
+    expect(ids).not.toContain('12x');
+  });
+  it('legendas f/g implementadas = função que o motor executa (f+tecla ≡ código direto da legenda)', () => {
     const DIRETO: Record<string, string> = {
-      AMORT: 'AMORT', NPV: 'NPV', RND: 'RND', IRR: 'IRR', SL: 'SL', SOYD: 'SOYD', DB: 'DB', 'CLΣ': 'CLEAR_SIGMA', REG: 'CLEAR_REG', FIN: 'CLEAR_FIN',
+      AMORT: 'AMORT', NPV: 'NPV', RND: 'RND', IRR: 'IRR', SL: 'SL', SOYD: 'SOYD', DB: 'DB', 'Σ': 'CLEAR_SIGMA', REG: 'CLEAR_REG', FIN: 'CLEAR_FIN',
       '12×': '12x', '12÷': '12÷', CF0: 'CF0', CFj: 'CFj', Nj: 'Nj', BEG: 'BEG', END: 'END', 'D.MY': 'D.MY', 'M.DY': 'M.DY', 'ΔDYS': 'DDYS', DATE: 'DATE',
       '√x': '√x', 'eˣ': 'e^x', LN: 'LN', FRAC: 'FRAC', INTG: 'INTG', 'x̄': 'MEDIA', s: 'DESVIO', 'ŷ,r': 'YR', 'x̄w': 'XW', 'n!': 'FAT', 'Σ−': 'SIGMA-', LSTx: 'LSTx',
     };
+    let conferidas = 0;
     for (const t of TECLAS) {
-      // um valor em x para as funções não falharem por falta de operando
       const prep = ['5', 'ENTER', '3', 'ENTER', '2'];
-      if (t.f) expect(DIRETO[t.f], `legenda f ${t.f}`).toBeDefined();
-      if (t.g) expect(DIRETO[t.g], `legenda g ${t.g}`).toBeDefined();
-      if (t.f) expect(estadoApos(...prep, 'f', t.codigo), `f ${t.id}`).toBe(estadoApos(...prep, DIRETO[t.f]));
-      if (t.g) {
+      if (t.f && !t.fEmBreve) {
+        expect(DIRETO[t.f], `legenda f ${t.f}`).toBeDefined();
+        expect(estadoApos(...prep, 'f', t.codigo), `f ${t.id}`).toBe(estadoApos(...prep, DIRETO[t.f]));
+        conferidas += 1;
+      }
+      if (t.g && !t.gEmBreve) {
+        expect(DIRETO[t.g], `legenda g ${t.g}`).toBeDefined();
         const cod = t.codigoG ?? t.codigo;
         expect(estadoApos(...prep, 'g', cod), `g ${t.id}`).toBe(estadoApos(...prep, DIRETO[t.g]));
+        conferidas += 1;
       }
     }
+    expect(conferidas).toBeGreaterThanOrEqual(30);
+  });
+  it('legendas ainda não no motor estão visíveis e marcadas (o toque não executa outra função no lugar)', () => {
+    const fPend = TECLAS.filter(t => t.fEmBreve).map(t => t.f);
+    const gPend = TECLAS.filter(t => t.gEmBreve).map(t => t.g);
+    expect(fPend).toEqual(expect.arrayContaining(['INT', 'PRICE', 'YTM', 'P/R', 'PRGM']));
+    expect(gPend).toEqual(expect.arrayContaining(['MEM', 'PSE', 'BST', 'GTO', 'x≤y', 'x=0']));
+    expect(TECLAS.filter(t => t.emBreve).map(t => t.id).sort()).toEqual(['ON', 'SST', 'rs']);
+    const prep = ['5', 'ENTER', '3', 'ENTER', '2'];
+    const base = estadoApos(...prep);
+    // f+INT (tecla i): prefixo some e o estado (exceto f) não executa juros/INT inventado
+    const apos = estadoApos(...prep, 'f', 'i');
+    expect(apos).toBe(base); // motor só limpa o prefixo
   });
 });
 

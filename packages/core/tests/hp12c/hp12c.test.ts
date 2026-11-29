@@ -246,7 +246,7 @@ describe('HP12C — amortização, datas, depreciação, estatística', () => {
     teclas(c, '6 g 1');
     expect(X(c)).toBeCloseTo(fx.est.yhat6, 8);
     expect(Y(c)).toBeCloseTo(fx.est.r, 8);
-    teclas(c, 'f x<>y');
+    teclas(c, 'f SST'); // CLEAR Σ, na tecla SST como na 12C
     expect(c.estado().registradores[1]).toBe('0');
     expect(nova('g 0').estado().erro?.codigo).toBe(2);
   });

@@ -78,16 +78,17 @@ const ALIAS: Record<string, string> = {
 const FISICAS = new Set([
   '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '+', '-', '*', '/', 'CHS', 'EEX', 'ENTER',
   'CLx', 'x<>y', 'R↓', '1/x', 'y^x', '%', 'Δ%', '%T', 'n', 'i', 'PV', 'PMT', 'FV', 'STO', 'RCL',
+  'SST', 'R/S', 'ON',
 ]);
 const MAPA_F: Record<string, string> = {
   n: 'AMORT', PV: 'NPV', PMT: 'RND', FV: 'IRR', '%T': 'SL', 'Δ%': 'SOYD', '%': 'DB',
-  'x<>y': 'CLEAR_SIGMA', CLx: 'CLEAR_REG', EEX: 'CLEAR_FIN',
+  SST: 'CLEAR_SIGMA', 'x<>y': 'CLEAR_FIN', CLx: 'CLEAR_REG',
 };
 const MAPA_G: Record<string, string> = {
   n: '12x', i: '12÷', PV: 'CF0', PMT: 'CFj', FV: 'Nj', '7': 'BEG', '8': 'END', '4': 'D.MY',
   '5': 'M.DY', EEX: 'DDYS', CHS: 'DATE', 'y^x': '√x', '1/x': 'e^x', '%T': 'LN', 'Δ%': 'FRAC',
   '%': 'INTG', '0': 'MEDIA', '.': 'DESVIO', '1': 'YR', '2': 'XW', '3': 'FAT', '+': 'SIGMA+',
-  '-': 'SIGMA-', CLx: 'LSTx',
+  '-': 'SIGMA-', ENTER: 'LSTx',
 };
 const VARS_TVM: VarTVM[] = ['n', 'i', 'PV', 'PMT', 'FV'].map((v) => v.toLowerCase() as VarTVM);
 

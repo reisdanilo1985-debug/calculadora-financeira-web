@@ -70,10 +70,10 @@ test.describe('Etapa 12 · 12C em paisagem 844x390', () => {
     expect(m.visorH).toBeLessThanOrEqual(64);
     expect(m.cortes).toEqual([]);
     expect(m.fonte).toBeGreaterThanOrEqual(12);
-    // legendas f (âmbar) e g (cinza-azulado) com cores próprias
+    // legendas f (laranja) e g (azul-claro) com cores próprias
     const cores = await page.evaluate(() => [document.querySelector('.hp-leg-f')!, document.querySelector('.hp-leg-g')!].map((e) => getComputedStyle(e).color));
-    expect(cores[0]).toBe('rgb(255, 178, 36)');
-    expect(cores[1]).not.toBe(cores[0]);
+    expect(cores[0]).toBe('rgb(232, 120, 34)');
+    expect(cores[1]).toBe('rgb(95, 184, 230)');
   });
 
   test('toque de entrada dispara tela cheia e depois lock landscape; sair desfaz', async ({ page }) => {
@@ -144,7 +144,7 @@ test.describe('Etapa 12 · 12C em paisagem 844x390', () => {
     await expect(page.locator('[data-ind="f"]')).toHaveAttribute('data-on', 'false');
     await tocar(page, '8'); // g 8 = END; g 7 = BEG
     await tocar(page, 'g', '7');
-    await expect(page.locator('[data-ind="BEG"]')).toHaveAttribute('data-on', 'true');
+    await expect(page.locator('[data-ind="BEGIN"]')).toHaveAttribute('data-on', 'true');
     await tocar(page, 'CLx', '0', 'div'); // x/0 → Error 0
     await tocar(page, 'ENTER', '0', 'div');
     await expect(visor(page)).toHaveText(/Error \d/);

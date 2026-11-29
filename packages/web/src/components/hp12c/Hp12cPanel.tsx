@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/button';
 import { useModoPaisagem } from '@/hooks/useModoPaisagem';
 import { hapticoToque } from '@/lib/haptico';
 import { Icone12C } from './Icone12C';
-import { TECLAS, codigoDoTeclado, rotuloAria, type Tecla } from './teclas';
+import { TECLAS, codigoDoTeclado, rotuloAria, toqueEmBreve, type Tecla } from './teclas';
 import { aoClickTecla, aoPointerDownTecla, agendaFimDoToque, CLASSE_TOQUE, HOLD_TOQUE_MS } from './toqueTecla';
+import { Visor7seg } from './Visor7seg';
 
 const CHAVE = 'hp12c:estado:v1';
 
@@ -138,20 +139,30 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
   const gireRef = React.useRef<HTMLDivElement | null>(null);
   const [toqueId, setToqueId] = React.useState<string | null>(null);
   const toqueTimer = React.useRef(0);
+  const [aviso, setAviso] = React.useState<string | null>(null);
+  const avisoTimer = React.useRef(0);
 
   const iniciarToqueVisual = React.useCallback((id: string) => {
     setToqueId(id);
     agendaFimDoToque(toqueTimer, () => setToqueId(null), HOLD_TOQUE_MS);
   }, []);
 
+  const mostrarAviso = React.useCallback((txt: string) => {
+    setAviso(txt);
+    if (avisoTimer.current) window.clearTimeout(avisoTimer.current);
+    avisoTimer.current = window.setTimeout(() => setAviso(null), 1600);
+  }, []);
+
   const apertar = React.useCallback((t: Tecla) => {
     const calc = calcRef.current!;
-    const codigo = calc.estado().g && t.codigoG ? t.codigoG : t.codigo;
+    const antes = calc.estado();
+    const codigo = antes.g && t.codigoG ? t.codigoG : t.codigo;
     hapticoToque();
+    if (toqueEmBreve(t, antes.f, antes.g)) mostrarAviso('em breve');
     calc.tecla(codigo);
     guardar(calc);
     setSnap(calc.estado());
-  }, []);
+  }, [mostrarAviso]);
 
   const mostrando = modo.entrou;
   // Enquanto o pedido de tela cheia/trava está em andamento (ou a trava vingou) o aparelho está girando: sem aviso
@@ -213,25 +224,58 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
     <div ref={raizRef} tabIndex={-1} className="hp-raiz" data-hp12c data-tela-cheia={modo.telaCheia} aria-label="Calculadora 12C" role="region">
       <div ref={caixaRef} className="hp-caixa">
         <div className="hp-topo">
-          <div className="hp-visor" data-erro={!!snap.erro} aria-hidden="true">
-            <div className="hp-inds">
-              <Indicador id="f" ligado={snap.f}>f</Indicador>
-              <Indicador id="g" ligado={snap.g}>g</Indicador>
-              <Indicador id="BEG" ligado={snap.modo === 'BEG'}>BEG</Indicador>
-              <Indicador id="C" ligado={snap.c}>C</Indicador>
-              <span data-ind="FIX" data-on="true" className="hp-ind">FIX {snap.fix}</span>
+          <div className="hp-faixa">
+            <div className="hp-visor" data-erro={!!snap.erro}>
+              <div className="hp-inds" aria-hidden="true">
+                <Indicador id="f" ligado={snap.f}>f</Indicador>
+                <Indicador id="g" ligado={snap.g}>g</Indicador>
+                <Indicador id="BEGIN" ligado={snap.modo === 'BEG'}>BEGIN</Indicador>
+                <Indicador id="C" ligado={snap.c}>C</Indicador>
+                <Indicador id="D.MY" ligado={snap.formatoData === 'DMY'}>D.MY</Indicador>
+                <span data-ind="FIX" data-on="true" className="hp-ind">FIX {snap.fix}</span>
+              </div>
+              <div className="hp-valor" data-testid="hp12c-visor">
+                <span className="sr-only">{snap.display}</span>
+                <Visor7seg texto={snap.display} />
+              </div>
             </div>
-            <div className="hp-valor" data-testid="hp12c-visor">{snap.display}</div>
           </div>
           <div className="hp-barra">
-            <button type="button" className="hp-ico" onClick={() => setAjuda(true)} aria-label="Ajuda da 12C"><HelpCircle aria-hidden className="h-5 w-5" /></button>
+            <button type="button" className="hp-ico" onClick={() => setAjuda(true)} aria-label="Ajuda da 12C"><HelpCircle aria-hidden className="h-4 w-4" /></button>
             {!modo.telaCheia && (
-              <button type="button" className="hp-ico" onClick={() => { void modo.entrar(); }} aria-label="Tela cheia e girar"><Maximize2 aria-hidden className="h-5 w-5" /></button>
+              <button type="button" className="hp-ico" onClick={() => { void modo.entrar(); }} aria-label="Tela cheia e girar"><Maximize2 aria-hidden className="h-4 w-4" /></button>
             )}
-            <button type="button" className="hp-ico" onClick={sair} aria-label="Sair da 12C"><X aria-hidden className="h-5 w-5" /></button>
+            <button type="button" className="hp-ico" onClick={sair} aria-label="Sair da 12C"><X aria-hidden className="h-4 w-4" /></button>
           </div>
         </div>
-        <div className="hp-teclas" role="group" aria-label="Teclado da 12C">
+        {aviso && <div className="hp-breve" role="status">{aviso}</div>}
+        <div className="hp-teclado" role="group" aria-label="Teclado da 12C">
+          <div className="hp-legs hp-legs-1">
+            {['AMORT', 'INT', 'NPV', 'RND', 'IRR'].map((l) => (
+              <span key={l} className="hp-leg hp-leg-f">{l}</span>
+            ))}
+          </div>
+          <div className="hp-legs hp-legs-2">
+            <div className="hp-grupo" style={{ gridColumn: '1 / 3' }}>
+              <span className="hp-grupo-nome">BOND</span>
+              <div className="hp-grupo-legs"><span className="hp-leg hp-leg-f">PRICE</span><span className="hp-leg hp-leg-f">YTM</span></div>
+            </div>
+            <div className="hp-grupo" style={{ gridColumn: '3 / 6' }}>
+              <span className="hp-grupo-nome">DEPRECIATION</span>
+              <div className="hp-grupo-legs"><span className="hp-leg hp-leg-f">SL</span><span className="hp-leg hp-leg-f">SOYD</span><span className="hp-leg hp-leg-f">DB</span></div>
+            </div>
+          </div>
+          <div className="hp-legs hp-legs-3">
+            <span className="hp-leg hp-leg-f hp-leg-pr" style={{ gridColumn: 1 }}>P/R</span>
+            <div className="hp-grupo hp-grupo-clear" style={{ gridColumn: '2 / 7' }}>
+              <span className="hp-grupo-nome">CLEAR</span>
+              <div className="hp-grupo-legs">
+                {['Σ', 'PRGM', 'FIN', 'REG', 'PREFIX'].map((l) => (
+                  <span key={l} className="hp-leg hp-leg-f">{l}</span>
+                ))}
+              </div>
+            </div>
+          </div>
           {TECLAS.map(t => (
             <button
               key={t.id}
@@ -252,9 +296,17 @@ export function Hp12cPanel({ onSair }: { onSair: () => void }) {
               }}
               className={`hp-tecla ${t.alta ? 'hp-alta' : ''} ${toqueId === t.id ? CLASSE_TOQUE : ''}`}
             >
-              <span aria-hidden className="hp-leg hp-leg-f">{t.f ?? ''}</span>
-              <span aria-hidden className="hp-rot">{t.rotulo}</span>
-              <span aria-hidden className="hp-leg hp-leg-g">{t.g ?? ''}</span>
+              {t.alta ? (
+                <>
+                  <span aria-hidden className="hp-enter-letras">{'ENTER'.split('').map((c, i) => <span key={i}>{c}</span>)}</span>
+                  <span aria-hidden className="hp-leg hp-leg-g">{t.g}</span>
+                </>
+              ) : (
+                <>
+                  <span aria-hidden className="hp-rot">{t.rotulo}</span>
+                  <span aria-hidden className="hp-leg hp-leg-g">{t.g ?? ''}</span>
+                </>
+              )}
             </button>
           ))}
         </div>
