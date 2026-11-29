@@ -182,6 +182,8 @@ test.describe('Etapa 12 · 12C em paisagem 844x390', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog', { name: 'Como usar a 12C' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Fechar ajuda' })).toBeFocused(); // foco já dentro da ajuda
+    // Radix só trata o Esc depois do 2º render da camada (isHighestLayer); nesse ponto o conteúdo ganha pointer-events:auto
+    await expect(page.getByRole('dialog', { name: 'Como usar a 12C' })).toHaveCSS('pointer-events', 'auto');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Como usar a 12C' })).toHaveCount(0);
     await expect(visor(page)).toHaveText('42'); // o Esc que fechou a ajuda não vira CLx
