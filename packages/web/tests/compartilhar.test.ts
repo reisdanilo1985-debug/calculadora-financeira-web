@@ -4,7 +4,7 @@ import {
   LIMITE_LINK, deBase64Url, entradasLegiveis, compactarSnapshot, hashDoCalculo, lerCalculoDoHash, linkDoCalculo, paraBase64Url,
   semQuery, textoCompartilhamento,
 } from '../src/lib/compartilhar';
-import { SNAPSHOT_PADRAO, type FormSnapshot } from '../src/lib/snapshot';
+import { SNAPSHOT_PADRAO, projetarSnapshot, type FormSnapshot } from '../src/lib/snapshot';
 
 const base: FormSnapshot = {
   ...SNAPSHOT_PADRAO, amount: 100000, startDate: '2025-01-01', endDate: '2025-12-31', spreadMode: 'percentage', spreadValue: 110,
@@ -58,7 +58,7 @@ describe('link no hash', () => {
     expect(lerCalculoDoHash(q({ ...base, startDate: '<script>' }))).toBeNull();
   });
   it('ignora campos extras (não repassa nada além do esquema)', () => {
-    const lido = lerCalculoDoHash(`#/x?d=${paraBase64Url(JSON.stringify({ ...base, email: 'a@b.c' }))}`)!;
+    const lido = lerCalculoDoHash(`#/app/calculadora?s=1&t=${base.thesis}&d=${paraBase64Url(JSON.stringify({ ...base, email: 'a@b.c' }))}`)!;
     expect(lido.snapshot).not.toHaveProperty('email');
   });
   it('link de um cálculo típico cabe no limite', () => {
@@ -89,3 +89,74 @@ describe('o que será compartilhado', () => {
     expect(t.endsWith('https://x/#/app/calculadora?d=1')).toBe(true);
   });
 });
+
+describe('itens 8/9 da revisão: projeção mínima e validação do link', () => {
+  const sujo: FormSnapshot = {
+    ...base,
+    // sobras de outras teses que não podem vazar
+    dcfRows: [{ date: '2025-03-01', amount: '123456' }], discountRate: 9.9, remunerationRate: 7, numberOfPeriods: 99,
+    interestRate: 4.5, gracePeriodEndDate: '2025-06-01', perpBase: 'segredo', prefixedRate: 13.3,
+    amortRows: [{ date: '2025-06-01', amount: '-500', unit: 'R$' }, { date: '', amount: '', unit: 'R$' }],
+  };
+  const lerD = (h: string) => JSON.parse(deBase64Url(new URLSearchParams(h.slice(h.indexOf('?') + 1)).get('d')!));
+
+  it('o link leva só os campos da tese usada (CORRECAO_SIMPLES, spread %)', () => {
+    const d = lerD(hashDoCalculo(sujo, '1'));
+    expect(d.dcfRows).toEqual(SNAPSHOT_PADRAO.dcfRows);
+    expect(d.discountRate).toBeUndefined();
+    expect(d.remunerationRate).toBeUndefined();
+    expect(d.interestRate).toBe(0);
+    expect(d.perpBase).toBe('');
+    expect(d.prefixedRate).toBe(0); // indexador CDI: taxa pré-fixada não é usada
+    expect(d.amortRows).toEqual([{ date: '2025-06-01', amount: '-500', unit: 'R$' }]);
+    expect(d.amount).toBe(100000);
+  });
+
+  it('Fluxo Completo e Valor Presente: projeção por tese', () => {
+    const ff = projetarSnapshot({ ...sujo, thesis: 'FLUXO_COMPLETO' });
+    expect(ff.numberOfPeriods).toBe(99);
+    expect(ff.remunerationRate).toBe(7);
+    expect(ff.dcfRows).toEqual(SNAPSHOT_PADRAO.dcfRows);
+    expect(ff.endDate).toBe('');
+    const vp = projetarSnapshot({ ...sujo, thesis: 'VALOR_PRESENTE' });
+    expect(vp.dcfRows).toHaveLength(1);
+    expect(vp.amount).toBe(0);
+    expect(vp.perpBase).toBe(''); // sem perpetuidade
+  });
+
+  it('a prévia lista os valores compartilhados (fluxos e lançamentos), não só contagens', () => {
+    const txt = entradasLegiveis({ ...sujo, thesis: 'VALOR_PRESENTE' }).map(i => `${i.rotulo} ${i.valor}`).join('|');
+    expect(txt).toContain('123456');
+    expect(txt).not.toContain('segredo');
+    const t2 = entradasLegiveis(sujo).map(i => `${i.rotulo} ${i.valor}`).join('|');
+    expect(t2).toContain('-500');
+    expect(t2).not.toContain('123456');
+  });
+
+  it('o link não herda a query nem o hash da página de origem', () => {
+    const l = linkDoCalculo(base, 'https://app.exemplo/p?token=abc&utm=1#/app/cambio');
+    expect(l).toMatch(/^https:\/\/app\.exemplo\/p#\/app\/calculadora\?/);
+    expect(l).not.toContain('token');
+  });
+
+  it('recusa rota errada, versão de esquema desconhecida/ausente e tese que não bate', () => {
+    const h = hashDoCalculo(base, '1');
+    expect(lerCalculoDoHash(h)).not.toBeNull();
+    expect(lerCalculoDoHash(h.replace('#/app/calculadora', '#/app/cambio'))).toBeNull();
+    expect(lerCalculoDoHash(h.replace('s=1', 's=2'))).toBeNull();
+    expect(lerCalculoDoHash(h.replace('s=1&', ''))).toBeNull();
+    expect(lerCalculoDoHash(h.replace(`t=${base.thesis}`, 't=FLUXO_COMPLETO'))).toBeNull();
+  });
+
+  it('recusa datas inexistentes e limites de domínio (600 parcelas)', () => {
+    const q = (o: object) => `#/app/calculadora?s=1&t=${(o as FormSnapshot).thesis}&d=${paraBase64Url(JSON.stringify(o))}`;
+    expect(lerCalculoDoHash(q({ ...base, startDate: '2025-02-30' }))).toBeNull();
+    expect(lerCalculoDoHash(q({ ...base, endDate: '0001-01-01' }))).toBeNull();
+    const ff = { ...SNAPSHOT_PADRAO, thesis: 'FLUXO_COMPLETO', amount: 1000, startDate: '2025-01-01', remunerationRate: 10 } as FormSnapshot;
+    expect(lerCalculoDoHash(q({ ...ff, numberOfPeriods: 600 }))).not.toBeNull();
+    expect(lerCalculoDoHash(q({ ...ff, numberOfPeriods: 601 }))).toBeNull();
+    expect(lerCalculoDoHash(q({ ...ff, numberOfPeriods: 12, ffGracePeriodMonths: 1200 }))).toBeNull();
+    expect(lerCalculoDoHash(q({ ...base, amount: 1e30 }))).toBeNull();
+  });
+});
+

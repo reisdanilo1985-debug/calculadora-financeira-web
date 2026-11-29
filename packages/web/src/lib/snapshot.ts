@@ -4,14 +4,26 @@
  */
 import { z } from 'zod';
 
-const iso = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/);
+/** Data civil real (ou vazia) entre 1900 e 2200: recusa 2025-02-30 e 0001-01-01. */
+export function dataIsoReal(v: string): boolean {
+  if (v === '') return true;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  const [a, me, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (a < 1900 || a > 2200) return false;
+  const dt = new Date(Date.UTC(a, me - 1, d));
+  return dt.getUTCFullYear() === a && dt.getUTCMonth() === me - 1 && dt.getUTCDate() === d;
+}
+const iso = z.string().refine(dataIsoReal, 'Data inválida');
 const modo = z.enum(['aa', 'am']);
 const grace = z.enum(['A', 'B', 'C', 'D']);
 const period = z.enum(['ANNUAL', 'SEMIANNUAL', 'QUARTERLY', 'MONTHLY']);
-const num = z.number().finite();
-const numOpc = z.number().finite().optional();
+// limites de domínio (alinhados ao core/UI: 600 parcelas, 2.000 lançamentos)
+const num = z.number().finite().min(-1e15).max(1e15);
+const taxaN = z.number().finite().min(-1e6).max(1e6);
+const numOpc = taxaN.optional();
 const linha = z.object({
-  date: z.string().max(10),
+  date: z.string().max(10).refine(dataIsoReal, 'Data inválida'),
   amount: z.union([z.string().max(40), z.number().finite()]),
   unit: z.enum(['R$', '%']).optional(),
 });
@@ -24,11 +36,11 @@ export const snapshotSchema = z.object({
   endDate: iso,
   basis: z.union([z.literal(252), z.literal(360), z.literal(365)]),
   spreadMode: z.enum(['none', 'percentage', 'additive']),
-  spreadValue: num,
-  prefixedRate: num,
+  spreadValue: taxaN,
+  prefixedRate: taxaN,
   prefixedRateMode: modo,
   amortRows: z.array(linha).max(2000),
-  premises: z.array(z.object({ id: z.string().max(40), startDate: iso, endDate: iso, rate: num })).max(200),
+  premises: z.array(z.object({ id: z.string().max(40), startDate: iso, endDate: iso, rate: taxaN })).max(600),
   dcfRows: z.array(linha).max(2000),
   discountRate: numOpc,
   discountRateMode: modo,
@@ -40,17 +52,17 @@ export const snapshotSchema = z.object({
   perpBase: z.string().max(40),
   gracePeriodType: grace,
   gracePeriodEndDate: iso,
-  interestRate: num,
+  interestRate: taxaN,
   interestRateMode: modo,
   interestType: z.enum(['SIMPLES', 'COMPOSTA']),
   amortizationSystem: z.enum(['SAC', 'PRICE', 'BULLET']),
   remunerationRate: numOpc,
   remunerationRateMode: modo,
-  numberOfPeriods: z.number().int().min(0).max(1200),
+  numberOfPeriods: z.number().int().min(0).max(600),
   installmentPeriodicity: period,
   hasGracePeriod: z.boolean(),
   ffGracePeriodType: grace,
-  ffGracePeriodMonths: z.number().int().min(0).max(1200),
+  ffGracePeriodMonths: z.number().int().min(0).max(600),
 });
 
 export type FormSnapshot = z.infer<typeof snapshotSchema>;
@@ -105,3 +117,40 @@ export const SNAPSHOT_PADRAO: FormSnapshot = {
   ffGracePeriodType: 'A',
   ffGracePeriodMonths: 0,
 };
+
+/**
+ * Projeção MÍNIMA por tese: só o que a tese usa no cálculo (o resto volta ao padrão). É o que vai no
+ * link e o que a prévia mostra — campos de outras teses que ficaram preenchidos não vazam.
+ */
+export function projetarSnapshot(s: FormSnapshot): FormSnapshot {
+  const p: FormSnapshot = { ...SNAPSHOT_PADRAO, thesis: s.thesis };
+  const naoVazia = (l: { date: string; amount: string | number }) => !!l.date || !(l.amount === '' || l.amount === 0 || l.amount === undefined);
+  if (s.thesis === 'VALOR_PRESENTE') {
+    p.dcfRows = s.dcfRows.filter(naoVazia);
+    p.discountRate = s.discountRate; p.discountRateMode = s.discountRateMode;
+    p.startDate = s.startDate; p.referenceDate = s.referenceDate; p.basis = s.basis;
+    p.hasPerpetuity = s.hasPerpetuity;
+    if (s.hasPerpetuity) {
+      p.perpGrowth = s.perpGrowth; p.perpGrowthMode = s.perpGrowthMode;
+      p.perpPeriodicity = s.perpPeriodicity; p.perpBase = s.perpBase;
+    }
+    return p;
+  }
+  if (s.thesis === 'FLUXO_COMPLETO') {
+    p.amount = s.amount; p.startDate = s.startDate; p.amortizationSystem = s.amortizationSystem;
+    p.remunerationRate = s.remunerationRate; p.remunerationRateMode = s.remunerationRateMode;
+    p.numberOfPeriods = s.numberOfPeriods; p.installmentPeriodicity = s.installmentPeriodicity;
+    p.hasGracePeriod = s.hasGracePeriod;
+    if (s.hasGracePeriod) { p.ffGracePeriodType = s.ffGracePeriodType; p.ffGracePeriodMonths = s.ffGracePeriodMonths; }
+    return p;
+  }
+  p.indexType = s.indexType; p.amount = s.amount; p.startDate = s.startDate; p.endDate = s.endDate; p.basis = s.basis;
+  p.spreadMode = s.spreadMode;
+  if (s.spreadMode !== 'none') p.spreadValue = s.spreadValue;
+  if (s.indexType === 'PREFIXADA') { p.prefixedRate = s.prefixedRate; p.prefixedRateMode = s.prefixedRateMode; }
+  p.amortRows = s.amortRows.filter(naoVazia);
+  p.premises = s.premises;
+  if (s.thesis === 'CORRECAO_COM_CARENCIA') { p.gracePeriodType = s.gracePeriodType; p.gracePeriodEndDate = s.gracePeriodEndDate; }
+  if (s.thesis === 'CORRECAO_COM_JUROS') { p.interestRate = s.interestRate; p.interestRateMode = s.interestRateMode; p.interestType = s.interestType; }
+  return p;
+}

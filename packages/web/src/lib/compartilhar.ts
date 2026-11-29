@@ -3,7 +3,7 @@
  * e a lista legível do que será compartilhado (consentimento). Nada pessoal entra: só entradas do cálculo,
  * o resumo do resultado e a versão do app. O hash não é enviado ao servidor em requisições HTTP.
  */
-import { lerSnapshot, snapshotCompleto, type FormSnapshot } from '@/lib/snapshot';
+import { lerSnapshot, snapshotCompleto, projetarSnapshot, type FormSnapshot } from '@/lib/snapshot';
 import { fmtBRL, fmtNum, fmtTaxa } from '@/lib/formatacao';
 import { INDEX_LABELS, BASIS_LABELS, exibirSeData } from '@/lib/utils';
 import { nomeTese, type ResumoResultado } from '@/lib/resumo';
@@ -28,34 +28,45 @@ export function deBase64Url(b64: string): string {
 
 const linhaVazia = (l: { date: string; amount: string | number }) => !l.date && (l.amount === '' || l.amount === 0 || l.amount === undefined);
 
-/** Remove o que não muda o cálculo (linhas de fluxo em branco) para encurtar o link. */
-export function compactarSnapshot(s: FormSnapshot): FormSnapshot {
-  return { ...s, amortRows: s.amortRows.filter(l => !linhaVazia(l)), dcfRows: s.dcfRows.filter(l => !linhaVazia(l)) };
-}
+/** Versão do ESQUEMA do link (muda quando o formato das entradas muda; links de outra versão são recusados). */
+export const VERSAO_ESQUEMA_LINK = 1;
+/** Rota aceita no fragmento. */
+export const ROTA_LINK = '#/app/calculadora';
 
-/** Parte do hash (sem base): `#/app/calculadora?v=1.0.0&t=CDI…&d=…`. */
+/** Entradas que vão no link: projeção mínima da tese (nada de outras teses nem linhas em branco). */
+export const compactarSnapshot = projetarSnapshot;
+
+/** Parte do hash: `#/app/calculadora?s=1&v=1.0.0&t=CDI…&d=…`. */
 export function hashDoCalculo(s: FormSnapshot, versao = versaoApp()): string {
-  const c = compactarSnapshot(s);
-  const q = new URLSearchParams({ v: versao, t: c.thesis, d: paraBase64Url(JSON.stringify(c)) });
-  return `#/app/calculadora?${q.toString()}`;
+  const c = projetarSnapshot(s);
+  const q = new URLSearchParams({ s: String(VERSAO_ESQUEMA_LINK), v: versao, t: c.thesis, d: paraBase64Url(JSON.stringify(c)) });
+  return `${ROTA_LINK}?${q.toString()}`;
 }
 
+/** Link = origem + caminho da página + fragmento. A query e o hash da página de origem NÃO são herdados. */
 export function linkDoCalculo(s: FormSnapshot, base: string, versao = versaoApp()): string {
-  return base.replace(/#.*$/, '') + hashDoCalculo(s, versao);
+  let origemCaminho: string;
+  try { const u = new URL(base); origemCaminho = u.origin + u.pathname; } catch { origemCaminho = base.replace(/[?#].*$/, ''); }
+  return origemCaminho + hashDoCalculo(s, versao);
 }
 
 export interface CalculoDoLink { snapshot: FormSnapshot; versao: string }
 
-/** Lê `?…` do hash. Dado malformado, adulterado ou incompleto → null (a tela abre normal, sem erro). */
+/**
+ * Lê `?…` do hash. Exige a rota certa, versão de esquema reconhecida, tese coerente com o conteúdo e
+ * entradas dentro dos limites do domínio. Dado malformado, adulterado ou incompleto → null (a tela abre normal).
+ */
 export function lerCalculoDoHash(hash: string): CalculoDoLink | null {
   const i = hash.indexOf('?');
-  if (i < 0) return null;
+  if (i < 0 || hash.slice(0, i) !== ROTA_LINK) return null;
   const q = new URLSearchParams(hash.slice(i + 1));
+  if (q.get('s') !== String(VERSAO_ESQUEMA_LINK)) return null;
   const d = q.get('d');
   if (!d || d.length > 12000) return null;
   try {
     const snapshot = lerSnapshot(JSON.parse(deBase64Url(d)));
     if (!snapshot || !snapshotCompleto(snapshot)) return null;
+    if (q.get('t') !== snapshot.thesis) return null;
     return { snapshot, versao: (q.get('v') ?? '').slice(0, 20) };
   } catch {
     return null;
@@ -74,15 +85,20 @@ const data = (iso: string) => (iso ? exibirSeData(iso) : '—');
 const taxa = (v: number | undefined, modo: 'aa' | 'am') => (v === undefined ? '—' : `${fmtTaxa(v)} ${modo === 'aa' ? 'a.a.' : 'a.m.'}`);
 
 /** Entradas relevantes para a tese, em pt-BR, exatamente o que vai no link. */
-export function entradasLegiveis(s: FormSnapshot): ItemCompartilhado[] {
+export function entradasLegiveis(bruto: FormSnapshot, maxLinhas = Infinity): ItemCompartilhado[] {
+  const s = projetarSnapshot(bruto);
+  const listar = (rot: string, linhas: { date: string; amount: string | number; unit?: string }[]): ItemCompartilhado[] => {
+    const out = linhas.slice(0, maxLinhas).map((l, k) => ({ rotulo: `${rot} ${k + 1}`, valor: `${data(l.date)} · ${l.unit === '%' ? `${l.amount}%` : l.amount === '' ? '—' : String(l.amount)}` }));
+    if (linhas.length > maxLinhas) out.push({ rotulo: '…', valor: `e mais ${linhas.length - maxLinhas} (no link)` });
+    return out;
+  };
   const it: ItemCompartilhado[] = [{ rotulo: 'Tese', valor: nomeTese(s.thesis) }];
   const moeda = (v: number) => (s.indexType === 'SOFR' ? `USD ${fmtNum(v)}` : fmtBRL(v));
   if (s.thesis === 'VALOR_PRESENTE') {
     it.push({ rotulo: 'Data de referência', valor: data(s.referenceDate || s.startDate) });
     it.push({ rotulo: 'Taxa de desconto', valor: taxa(s.discountRate, s.discountRateMode) });
     it.push({ rotulo: 'Base', valor: BASIS_LABELS[s.basis] ?? String(s.basis) });
-    const n = s.dcfRows.filter(l => !linhaVazia(l)).length;
-    it.push({ rotulo: 'Fluxos de caixa', valor: `${n} (datas e valores)` });
+    it.push(...listar('Fluxo', s.dcfRows));
     if (s.hasPerpetuity) it.push({ rotulo: 'Perpetuidade', valor: `crescimento ${taxa(s.perpGrowth, s.perpGrowthMode)}` });
     return it;
   }
@@ -102,9 +118,8 @@ export function entradasLegiveis(s: FormSnapshot): ItemCompartilhado[] {
   if (s.spreadMode !== 'none') it.push({ rotulo: 'Spread', valor: s.spreadMode === 'percentage' ? `${fmtTaxa(s.spreadValue)} do índice` : `+ ${fmtTaxa(s.spreadValue)} a.a.` });
   if (s.thesis === 'CORRECAO_COM_CARENCIA') it.push({ rotulo: 'Carência', valor: `tipo ${s.gracePeriodType} até ${data(s.gracePeriodEndDate)}` });
   if (s.thesis === 'CORRECAO_COM_JUROS') it.push({ rotulo: 'Juros', valor: `${taxa(s.interestRate, s.interestRateMode)} · ${s.interestType === 'SIMPLES' ? 'simples' : 'composta'}` });
-  const ev = s.amortRows.filter(l => !linhaVazia(l)).length;
-  if (ev) it.push({ rotulo: 'Amortizações e aportes', valor: `${ev} lançamento(s)` });
-  if (s.premises.length) it.push({ rotulo: 'Premissas futuras', valor: `${s.premises.length}` });
+  it.push(...listar('Lançamento', s.amortRows));
+  s.premises.slice(0, maxLinhas).forEach((p, k) => it.push({ rotulo: `Premissa ${k + 1}`, valor: `${data(p.startDate)} → ${data(p.endDate)} · ${fmtTaxa(p.rate)}` }));
   return it;
 }
 
@@ -112,7 +127,7 @@ export function entradasLegiveis(s: FormSnapshot): ItemCompartilhado[] {
 export function textoCompartilhamento(s: FormSnapshot, r: ResumoResultado, link: string | null, versao = versaoApp()): string {
   const linhas = [
     `Correção Financeira — ${nomeTese(s.thesis)}`,
-    ...entradasLegiveis(s).slice(1).map(i => `${i.rotulo}: ${i.valor}`),
+    ...entradasLegiveis(s, 12).slice(1).map(i => `${i.rotulo}: ${i.valor}`),
     `${r.rotulo}: ${r.valor}`,
     ...r.detalhes,
     `Versão do app ${versao}`,

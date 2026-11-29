@@ -74,14 +74,14 @@ export function CompartilharDialog({ result, snapshot }: Props) {
         <DialogHeader>
           <DialogTitle>Compartilhar resultado</DialogTitle>
           <DialogDescription>
-            Confira o que será compartilhado. Vão só as entradas do cálculo, o resultado e a versão do app — nenhum dado pessoal.
-            Quem abrir o link verá as entradas e recalculará.
+            Confira o que será compartilhado. Vão só as entradas usadas neste cálculo (valores e datas incluídos — podem ser sensíveis), o resultado e a versão do app.
+            Quem abrir o link verá as entradas preenchidas e terá de tocar em Calcular.
           </DialogDescription>
         </DialogHeader>
 
         <section aria-label="Entradas compartilhadas" className="painel grid gap-2 p-3" data-testid="compartilhar-previa">
           <h3 className="lbl">Entradas</h3>
-          <dl className="memorial num">
+          <dl className="memorial num max-h-64 overflow-y-auto" tabIndex={0} aria-label="Entradas (role para ver todas)">
             {entradas.map(i => <div key={i.rotulo}><dt>{i.rotulo}</dt><dd>{i.valor}</dd></div>)}
           </dl>
           <h3 className="lbl mt-2">Resultado</h3>

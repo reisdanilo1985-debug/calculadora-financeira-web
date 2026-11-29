@@ -131,10 +131,13 @@ export function HomePage({ initialTab }: HomePageProps) {
     setPedido(p => ({ id: (p?.id ?? 0) + 1, snapshot, calcular }));
   }, []);
   const abrirLink = React.useCallback((l: CalculoDoLink) => {
-    restaurar(l.snapshot, true);
+    // Só PREENCHE: nada é enviado à API até o usuário revisar e tocar em Calcular
+    restaurar(l.snapshot, false);
+    // tira as entradas do endereço/histórico de navegação
+    window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/app/calculadora');
     setAvisoLink(l.versao && l.versao !== versaoApp()
-      ? `Cálculo aberto por link (criado na versão ${l.versao}; esta é a ${versaoApp()}). Confira as entradas.`
-      : 'Cálculo aberto por link. Confira as entradas.');
+      ? `Entradas carregadas por link (criado na versão ${l.versao}; esta é a ${versaoApp()}). Revise e toque em Calcular.`
+      : 'Entradas carregadas por link. Revise e toque em Calcular.');
   }, [restaurar]);
   React.useEffect(() => {
     if (linkInicial) abrirLink(linkInicial);
