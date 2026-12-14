@@ -4,17 +4,25 @@
 //   pagina-larga      documentElement/body mais largo que a janela (rolagem horizontal)
 //   fora-da-tela      elemento visível com right > innerWidth+1 ou left < -1
 //   excede-o-pai      elemento em fluxo normal ultrapassa a caixa do pai (pai com overflow visível)
-//   recortado         texto direto de um elemento cortado por ancestral overflow hidden/clip (sem
-//                     reticências/truncate/line-clamp intencionais), ou cortado pela própria caixa
+//   recortado         QUALQUER elemento visível (botão de ícone, input, svg, imagem, cartão, texto) que
+//                     passa da borda de um ancestral overflow hidden/clip (texto com reticências/truncate/
+//                     line-clamp é intencional), ou texto cortado pela própria caixa
+//   rolagem-horizontal-indevida  contêiner (section, diálogo, cartão) com overflow-x auto/scroll NÃO
+//                     marcado como rolável de propósito e com conteúdo mais largo que a caixa
 //   icone-esmagado    ícone (svg.lucide) espremido por flex: largura < 60% da altura
 //   botao-cortado     botão/aba cujo conteúdo é mais largo que a caixa (scrollWidth > clientWidth)
 //   titulo-espremido  título (h1–h4, [role=heading]) com menos de 96 px quebrando linha, ou título de
 //                     texto com 3+ linhas, mais estreito que a linha (flex/grid) onde está, e que nela
 //                     caberia em menos linhas (ex.: título ao lado de botões, numa coluna estreita)
 // Exceções gerais (não são allowlist; valem para tudo):
-//   - descendentes de contêiner rolável na horizontal (overflow-x auto/scroll): rolar é a intenção;
-//   - descendentes recortados por um ancestral overflow hidden/clip (exceto html/body, cujo
-//     overflow-x:hidden mascararia justamente o bug): quem é auditado é o ancestral;
+//   - descendentes de contêiner rolável na horizontal DE PROPÓSITO: [data-scroll-x], .overflow-x-auto,
+//     .overflow-auto, .overflow-x-scroll/.overflow-scroll e table. Atenção: overflow-y-auto sozinho
+//     computa overflow-x:auto, mas NÃO é intenção horizontal (section/diálogos): nesses vale a regra
+//     rolagem-horizontal-indevida e os descendentes continuam auditados;
+//   - descendentes de ancestral overflow hidden/clip (exceto html/body, cujo overflow-x:hidden
+//     mascararia justamente o bug) só escapam das regras fora-da-tela/excede-o-pai: quem passa da borda
+//     do recorte é reportado pela regra recortado, em qualquer tipo de elemento;
+//   - [data-auditoria-ignorar="motivo"]: isenta o elemento e a subárvore (motivo obrigatório; vazio = erro);
 //   - elementos fixed inteiramente fora da tela (gaveta/toast escondidos de propósito) e .sr-only.
 // O arquivo é uma expressão de função lida como texto pelo spec e avaliada no navegador.
 // eslint-disable-next-line @typescript-eslint/no-unused-expressions
@@ -43,7 +51,8 @@
     return partes.join(' > ');
   };
   const texto = (e) => (e.getAttribute('aria-label') || e.innerText || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60);
-  const permitido = (e, regra) => allowlist.some((a) => (a.regra === regra || a.regra === '*') && e.closest(a.seletor));
+  const ignorado = (e) => { const i = e.closest('[data-auditoria-ignorar]'); return !!i && i.getAttribute('data-auditoria-ignorar').trim() !== ''; };
+  const permitido = (e, regra) => ignorado(e) || allowlist.some((a) => (a.regra === regra || a.regra === '*') && e.closest(a.seletor));
   const reportados = new Set();
   const add = (e, regra, medidas) => {
     if (permitido(e, regra)) return;
@@ -81,12 +90,16 @@
     return true;
   };
 
-  // Classifica ancestrais uma vez por elemento: rolável-x, recortado, fixed-fora-da-tela
+  // Rolagem horizontal de propósito (o CSS computa overflow-x:auto também para overflow-y-auto: só a marca vale)
+  const SCROLL_X = '[data-scroll-x], .overflow-x-auto, .overflow-x-scroll, .overflow-auto, .overflow-scroll, table';
+  const rolavelIntencional = (a) => ['auto', 'scroll'].includes(cs(a).overflowX) && a.matches(SCROLL_X);
+  const recorta = (a) => ['hidden', 'clip'].includes(cs(a).overflowX);
+
+  // Classifica ancestrais: rolável de propósito, recortado, fixed-fora-da-tela
   const isento = (e) => {
     for (let a = e.parentElement; a && !raiz.has(a); a = a.parentElement) {
-      const s = cs(a);
-      if (s.overflowX === 'auto' || s.overflowX === 'scroll') return 'rolavel';
-      if (s.overflowX === 'hidden' || s.overflowX === 'clip') return 'recortado';
+      if (rolavelIntencional(a)) return 'rolavel';
+      if (recorta(a)) return 'recortado';
     }
     for (let a = e; a && !raiz.has(a); a = a.parentElement) {
       if (cs(a).position === 'fixed') {
@@ -103,11 +116,22 @@
   if (de.scrollWidth > W) problemas.push({ regra: 'pagina-larga', seletor: 'html', texto: '', medidas: `scrollWidth=${de.scrollWidth} > innerWidth=${W}` });
   if (document.body.scrollWidth > W + 1) problemas.push({ regra: 'pagina-larga', seletor: 'body', texto: '', medidas: `body.scrollWidth=${document.body.scrollWidth} > innerWidth=${W} (mascarado por overflow-x:hidden)` });
 
+  document.querySelectorAll('[data-auditoria-ignorar]').forEach((e) => {
+    if (!e.getAttribute('data-auditoria-ignorar').trim()) problemas.push({ regra: 'ignorar-sem-motivo', seletor: seletor(e), texto: texto(e), medidas: 'data-auditoria-ignorar exige o motivo como valor do atributo' });
+  });
+
   const todos = [...document.body.querySelectorAll('*')].filter((e) => !(e instanceof SVGElement && e.ownerSVGElement) && visivel(e));
   for (const e of todos) {
     const r = e.getBoundingClientRect();
     const isen = isento(e);
     const s = cs(e);
+
+    // 1b) contêiner que ficou com rolagem horizontal sem ser de propósito (section/diálogo/cartão)
+    if (['auto', 'scroll'].includes(s.overflowX) && !e.matches(SCROLL_X) && isen !== 'fixed-fora'
+      && e.scrollWidth > e.clientWidth + 1 && scrollLimpo(e) > e.clientWidth + 1) {
+      add(e, 'rolagem-horizontal-indevida', `scrollWidth=${scrollLimpo(e)} > clientWidth=${e.clientWidth} (overflow-x ${s.overflowX}; marque [data-scroll-x] se a rolagem for intencional)`);
+      continue;
+    }
 
     // 2) fora da tela
     if (!isen && (r.right > W + 1 || r.left < -1)) {
@@ -125,14 +149,15 @@
       }
     }
 
-    // 3b) texto recortado por um ancestral overflow hidden/clip (sem reticências intencionais)
-    if (isen === 'recortado' && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+    // 3b) QUALQUER elemento recortado por um ancestral overflow hidden/clip (botão de ícone, input, svg,
+    //     imagem, cartão, texto): compara com a caixa do ancestral que recorta. Texto com reticências é intencional.
+    if (isen === 'recortado') {
       let a = e.parentElement;
-      while (a && !raiz.has(a) && !['hidden', 'clip'].includes(cs(a).overflowX)) a = a.parentElement;
+      while (a && !raiz.has(a) && !recorta(a)) a = a.parentElement;
       if (a && !raiz.has(a) && s.textOverflow !== 'ellipsis' && !e.closest('[class*="truncate"], [class*="line-clamp"]')) {
         const ar = a.getBoundingClientRect();
         if (r.right > ar.right + 1 || r.left < ar.left - 1) {
-          add(e, 'recortado', `texto ${r1(r.left)}→${r1(r.right)} | recorte ${seletor(a)} ${r1(ar.left)}→${r1(ar.right)}`);
+          add(e, 'recortado', `${e.tagName.toLowerCase()} ${r1(r.left)}→${r1(r.right)} (${r1(r.width)}px) | recorte ${seletor(a)} ${r1(ar.left)}→${r1(ar.right)}`);
           continue;
         }
       }
