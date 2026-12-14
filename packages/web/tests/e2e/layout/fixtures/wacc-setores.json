@@ -1,0 +1,259 @@
+[
+ {
+  "id": "aeroespacial",
+  "nome": "Aeroespacial e Defesa",
+  "nomeEn": "Aerospace/Defense",
+  "betaDesalavancado": 1.18,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "agronegocio",
+  "nome": "Agroneg\u00f3cio",
+  "nomeEn": "Farming/Agriculture",
+  "betaDesalavancado": 0.46,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "automoveis",
+  "nome": "Autom\u00f3veis e Caminh\u00f5es",
+  "nomeEn": "Auto & Truck",
+  "betaDesalavancado": 1.04,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "bancos",
+  "nome": "Bancos",
+  "nomeEn": "Bank (Money Center)",
+  "betaDesalavancado": 0.25,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "bancos_reg",
+  "nome": "Bancos Regionais",
+  "nomeEn": "Banks (Regional)",
+  "betaDesalavancado": 0.12,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "biotecnologia",
+  "nome": "Biotecnologia",
+  "nomeEn": "Drugs (Biotechnology)",
+  "betaDesalavancado": 1.34,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "construcao",
+  "nome": "Constru\u00e7\u00e3o Civil",
+  "nomeEn": "Homebuilding",
+  "betaDesalavancado": 0.47,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "consumo_basico",
+  "nome": "Consumo B\u00e1sico (Alimentos)",
+  "nomeEn": "Food Processing",
+  "betaDesalavancado": 0.56,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "educacao",
+  "nome": "Educa\u00e7\u00e3o",
+  "nomeEn": "Education",
+  "betaDesalavancado": 0.67,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "energia_eletrica",
+  "nome": "Energia El\u00e9trica (Utilities)",
+  "nomeEn": "Power",
+  "betaDesalavancado": 0.43,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)",
+  "observacao": "Ind\u00fastria \"Power\" (gera\u00e7\u00e3o/distribui\u00e7\u00e3o de energia el\u00e9trica) na classifica\u00e7\u00e3o de 2026."
+ },
+ {
+  "id": "energia_petro",
+  "nome": "Energia \u2014 Petr\u00f3leo e G\u00e1s",
+  "nomeEn": "Oil/Gas (Integrated)",
+  "betaDesalavancado": 0.7,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "farmacos",
+  "nome": "Farmac\u00eautico",
+  "nomeEn": "Drugs (Pharmaceutical)",
+  "betaDesalavancado": 0.97,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "financeiras",
+  "nome": "Financeiras (n\u00e3o banco)",
+  "nomeEn": "Financial Svcs. (Non-bank & Insurance)",
+  "betaDesalavancado": 0.37,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "imobiliario",
+  "nome": "Imobili\u00e1rio (FIIs / REITs)",
+  "nomeEn": "Real Estate (General/Diversified)",
+  "betaDesalavancado": 0.66,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)",
+  "observacao": "Mapeamento mantido em \"Real Estate (General/Diversified)\"; para REITs puros a tabela tem \"R.E.I.T.\" (\u03b2 0,31)."
+ },
+ {
+  "id": "industria_geral",
+  "nome": "Ind\u00fastria Geral",
+  "nomeEn": "Machinery",
+  "betaDesalavancado": 1.38,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)",
+  "observacao": "\"Industrial Services\" n\u00e3o existe na classifica\u00e7\u00e3o de 2026; usado \"Machinery\"."
+ },
+ {
+  "id": "logistica",
+  "nome": "Log\u00edstica e Transporte",
+  "nomeEn": "Transportation",
+  "betaDesalavancado": 0.71,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "metalurgia",
+  "nome": "Metalurgia e Siderurgia",
+  "nomeEn": "Steel",
+  "betaDesalavancado": 0.84,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "mineracao",
+  "nome": "Minera\u00e7\u00e3o",
+  "nomeEn": "Metals & Mining",
+  "betaDesalavancado": 1.3,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "papel_celulose",
+  "nome": "Papel e Celulose",
+  "nomeEn": "Paper/Forest Products",
+  "betaDesalavancado": 0.51,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "publico",
+  "nome": "Setor P\u00fablico / Concess\u00f5es",
+  "nomeEn": "Utility (General)",
+  "betaDesalavancado": 0.55,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)",
+  "observacao": "\"Public (Govt) Sector\" n\u00e3o existe na tabela Damodaran; usado \"Utility (General)\" como proxy de concess\u00f5es reguladas."
+ },
+ {
+  "id": "saude",
+  "nome": "Sa\u00fade e Hospitais",
+  "nomeEn": "Hospitals/Healthcare Facilities",
+  "betaDesalavancado": 0.62,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "seguros",
+  "nome": "Seguros",
+  "nomeEn": "Insurance (General)",
+  "betaDesalavancado": 0.3,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "software",
+  "nome": "Software e SaaS",
+  "nomeEn": "Software (Internet)",
+  "betaDesalavancado": 1.27,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "tech_hardware",
+  "nome": "Tecnologia \u2014 Hardware",
+  "nomeEn": "Computers/Peripherals",
+  "betaDesalavancado": 1.47,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "telecom",
+  "nome": "Telecomunica\u00e7\u00f5es",
+  "nomeEn": "Telecom. Services",
+  "betaDesalavancado": 0.57,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "textil_varejo",
+  "nome": "T\u00eaxtil e Vestu\u00e1rio",
+  "nomeEn": "Apparel",
+  "betaDesalavancado": 0.61,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "varejo",
+  "nome": "Varejo (Lojas)",
+  "nomeEn": "Retail (General)",
+  "betaDesalavancado": 0.81,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)"
+ },
+ {
+  "id": "varejo_online",
+  "nome": "E-commerce / Varejo Online",
+  "nomeEn": "Retail (General)",
+  "betaDesalavancado": 0.81,
+  "regiao": "Emerging Markets",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)",
+  "observacao": "\"Retail (Online)\" deixou de existir na classifica\u00e7\u00e3o de 2026 (incorporado a \"Retail (General)\")."
+ }
+]

@@ -1026,7 +1026,9 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
 .hp-legs-3 { grid-column: 1 / -1; grid-row: 7; align-items: end; }
 .hp-legs-4 { grid-column: 1 / -1; grid-row: 9; }
 .hp-leg-pr { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0; height: 100%; }
-.hp-leg { font-size: 12px; line-height: 1; white-space: nowrap; max-width: 100%; overflow: hidden; text-align: center; }
+/* Legenda f: 12 px, mas acompanha a largura da 12C (cqi da .hp-caixa) quando ela fica estreita (em pé, 360–412 px):
+   antes "AMORT"/"PREFIX" eram cortados pelo overflow. Em paisagem/desktop a caixa tem ≥ 500 px → continua 12 px. */
+.hp-leg { font-size: clamp(8px, 2.4cqi, 12px); line-height: 1; white-space: nowrap; max-width: 100%; overflow: hidden; text-align: center; }
 .hp-leg-f { color: #e87822; font-weight: 700; }
 .hp-leg-g { color: #5fb8e6; }
 /* Título centrado SOBRE o colchete, interrompendo a linha (── BOND ──), numa faixa própria. */
