@@ -359,6 +359,11 @@ button, [role="button"] {
 .linha-acoes__acoes > * { max-width: 100%; }
 .linha-acoes__acoes > button,
 .linha-acoes__acoes > a { white-space: normal; text-align: center; height: auto; min-height: 2.25rem; }
+/* mobile: alvo de toque ≥ 44 px (P1-3); este seletor é mais específico que a regra geral de botões abaixo */
+@media (max-width: 767px) {
+  .linha-acoes__acoes > button,
+  .linha-acoes__acoes > a { min-height: 44px; }
+}
 @media (max-width: 639.98px) {
   .linha-acoes--empilha > .linha-acoes__acoes { flex-basis: 100%; }
   .linha-acoes--empilha > .linha-acoes__acoes > * { flex: 1 1 auto; }
