@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ResultsSummary } from '@/components/results/ResultsSummary';
 import { GraficoLazy } from '@/components/results/GraficoLazy';
 import { MemoryTable } from '@/components/results/MemoryTable';
+import { LinhaAcoes } from '@/components/ui/linha-acoes';
 import { ExportButtons } from '@/components/results/ExportButtons';
 import { FullFlowTable } from '@/components/results/FullFlowTable';
 import { Panel } from '@/components/ui/instrumento';
@@ -47,10 +48,7 @@ export default function CalculatorResultados({ result, calculadoEm, acoes, obsol
       {result.thesisType === 'FLUXO_COMPLETO' && result.fullFlowResult ? (
         <Card>
           <CardHeader className="p-4 pb-3 border-b">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <CardTitle className="lbl">Cronograma de Amortização</CardTitle>
-              {!obsoleto && <ExportButtons result={result} />}
-            </div>
+            <LinhaAcoes titulo={<CardTitle className="lbl">Cronograma de Amortização</CardTitle>} acoes={!obsoleto && <ExportButtons result={result} />} />
           </CardHeader>
           <CardContent className="p-4 pt-3">
             <FullFlowTable result={result.fullFlowResult} />
@@ -59,10 +57,7 @@ export default function CalculatorResultados({ result, calculadoEm, acoes, obsol
       ) : (
         <Card>
           <CardHeader className="p-4 pb-3 border-b">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <CardTitle className="lbl">Memória de Cálculo</CardTitle>
-              {!obsoleto && <ExportButtons result={result} />}
-            </div>
+            <LinhaAcoes titulo={<CardTitle className="lbl">Memória de Cálculo</CardTitle>} acoes={!obsoleto && <ExportButtons result={result} />} />
           </CardHeader>
           <CardContent className="p-4 pt-3">
             <MemoryTable rows={result.memoryRows} indexType={result.indexType} />

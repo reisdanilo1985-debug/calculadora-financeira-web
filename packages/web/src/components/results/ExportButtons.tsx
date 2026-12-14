@@ -251,7 +251,7 @@ export function ExportButtons({ result }: ExportButtonsProps) {
   };
 
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2 min-w-0">
       <Button
         variant="outline" size="sm"
         onClick={handlePDF}

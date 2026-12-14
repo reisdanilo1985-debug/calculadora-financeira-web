@@ -19,6 +19,9 @@ export const ALLOWLIST: { regra: string; seletor: string; motivo: string }[] = [
   { regra: '*', seletor: 'a[href="#conteudo"]', motivo: 'skip-link: invisível até o foco' },
   // Ticker de cotações: faixa em rolagem contínua (marquee) recortada de propósito pelo contêiner.
   { regra: 'recortado', seletor: '.animate-marquee', motivo: 'marquee do ticker: conteúdo triplicado passa por baixo do recorte' },
+  // 12C: a .hp-tecla é só a área de toque transparente (min-width 44px, alvo de toque da P1-3); a face visível
+  // (.hp-tecla-face) ocupa 72% e cabe na caixa. Em 360–390px a coluna da direita passa 4px da .hp-caixa só na área vazia.
+  { regra: 'recortado', seletor: '.hp-tecla', motivo: 'área de toque transparente de 44px; a face visível (72%) cabe no recorte da 12C' },
 ];
 
 /** Tela cheia/vibração simuladas (a 12C pede tela cheia ao abrir no celular). */

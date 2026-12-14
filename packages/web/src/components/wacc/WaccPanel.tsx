@@ -74,12 +74,12 @@ export function WaccPanel() {
           <div className="space-y-6 max-w-4xl mx-auto">
             <Tabs value={activeSubTab} onValueChange={setActiveSubTab} className="w-full">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-white/5 pb-2">
-                 <TabsList className="bg-white/5 border border-white/10 p-1 h-10">
-                  <TabsTrigger value="resultado" className="text-xs gap-2 px-4 data-[state=active]:bg-primary/20">
+                 <TabsList className="bg-white/5 border border-white/10 p-1 h-auto min-h-10 max-w-full flex-wrap">
+                  <TabsTrigger value="resultado" className="text-xs gap-2 px-2 sm:px-4 whitespace-normal data-[state=active]:bg-primary/20">
                     <BarChart2 className="h-3.5 w-3.5" />
                     Resultado Final
                   </TabsTrigger>
-                  <TabsTrigger value="memorial" className="text-xs gap-2 px-4 data-[state=active]:bg-primary/20">
+                  <TabsTrigger value="memorial" className="text-xs gap-2 px-2 sm:px-4 whitespace-normal data-[state=active]:bg-primary/20">
                     <History className="h-3.5 w-3.5" />
                     Memorial de Cálculo
                   </TabsTrigger>
