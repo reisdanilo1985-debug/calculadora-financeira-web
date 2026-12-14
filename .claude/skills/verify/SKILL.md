@@ -15,9 +15,9 @@ Rode na raiz do repo, nesta ordem (checagens baratas primeiro). Mostre a saída 
 5. `npm run test:e2e` — suíte Playwright completa (inclui a auditoria de layout). Usa o Chrome do
    sistema (`E2E_CHROME_PATH`, padrão `/usr/bin/google-chrome`); no CI, `E2E_BROWSER=playwright`.
 6. Mudou UI/CSS? Rode também só a auditoria de layout, mais rápida:
-   `npm run test:layout` (ou, com build já feito, `cd packages/web && npx playwright test layout-overflow`).
-   - Screenshots de cada tela/largura: `LAYOUT_SHOTS=/tmp/shots npx playwright test layout-overflow`
-   - Uma tela só: `npx playwright test layout-overflow -g "ptax-resultado"`
+   `npm run test:layout` (ou, com build já feito, `cd packages/web && npx playwright test --project=layout --no-deps`).
+   - Screenshots de cada tela/largura: `LAYOUT_SHOTS=/tmp/shots npx playwright test --project=layout --no-deps`
+   - Uma tela só: `npx playwright test --project=layout --no-deps -g "ptax-resultado"`
 
 ## Auditoria de layout (tests/e2e/layout-overflow.e2e.ts)
 - Telas/estados: `packages/web/tests/e2e/layout/telas.ts` (registro único). Tela, aba, diálogo ou

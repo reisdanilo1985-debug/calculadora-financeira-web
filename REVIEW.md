@@ -20,8 +20,8 @@ Rotina de verificação completa: `.claude/skills/verify/SKILL.md`.
 ### Como rodar o teste de layout
 ```
 npm run test:layout                                     # build + auditoria completa
-cd packages/web && npx playwright test layout-overflow  # com build já feito
-LAYOUT_SHOTS=/tmp/shots npx playwright test layout-overflow -g ptax   # com screenshots
+cd packages/web && npx playwright test --project=layout --no-deps  # com build já feito
+LAYOUT_SHOTS=/tmp/shots npx playwright test --project=layout --no-deps -g ptax   # com screenshots
 ```
 O teste verifica todas as telas de `tests/e2e/layout/telas.ts` em 360/390/412/768/1280/1440 (e a
 12C em paisagem). A mensagem de falha traz tela, largura, regra, seletor e medidas.
@@ -42,6 +42,9 @@ O teste verifica todas as telas de `tests/e2e/layout/telas.ts` em 360/390/412/76
 - Estados cobertos são os de `telas.ts`, com dados sintéticos; textos reais muito mais longos
   (nomes de índices, mensagens da API) podem se comportar diferente.
 - Não há tema claro no app (só o escuro e a variante "sem vidro"/alto contraste, que muda só cores).
+- No `npm run test:e2e` a auditoria (projeto `layout`) roda depois dos e2e funcionais (projeto `e2e`,
+  dependência): se algum e2e funcional falhar, o Playwright pula a auditoria nessa rodada — rode
+  `npm run test:layout` à parte.
 - Tooltips/menus que dependem de hover no desktop só são auditados quando listados em `telas.ts`.
 
 ## Regras gerais
