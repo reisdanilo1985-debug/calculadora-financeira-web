@@ -92,6 +92,9 @@ export async function mockarApi(page: Page, op: OpcoesMock = {}) {
   const parametros = fixture('wacc-parametros.json');
   const perfis = fixture('aposentadoria-perfis.json');
 
+  // Determinismo: nenhuma requisição sai da máquina (CDN, fontes, Yahoo…): só localhost passa.
+  await page.route((u) => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), (route) => route.abort('blockedbyclient'));
+
   await page.route(/\/api\//, async (route: Route) => {
     const req = route.request();
     const url = new URL(req.url());
