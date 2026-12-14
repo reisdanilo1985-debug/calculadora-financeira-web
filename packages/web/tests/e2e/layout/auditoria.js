@@ -16,6 +16,8 @@
 //   - descendentes recortados por um ancestral overflow hidden/clip (exceto html/body, cujo
 //     overflow-x:hidden mascararia justamente o bug): quem é auditado é o ancestral;
 //   - elementos fixed inteiramente fora da tela (gaveta/toast escondidos de propósito) e .sr-only.
+// O arquivo é uma expressão de função lida como texto pelo spec e avaliada no navegador.
+// eslint-disable-next-line @typescript-eslint/no-unused-expressions
 (allowlist) => {
   const W = window.innerWidth;
   const problemas = [];
