@@ -154,3 +154,6 @@ VITE_API_URL=https://<render-service>.onrender.com
 - Datas: `Date` nativos internamente, `string DD/MM/YYYY` na interface com BCB
 - Funções puras em `core/` — sem side effects, sem I/O
 - Logs: `winston` no `api/`, `console` apenas em desenvolvimento
+
+## Verificação e revisão
+- Rotina: `.claude/skills/verify/SKILL.md`; regras de revisão (inclui "botões nunca excedem o contêiner; cabeçalhos com ações quebram no celular" e `npm run test:layout`): `REVIEW.md`.
