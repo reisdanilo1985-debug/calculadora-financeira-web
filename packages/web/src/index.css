@@ -331,6 +331,42 @@ button, [role="button"] {
   }
 }
 
+/* ── Linha de cabeçalho com ações (título + botões) ────────────────────────────
+   Regra: botões nunca excedem o contêiner; cabeçalhos com ações quebram no celular.
+   Use o componente <LinhaAcoes> (components/ui/linha-acoes.tsx), que aplica estas classes.
+   - o título ocupa a linha (flex 1, base 14rem, min-width 0) e quebra o texto normalmente;
+   - as ações descem para a linha de baixo quando não cabem ao lado (flex-wrap);
+   - botão de ação: no máximo 100% da linha e o texto quebra em vez de vazar;
+   - com --empilha, abaixo de 640 px as ações ficam sempre embaixo, em largura total. */
+.linha-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+}
+.linha-acoes__titulo { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.linha-acoes__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.linha-acoes__acoes > * { max-width: 100%; }
+.linha-acoes__acoes > button,
+.linha-acoes__acoes > a { white-space: normal; text-align: center; height: auto; min-height: 2.25rem; }
+@media (max-width: 639.98px) {
+  .linha-acoes--empilha > .linha-acoes__acoes { flex-basis: 100%; }
+  .linha-acoes--empilha > .linha-acoes__acoes > * { flex: 1 1 auto; }
+}
+
+/* Ícones (lucide) nunca encolhem dentro de linhas flex: antes, um botão espremido zerava o ícone. */
+svg.lucide { flex-shrink: 0; }
+
 /* ── Mobile (P1-2/P1-3) ──────────────────────────────────────────────────────
    Fora de @layer (no Tailwind 3 `@layer` não é cascade layer nativo; a ordem é a do arquivo e o
    seletor de classe vence o de tag, por isso o !important na fonte). Vale para campos e botões de todas as telas.

@@ -73,7 +73,7 @@ export function WaccPanel() {
         {result && lastRequest ? (
           <div className="space-y-6 max-w-4xl mx-auto">
             <Tabs value={activeSubTab} onValueChange={setActiveSubTab} className="w-full">
-              <div className="flex items-center justify-between mb-4 border-b border-white/5 pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-white/5 pb-2">
                  <TabsList className="bg-white/5 border border-white/10 p-1 h-10">
                   <TabsTrigger value="resultado" className="text-xs gap-2 px-4 data-[state=active]:bg-primary/20">
                     <BarChart2 className="h-3.5 w-3.5" />

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { DateInputBR } from '@/components/ui/date-input-br';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { LinhaAcoes } from '@/components/ui/linha-acoes';
 import { getPtaxSummary, PtaxSummaryData } from '@/lib/api';
 import { hojeISO, somarDiasISO } from '@/lib/datas';
 import { lazy } from 'react';
@@ -340,42 +341,49 @@ export function PtaxPanel() {
           </div>
         ) : (
           <div className="animate-fade-in space-y-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold flex items-center gap-2">
-                <Landmark className="h-5 w-5 text-primary" />
-                Dossiê PTAX - {summary.currency} ({summary.bulletinType})
-              </h3>
-              <Button variant="outline" size="sm" onClick={handleDownloadCSV} className="gap-2">
-                <Download className="h-4 w-4" />
-                Baixar Histórico Completo
-              </Button>
-            </div>
+            <LinhaAcoes
+              titulo={
+                <h3 className="text-lg font-semibold flex items-center gap-2">
+                  <Landmark className="h-5 w-5 text-primary" />
+                  Dossiê PTAX - {summary.currency} ({summary.bulletinType})
+                </h3>
+              }
+              acoes={
+                <Button variant="outline" size="sm" onClick={handleDownloadCSV} className="gap-2">
+                  <Download className="h-4 w-4" />
+                  Baixar Histórico Completo
+                </Button>
+              }
+            />
 
             {/* ── Conversão de Demonstrações Contábeis ── */}
             <Card className="glass-card ring-1 ring-primary/30">
               <CardHeader className="pb-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
+                <LinhaAcoes
+                  className="items-start"
+                  titulo={
                     <CardTitle className="text-base font-semibold flex items-center gap-2">
                       <BookOpen className="h-4 w-4 text-primary" />
                       Conversão de Demonstrações Contábeis
                     </CardTitle>
-                    <p className="text-xs text-muted-foreground">
-                      Cotações prontas para conversão de DFs em moeda estrangeira (CPC 02 / IAS 21).
-                      Use a <strong className="text-foreground/80">média do período</strong> para contas de resultado (DRE)
-                      e a <strong className="text-foreground/80">PTAX de fechamento</strong> para contas patrimoniais (BP).
-                    </p>
-                  </div>
-                  <Button variant="outline" size="sm" onClick={handleDownloadAccountingCSV} className="gap-2 shrink-0">
-                    <FileSpreadsheet className="h-4 w-4" />
-                    Exportar CSV
-                  </Button>
-                </div>
+                  }
+                  acoes={
+                    <Button variant="outline" size="sm" onClick={handleDownloadAccountingCSV} className="gap-2">
+                      <FileSpreadsheet className="h-4 w-4" />
+                      Exportar CSV
+                    </Button>
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  Cotações prontas para conversão de DFs em moeda estrangeira (CPC 02 / IAS 21).
+                  Use a <strong className="text-foreground/80">média do período</strong> para contas de resultado (DRE)
+                  e a <strong className="text-foreground/80">PTAX de fechamento</strong> para contas patrimoniais (BP).
+                </p>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="rounded-lg border border-blue-500/20 bg-blue-500/[0.04] p-4 space-y-2">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                       <span className="text-xs font-semibold uppercase tracking-widest text-blue-400">DRE · Resultado</span>
                       <span className="text-xs text-muted-foreground">Cotação Média</span>
                     </div>
@@ -395,7 +403,7 @@ export function PtaxPanel() {
                   </div>
 
                   <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.04] p-4 space-y-2">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                       <span className="text-xs font-semibold uppercase tracking-widest text-emerald-400">BP · Patrimonial</span>
                       <span className="text-xs text-muted-foreground">PTAX Fechamento</span>
                     </div>

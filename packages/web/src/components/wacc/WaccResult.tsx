@@ -17,6 +17,7 @@ import {
   Scale,
   AlertCircle
 } from 'lucide-react';
+import { LinhaAcoes } from '@/components/ui/linha-acoes';
 
 /** Item de sensibilidade devolvido pelo motor (POST /api/wacc/calcular → `sensibilidade`). */
 interface WaccSensibilidadeItem {
@@ -174,12 +175,17 @@ export function WaccResult({ result, request }: WaccResultProps) {
 
       {/* ── Análise de Sensibilidade (calculada pelo motor, em p.p.) ── */}
       <Card className="glass-card border-emerald-500/10">
-        <CardHeader className="py-3 border-b border-white/10 flex flex-row items-center justify-between">
-          <CardTitle className="text-sm font-semibold flex items-center gap-2 text-emerald-400">
-            <AlertCircle className="h-4 w-4" />
-            Análise de Sensibilidade
-          </CardTitle>
-          <span className="text-xs text-muted-foreground uppercase font-bold tracking-widest bg-white/5 px-2 py-0.5 rounded">Fase 1</span>
+        <CardHeader className="py-3 border-b border-white/10">
+          <LinhaAcoes
+            empilhar={false}
+            titulo={
+              <CardTitle className="text-sm font-semibold flex items-center gap-2 text-emerald-400">
+                <AlertCircle className="h-4 w-4" />
+                Análise de Sensibilidade
+              </CardTitle>
+            }
+            acoes={<span className="text-xs text-muted-foreground uppercase font-bold tracking-widest bg-white/5 px-2 py-0.5 rounded">Fase 1</span>}
+          />
         </CardHeader>
         <CardContent className="pt-4 py-4 px-4 text-center">
            <p className="text-xs text-muted-foreground mb-4">Como o WACC varia com um choque isolado em cada premissa (WACC recalculado, em pontos percentuais)</p>
