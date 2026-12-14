@@ -31,6 +31,7 @@ O teste verifica todas as telas de `tests/e2e/layout/telas.ts` em 360/390/412/76
 - [ ] Tela/aba/diálogo novo foi incluído em `tests/e2e/layout/telas.ts` (o teste de cobertura cobra)
 - [ ] Linhas título + ações usam `LinhaAcoes`; nada de `justify-between` sem quebra
 - [ ] Sem `whitespace-nowrap`/largura fixa em px que estoure 360 px
+- [ ] CSS novo de botão não derruba o alvo de toque de 44 px no celular (regra P1-3; `p1.e2e.ts` cobra)
 - [ ] Toda entrada nova na `ALLOWLIST` do spec tem motivo e é exceção real (não esconde bug)
 - [ ] Identidade visual preservada (âmbar sobre grafite, vidro, botões com relevo, 12C paisagem)
 - [ ] Nenhum cálculo/regra de negócio alterado em PR de layout
