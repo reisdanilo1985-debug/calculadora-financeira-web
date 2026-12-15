@@ -28,6 +28,12 @@ export default defineConfig({
       ? { args: ['--no-sandbox'] } // chromium baixado por `npx playwright install` (CI)
       : channel ? { channel, args: ['--no-sandbox'] } : { executablePath, args: ['--no-sandbox'] },
   },
+  // A auditoria de layout (~300 testes em paralelo) roda DEPOIS dos e2e funcionais: rodando junto, a
+  // contenção de CPU fazia testes sensíveis a tempo (expect de 5 s) falharem. Só ela: npm run test:layout.
+  projects: [
+    { name: 'e2e', testIgnore: /layout-(overflow|auditoria)\.e2e\.ts/ },
+    { name: 'layout', testMatch: /layout-(overflow|auditoria)\.e2e\.ts/, dependencies: ['e2e'] },
+  ],
   webServer: [
     {
       // Exige `vite build` prévio (script test:e2e faz isso)

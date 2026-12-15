@@ -1,0 +1,448 @@
+{
+ "dataRef": "2026-12-14",
+ "escalares": {
+  "cdiAa": 0.13649989315282562,
+  "selicMeta": 0.1375,
+  "ipcaFocus12m": 0.0552,
+  "usdbrl": 5.7686,
+  "eurusd": 1.0741,
+  "sofrAa": 0.041299999999999996,
+  "cupomUsdAa": 0.05481,
+  "cupomEurAa": 0.0228
+ },
+ "curvas": {
+  "diPre": [
+   {
+    "prazo": 21,
+    "taxa": 0.137488
+   },
+   {
+    "prazo": 42,
+    "taxa": 0.136992
+   },
+   {
+    "prazo": 63,
+    "taxa": 0.136575
+   },
+   {
+    "prazo": 126,
+    "taxa": 0.135721
+   },
+   {
+    "prazo": 252,
+    "taxa": 0.135299
+   },
+   {
+    "prazo": 504,
+    "taxa": 0.136909
+   },
+   {
+    "prazo": 756,
+    "taxa": 0.139283
+   },
+   {
+    "prazo": 1008,
+    "taxa": 0.141336
+   },
+   {
+    "prazo": 1260,
+    "taxa": 0.142836
+   }
+  ],
+  "cupomUsd": [
+   {
+    "prazo": 30,
+    "taxa": 0.052
+   },
+   {
+    "prazo": 180,
+    "taxa": 0.0535
+   },
+   {
+    "prazo": 360,
+    "taxa": 0.0559
+   },
+   {
+    "prazo": 720,
+    "taxa": 0.0555
+   },
+   {
+    "prazo": 1080,
+    "taxa": 0.05481
+   }
+  ],
+  "cupomEur": [
+   {
+    "prazo": 360,
+    "taxa": 0.021
+   },
+   {
+    "prazo": 720,
+    "taxa": 0.0225
+   },
+   {
+    "prazo": 1080,
+    "taxa": 0.0228
+   }
+  ],
+  "ust": [
+   {
+    "prazo": 30,
+    "taxa": 0.044
+   },
+   {
+    "prazo": 90,
+    "taxa": 0.043
+   },
+   {
+    "prazo": 360,
+    "taxa": 0.042
+   },
+   {
+    "prazo": 720,
+    "taxa": 0.041
+   },
+   {
+    "prazo": 1800,
+    "taxa": 0.041
+   },
+   {
+    "prazo": 3600,
+    "taxa": 0.043
+   }
+  ],
+  "real": [
+   {
+    "prazo": 126,
+    "taxa": 0.037106
+   },
+   {
+    "prazo": 252,
+    "taxa": 0.055951
+   },
+   {
+    "prazo": 378,
+    "taxa": 0.065386
+   },
+   {
+    "prazo": 504,
+    "taxa": 0.07021899999999999
+   },
+   {
+    "prazo": 630,
+    "taxa": 0.072755
+   },
+   {
+    "prazo": 756,
+    "taxa": 0.07411
+   },
+   {
+    "prazo": 882,
+    "taxa": 0.074834
+   },
+   {
+    "prazo": 1008,
+    "taxa": 0.075206
+   },
+   {
+    "prazo": 1134,
+    "taxa": 0.07537200000000001
+   },
+   {
+    "prazo": 1260,
+    "taxa": 0.075413
+   },
+   {
+    "prazo": 1386,
+    "taxa": 0.075373
+   },
+   {
+    "prazo": 1512,
+    "taxa": 0.075283
+   },
+   {
+    "prazo": 1638,
+    "taxa": 0.075159
+   },
+   {
+    "prazo": 1764,
+    "taxa": 0.075014
+   },
+   {
+    "prazo": 1890,
+    "taxa": 0.07485599999999999
+   },
+   {
+    "prazo": 2016,
+    "taxa": 0.074693
+   },
+   {
+    "prazo": 2142,
+    "taxa": 0.074527
+   },
+   {
+    "prazo": 2268,
+    "taxa": 0.074362
+   },
+   {
+    "prazo": 2394,
+    "taxa": 0.0742
+   },
+   {
+    "prazo": 2520,
+    "taxa": 0.074042
+   },
+   {
+    "prazo": 2646,
+    "taxa": 0.073891
+   },
+   {
+    "prazo": 2772,
+    "taxa": 0.073745
+   },
+   {
+    "prazo": 2898,
+    "taxa": 0.073605
+   },
+   {
+    "prazo": 3024,
+    "taxa": 0.073472
+   },
+   {
+    "prazo": 3150,
+    "taxa": 0.073346
+   },
+   {
+    "prazo": 3276,
+    "taxa": 0.073226
+   },
+   {
+    "prazo": 3402,
+    "taxa": 0.07311200000000001
+   },
+   {
+    "prazo": 3528,
+    "taxa": 0.073004
+   },
+   {
+    "prazo": 3654,
+    "taxa": 0.072902
+   },
+   {
+    "prazo": 3780,
+    "taxa": 0.072805
+   },
+   {
+    "prazo": 3906,
+    "taxa": 0.072713
+   },
+   {
+    "prazo": 4032,
+    "taxa": 0.072626
+   },
+   {
+    "prazo": 4158,
+    "taxa": 0.072544
+   },
+   {
+    "prazo": 4284,
+    "taxa": 0.072466
+   },
+   {
+    "prazo": 4410,
+    "taxa": 0.072392
+   },
+   {
+    "prazo": 4536,
+    "taxa": 0.072321
+   },
+   {
+    "prazo": 4662,
+    "taxa": 0.072254
+   },
+   {
+    "prazo": 4788,
+    "taxa": 0.072191
+   },
+   {
+    "prazo": 4914,
+    "taxa": 0.07213
+   },
+   {
+    "prazo": 5040,
+    "taxa": 0.072072
+   },
+   {
+    "prazo": 5166,
+    "taxa": 0.072017
+   },
+   {
+    "prazo": 5292,
+    "taxa": 0.071965
+   },
+   {
+    "prazo": 5418,
+    "taxa": 0.07191399999999999
+   },
+   {
+    "prazo": 5544,
+    "taxa": 0.071867
+   },
+   {
+    "prazo": 5670,
+    "taxa": 0.071821
+   },
+   {
+    "prazo": 5796,
+    "taxa": 0.071777
+   },
+   {
+    "prazo": 5922,
+    "taxa": 0.071735
+   },
+   {
+    "prazo": 6048,
+    "taxa": 0.07169400000000001
+   },
+   {
+    "prazo": 6174,
+    "taxa": 0.071656
+   },
+   {
+    "prazo": 6300,
+    "taxa": 0.071618
+   },
+   {
+    "prazo": 6426,
+    "taxa": 0.071583
+   },
+   {
+    "prazo": 6552,
+    "taxa": 0.071548
+   },
+   {
+    "prazo": 6678,
+    "taxa": 0.07151500000000001
+   },
+   {
+    "prazo": 6804,
+    "taxa": 0.071483
+   },
+   {
+    "prazo": 6930,
+    "taxa": 0.071452
+   },
+   {
+    "prazo": 7056,
+    "taxa": 0.071423
+   },
+   {
+    "prazo": 7182,
+    "taxa": 0.071394
+   },
+   {
+    "prazo": 7308,
+    "taxa": 0.071367
+   },
+   {
+    "prazo": 7434,
+    "taxa": 0.07134
+   },
+   {
+    "prazo": 7560,
+    "taxa": 0.071314
+   },
+   {
+    "prazo": 7686,
+    "taxa": 0.07128899999999999
+   },
+   {
+    "prazo": 7812,
+    "taxa": 0.071265
+   },
+   {
+    "prazo": 7938,
+    "taxa": 0.071242
+   },
+   {
+    "prazo": 8064,
+    "taxa": 0.071219
+   },
+   {
+    "prazo": 8190,
+    "taxa": 0.071197
+   },
+   {
+    "prazo": 8316,
+    "taxa": 0.071176
+   }
+  ]
+ },
+ "proveniencia": {
+  "cdiAa": {
+   "fonte": "BCB SGS 12",
+   "ts": "2026-12-14T22:18:49.913Z",
+   "flagDesatualizado": false
+  },
+  "selicMeta": {
+   "fonte": "BCB SGS 432",
+   "ts": "2026-12-14T22:18:49.913Z",
+   "flagDesatualizado": false
+  },
+  "ipcaFocus12m": {
+   "fonte": "BCB Olinda Focus IPCA 12m",
+   "ts": "2026-12-14T22:18:50.330Z",
+   "flagDesatualizado": false
+  },
+  "usdbrl": {
+   "fonte": "BCB PTAX USD",
+   "ts": "2026-12-14T22:18:50.112Z",
+   "flagDesatualizado": false
+  },
+  "eurusd": {
+   "fonte": "BCB PTAX EUR (paridade)",
+   "ts": "2026-12-14T22:18:50.461Z",
+   "flagDesatualizado": false
+  },
+  "sofrAa": {
+   "fonte": "FRED SOFR",
+   "ts": "2026-12-14T22:18:49.913Z",
+   "flagDesatualizado": false
+  },
+  "cupomUsdAa": {
+   "fonte": "manual (seed)",
+   "ts": "2026-12-14T22:18:51.658Z",
+   "flagDesatualizado": true
+  },
+  "cupomEurAa": {
+   "fonte": "manual (seed)",
+   "ts": "2026-12-14T22:18:51.658Z",
+   "flagDesatualizado": true
+  },
+  "diPre": {
+   "fonte": "ANBIMA ETTJ \u00b7 14/12/2026",
+   "ts": "2026-12-14T22:18:51.658Z",
+   "flagDesatualizado": false
+  },
+  "cupomUsd": {
+   "fonte": "manual (seed)",
+   "ts": "2026-12-14T22:18:51.658Z",
+   "flagDesatualizado": true
+  },
+  "cupomEur": {
+   "fonte": "manual (seed)",
+   "ts": "2026-12-14T22:18:51.658Z",
+   "flagDesatualizado": true
+  },
+  "ust": {
+   "fonte": "manual (seed)",
+   "ts": "2026-12-14T22:18:51.658Z",
+   "flagDesatualizado": true
+  },
+  "real": {
+   "fonte": "ANBIMA ETTJ \u00b7 14/12/2026",
+   "ts": "2026-12-14T22:18:51.658Z",
+   "flagDesatualizado": false
+  }
+ }
+}

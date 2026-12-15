@@ -1,0 +1,103 @@
+{
+ "moeda": "BRL",
+ "regime": "nominal",
+ "rf": 4.97,
+ "erp": 4.23,
+ "dataBase": "January 2026",
+ "fonte": "Damodaran (NYU Stern) \u2014 data-base January 2026 (ERPbymonth.xlsx e ctryprem.xlsx)",
+ "observacao": "Rf BRL nominal = (1 + Rf USD) \u00d7 (1 + 3,00%) \u00f7 (1 + 2,00%) \u2212 1 = 4,97%; Rf USD 3,95% = Treasury 10 anos dos EUA 4,18% \u2212 spread de default dos EUA 0,23% (Damodaran, 01/01/2026); infla\u00e7\u00e3o: Meta cont\u00ednua do IPCA \u2014 Resolu\u00e7\u00e3o CMN n\u00ba 5.141/2024 e meta do Fed. ERP: pr\u00eamio de mercado maduro 4,23% (somar o CRP do pa\u00eds); ERP e CRP mantidos entre moedas e regimes (aproxima\u00e7\u00e3o).",
+ "metodoRf": "diferencial-inflacao",
+ "inflacaoEsperada": 3,
+ "versaoTabela": "damodaran-2026-01",
+ "versao": {
+  "id": "damodaran-2026-01",
+  "dataBase": "January 2026",
+  "dataBaseISO": "2026-01-01",
+  "consultadoEm": "2026-09-13",
+  "fontes": {
+   "betas": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/betaemerg.xls (Emerging Markets, atualizado em 05/01/2026)",
+   "paises": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)",
+   "riskfree": "https://pages.stern.nyu.edu/~adamodar/pc/implprem/ERPbymonth.xlsx (linha 01/01/2026)"
+  }
+ },
+ "porMoeda": {
+  "BRL": {
+   "nominal": {
+    "moeda": "BRL",
+    "regime": "nominal",
+    "rf": 4.97,
+    "erp": 4.23,
+    "dataBase": "January 2026",
+    "fonte": "Damodaran (NYU Stern) \u2014 data-base January 2026 (ERPbymonth.xlsx e ctryprem.xlsx)",
+    "observacao": "Rf BRL nominal = (1 + Rf USD) \u00d7 (1 + 3,00%) \u00f7 (1 + 2,00%) \u2212 1 = 4,97%; Rf USD 3,95% = Treasury 10 anos dos EUA 4,18% \u2212 spread de default dos EUA 0,23% (Damodaran, 01/01/2026); infla\u00e7\u00e3o: Meta cont\u00ednua do IPCA \u2014 Resolu\u00e7\u00e3o CMN n\u00ba 5.141/2024 e meta do Fed. ERP: pr\u00eamio de mercado maduro 4,23% (somar o CRP do pa\u00eds); ERP e CRP mantidos entre moedas e regimes (aproxima\u00e7\u00e3o).",
+    "metodoRf": "diferencial-inflacao",
+    "inflacaoEsperada": 3,
+    "versaoTabela": "damodaran-2026-01"
+   },
+   "real": {
+    "moeda": "BRL",
+    "regime": "real",
+    "rf": 1.91,
+    "erp": 4.23,
+    "dataBase": "January 2026",
+    "fonte": "Damodaran (NYU Stern) \u2014 data-base January 2026 (ERPbymonth.xlsx e ctryprem.xlsx)",
+    "observacao": "Rf BRL nominal = (1 + Rf USD) \u00d7 (1 + 3,00%) \u00f7 (1 + 2,00%) \u2212 1 = 4,97%; Rf USD 3,95% = Treasury 10 anos dos EUA 4,18% \u2212 spread de default dos EUA 0,23% (Damodaran, 01/01/2026); infla\u00e7\u00e3o: Meta cont\u00ednua do IPCA \u2014 Resolu\u00e7\u00e3o CMN n\u00ba 5.141/2024 e meta do Fed; regime real: (1 + Rf nominal) \u00f7 (1 + 3,00%) \u2212 1. ERP: pr\u00eamio de mercado maduro 4,23% (somar o CRP do pa\u00eds); ERP e CRP mantidos entre moedas e regimes (aproxima\u00e7\u00e3o).",
+    "metodoRf": "diferencial-inflacao",
+    "inflacaoEsperada": 3,
+    "versaoTabela": "damodaran-2026-01"
+   }
+  },
+  "USD": {
+   "nominal": {
+    "moeda": "USD",
+    "regime": "nominal",
+    "rf": 3.95,
+    "erp": 4.23,
+    "dataBase": "January 2026",
+    "fonte": "Damodaran (NYU Stern) \u2014 data-base January 2026 (ERPbymonth.xlsx e ctryprem.xlsx)",
+    "observacao": "Rf USD 3,95% = Treasury 10 anos dos EUA 4,18% \u2212 spread de default dos EUA 0,23% (Damodaran, 01/01/2026). ERP: pr\u00eamio de mercado maduro 4,23% (somar o CRP do pa\u00eds); ERP e CRP mantidos entre moedas e regimes (aproxima\u00e7\u00e3o).",
+    "metodoRf": "rf-usd-damodaran",
+    "inflacaoEsperada": 2,
+    "versaoTabela": "damodaran-2026-01"
+   },
+   "real": {
+    "moeda": "USD",
+    "regime": "real",
+    "rf": 1.91,
+    "erp": 4.23,
+    "dataBase": "January 2026",
+    "fonte": "Damodaran (NYU Stern) \u2014 data-base January 2026 (ERPbymonth.xlsx e ctryprem.xlsx)",
+    "observacao": "Rf USD 3,95% = Treasury 10 anos dos EUA 4,18% \u2212 spread de default dos EUA 0,23% (Damodaran, 01/01/2026); regime real: (1 + Rf nominal) \u00f7 (1 + 2,00%) \u2212 1. ERP: pr\u00eamio de mercado maduro 4,23% (somar o CRP do pa\u00eds); ERP e CRP mantidos entre moedas e regimes (aproxima\u00e7\u00e3o).",
+    "metodoRf": "rf-usd-damodaran",
+    "inflacaoEsperada": 2,
+    "versaoTabela": "damodaran-2026-01"
+   }
+  },
+  "EUR": {
+   "nominal": {
+    "moeda": "EUR",
+    "regime": "nominal",
+    "rf": 3.95,
+    "erp": 4.23,
+    "dataBase": "January 2026",
+    "fonte": "Damodaran (NYU Stern) \u2014 data-base January 2026 (ERPbymonth.xlsx e ctryprem.xlsx)",
+    "observacao": "Rf EUR nominal = (1 + Rf USD) \u00d7 (1 + 2,00%) \u00f7 (1 + 2,00%) \u2212 1 = 3,95%; Rf USD 3,95% = Treasury 10 anos dos EUA 4,18% \u2212 spread de default dos EUA 0,23% (Damodaran, 01/01/2026); infla\u00e7\u00e3o: Meta sim\u00e9trica de infla\u00e7\u00e3o do BCE (HICP) e meta do Fed. ERP: pr\u00eamio de mercado maduro 4,23% (somar o CRP do pa\u00eds); ERP e CRP mantidos entre moedas e regimes (aproxima\u00e7\u00e3o).",
+    "metodoRf": "diferencial-inflacao",
+    "inflacaoEsperada": 2,
+    "versaoTabela": "damodaran-2026-01"
+   },
+   "real": {
+    "moeda": "EUR",
+    "regime": "real",
+    "rf": 1.91,
+    "erp": 4.23,
+    "dataBase": "January 2026",
+    "fonte": "Damodaran (NYU Stern) \u2014 data-base January 2026 (ERPbymonth.xlsx e ctryprem.xlsx)",
+    "observacao": "Rf EUR nominal = (1 + Rf USD) \u00d7 (1 + 2,00%) \u00f7 (1 + 2,00%) \u2212 1 = 3,95%; Rf USD 3,95% = Treasury 10 anos dos EUA 4,18% \u2212 spread de default dos EUA 0,23% (Damodaran, 01/01/2026); infla\u00e7\u00e3o: Meta sim\u00e9trica de infla\u00e7\u00e3o do BCE (HICP) e meta do Fed; regime real: (1 + Rf nominal) \u00f7 (1 + 2,00%) \u2212 1. ERP: pr\u00eamio de mercado maduro 4,23% (somar o CRP do pa\u00eds); ERP e CRP mantidos entre moedas e regimes (aproxima\u00e7\u00e3o).",
+    "metodoRf": "diferencial-inflacao",
+    "inflacaoEsperada": 2,
+    "versaoTabela": "damodaran-2026-01"
+   }
+  }
+ }
+}

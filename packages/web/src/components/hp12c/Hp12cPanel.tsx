@@ -58,7 +58,7 @@ function TelaEntrada({ onEntrar, onContinuar, modal }: { onEntrar: () => void; o
           {modal ? 'Calculadora financeira RPN, aberta no centro da tela. Esc ou o X fecham.' : 'Calculadora financeira RPN. Funciona melhor com o celular na horizontal e em tela cheia.'}
         </p>
       </div>
-      <Button onClick={modal ? onContinuar : onEntrar} className="min-h-14 w-full max-w-sm text-base">
+      <Button onClick={modal ? onContinuar : onEntrar} className="min-h-14 h-auto w-full max-w-sm whitespace-normal py-2 text-base">
         <Maximize2 aria-hidden className="mr-2 h-5 w-5" /> {modal ? 'Abrir a calculadora 12C' : 'Entrar em modo 12C (tela cheia)'}
       </Button>
       {!modal && (

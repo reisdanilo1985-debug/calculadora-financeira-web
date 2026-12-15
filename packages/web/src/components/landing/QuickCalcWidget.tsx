@@ -162,13 +162,14 @@ export function QuickCalcWidget({ onNavigate }: QuickCalcWidgetProps) {
       {/* Resultado / erro */}
       {result && (
         <div className="mt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 animate-fade-in">
-          <div>
+          <div className="min-w-0 max-w-full">
             <p className="text-xs text-muted-foreground">
               {formatBRL(result.initialAmount)} corrigidos por {INDEX_OPTIONS.find(o => o.value === indexType)?.label} em {months} meses
             </p>
-            <p className="text-2xl font-bold font-mono tabular-nums text-emerald-400">
-              {formatBRL(result.finalAmount)}
-              <span className="text-sm font-medium text-primary ml-2">
+            {/* flex-wrap: valor e variação são "palavras" sem espaço entre si; no celular a variação desce */}
+            <p className="flex flex-wrap items-baseline gap-x-2 text-2xl font-bold font-mono tabular-nums text-emerald-400">
+              <span>{formatBRL(result.finalAmount)}</span>
+              <span className="text-sm font-medium text-primary">
                 +{result.variationPercent.toFixed(2).replace('.', ',')}%
               </span>
             </p>

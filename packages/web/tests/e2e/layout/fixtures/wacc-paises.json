@@ -1,0 +1,167 @@
+[
+ {
+  "codigo": "USA",
+  "nome": "Estados Unidos",
+  "crp": 0.23,
+  "erp": 4.46,
+  "spreadDefault": 0.23,
+  "ratingMoody": "Aa1",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "BRA",
+  "nome": "Brasil",
+  "crp": 3.24,
+  "erp": 7.47,
+  "spreadDefault": 2.13,
+  "ratingMoody": "Ba1",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "ARG",
+  "nome": "Argentina",
+  "crp": 9.71,
+  "erp": 13.94,
+  "spreadDefault": 6.37,
+  "ratingMoody": "Caa1",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "MEX",
+  "nome": "M\u00e9xico",
+  "crp": 2.46,
+  "erp": 6.69,
+  "spreadDefault": 1.62,
+  "ratingMoody": "Baa2",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "COL",
+  "nome": "Col\u00f4mbia",
+  "crp": 2.85,
+  "erp": 7.08,
+  "spreadDefault": 1.87,
+  "ratingMoody": "Baa3",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "CHL",
+  "nome": "Chile",
+  "crp": 1.1,
+  "erp": 5.33,
+  "spreadDefault": 0.72,
+  "ratingMoody": "A2",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "URU",
+  "nome": "Uruguai",
+  "crp": 2.07,
+  "erp": 6.3,
+  "spreadDefault": 1.36,
+  "ratingMoody": "Baa1",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "PER",
+  "nome": "Peru",
+  "crp": 2.07,
+  "erp": 6.3,
+  "spreadDefault": 1.36,
+  "ratingMoody": "Baa1",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "GBR",
+  "nome": "Reino Unido",
+  "crp": 0.78,
+  "erp": 5.01,
+  "spreadDefault": 0.51,
+  "ratingMoody": "Aa3",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "DEU",
+  "nome": "Alemanha",
+  "crp": 0,
+  "erp": 4.23,
+  "spreadDefault": 0,
+  "ratingMoody": "Aaa",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "FRA",
+  "nome": "Fran\u00e7a",
+  "crp": 0.78,
+  "erp": 5.01,
+  "spreadDefault": 0.51,
+  "ratingMoody": "Aa3",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "CHN",
+  "nome": "China",
+  "crp": 0.91,
+  "erp": 5.14,
+  "spreadDefault": 0.6,
+  "ratingMoody": "A1",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "IND",
+  "nome": "\u00cdndia",
+  "crp": 2.85,
+  "erp": 7.08,
+  "spreadDefault": 1.87,
+  "ratingMoody": "Baa3",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "JPN",
+  "nome": "Jap\u00e3o",
+  "crp": 0.91,
+  "erp": 5.14,
+  "spreadDefault": 0.6,
+  "ratingMoody": "A1",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ },
+ {
+  "codigo": "PRT",
+  "nome": "Portugal",
+  "crp": 1.55,
+  "erp": 5.78,
+  "spreadDefault": 1.02,
+  "ratingMoody": "A3",
+  "moeda": "USD",
+  "dataBase": "January 2026",
+  "fonte": "https://pages.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx (January 1, 2026 update; ratings de 16/02/2026)"
+ }
+]

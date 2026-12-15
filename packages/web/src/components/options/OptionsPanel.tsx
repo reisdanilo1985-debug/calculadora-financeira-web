@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { lazy } from 'react';
 import { GraficoSeguro } from '@/components/ui/grafico-seguro';
+import { LinhaAcoes } from '@/components/ui/linha-acoes';
 const OptionsGrafico = lazy(() => import('./OptionsGrafico'));
 
 const STORAGE_KEY = 'correcao-financeira:options-simulations:v1';
@@ -183,7 +184,7 @@ export function OptionsPanel() {
           </section>
 
           <section className="space-y-2">
-            <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Pernas</h3><Button size="sm" variant="outline" onClick={addLeg}><Plus className="h-3.5 w-3.5 mr-1" /> Perna</Button></div>
+            <LinhaAcoes empilhar={false} titulo={<h3 className="text-sm font-semibold">Pernas</h3>} acoes={<Button size="sm" variant="outline" onClick={addLeg}><Plus className="h-3.5 w-3.5 mr-1" /> Perna</Button>} />
             {input.legs.length === 0 && <div className="rounded border border-dashed p-4 text-xs text-muted-foreground text-center">Adicione uma perna para começar.</div>}
             {input.legs.map((leg, index) => <div key={leg.id} className="rounded-lg border border-white/10 bg-white/[.03] p-3 space-y-2">
               <div className="flex justify-between items-center"><span className="text-xs font-semibold">Perna {index + 1}</span><button className="botao-tatil botao-tatil--suave min-h-11 min-w-11 flex items-center justify-center md:min-h-9 md:min-w-9" aria-label={`Remover perna ${index + 1}`} title="Remover" onClick={() => setInput(v => ({ ...v, legs: v.legs.filter(l => l.id !== leg.id) }))}><Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" /></button></div>

@@ -331,6 +331,50 @@ button, [role="button"] {
   }
 }
 
+/* ── Linha de cabeçalho com ações (título + botões) ────────────────────────────
+   Regra: botões nunca excedem o contêiner; cabeçalhos com ações quebram no celular.
+   Use o componente <LinhaAcoes> (components/ui/linha-acoes.tsx), que aplica estas classes.
+   - o título ocupa a linha (flex 1, base 14rem, min-width 0) e quebra o texto normalmente;
+   - as ações descem para a linha de baixo quando não cabem ao lado (flex-wrap);
+   - botão de ação: no máximo 100% da linha e o texto quebra em vez de vazar;
+   - com --empilha, abaixo de 640 px as ações ficam sempre embaixo, em largura total. */
+.linha-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+}
+.linha-acoes__titulo { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.linha-acoes__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.linha-acoes__acoes > * { max-width: 100%; }
+.linha-acoes__acoes > button,
+.linha-acoes__acoes > a { white-space: normal; text-align: center; }
+/* só no celular: altura livre p/ o texto quebrar + alvo de toque ≥ 44 px (P1-3). No desktop a altura é a do
+   Button (h-9/h-10), sem mudança de identidade (este seletor é mais específico que as utilitárias do Tailwind) */
+@media (max-width: 767px) {
+  .linha-acoes__acoes > button,
+  .linha-acoes__acoes > a { height: auto; min-height: 44px; }
+}
+@media (max-width: 639.98px) {
+  .linha-acoes--empilha > .linha-acoes__acoes { flex-basis: 100%; }
+  .linha-acoes--empilha > .linha-acoes__acoes > button,
+  .linha-acoes--empilha > .linha-acoes__acoes > a { flex: 1 1 auto; }
+}
+
+/* Ícones (lucide) de botões e de linhas de ação nunca encolhem: antes, um botão espremido zerava o ícone.
+   Escopo restrito (não é global) para não alterar ícones que encolhem de propósito em outros lugares. */
+button svg.lucide, [role='button'] svg.lucide, a.botao-tatil svg.lucide, .linha-acoes svg.lucide { flex-shrink: 0; }
+
 /* ── Mobile (P1-2/P1-3) ──────────────────────────────────────────────────────
    Fora de @layer (no Tailwind 3 `@layer` não é cascade layer nativo; a ordem é a do arquivo e o
    seletor de classe vence o de tag, por isso o !important na fonte). Vale para campos e botões de todas as telas.
@@ -990,7 +1034,9 @@ html[data-sem-vidro] .vidro, html[data-sem-vidro] .vidro-modal, html[data-sem-vi
 .hp-legs-3 { grid-column: 1 / -1; grid-row: 7; align-items: end; }
 .hp-legs-4 { grid-column: 1 / -1; grid-row: 9; }
 .hp-leg-pr { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0; height: 100%; }
-.hp-leg { font-size: 12px; line-height: 1; white-space: nowrap; max-width: 100%; overflow: hidden; text-align: center; }
+/* Legenda f: 12 px, mas acompanha a largura da 12C (cqi da .hp-caixa) quando ela fica estreita (em pé, 360–412 px):
+   antes "AMORT"/"PREFIX" eram cortados pelo overflow. Em paisagem/desktop a caixa tem ≥ 500 px → continua 12 px. */
+.hp-leg { font-size: clamp(8px, 2.4cqi, 12px); line-height: 1; white-space: nowrap; max-width: 100%; overflow: hidden; text-align: center; }
 .hp-leg-f { color: #e87822; font-weight: 700; }
 .hp-leg-g { color: #5fb8e6; }
 /* Título centrado SOBRE o colchete, interrompendo a linha (── BOND ──), numa faixa própria. */

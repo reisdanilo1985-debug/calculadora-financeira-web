@@ -14,6 +14,7 @@ import { lazy } from 'react';
 import { GraficoSeguro } from '@/components/ui/grafico-seguro';
 const CambioGrafico = lazy(() => import('./CambioGrafico'));
 import { fmtPct, fmtNum } from '@/lib/formatacao';
+import { LinhaAcoes } from '@/components/ui/linha-acoes';
 
 const AVAILABLE_CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CNY'];
 
@@ -344,16 +345,20 @@ export function ExchangePanel() {
           </div>
         ) : (
           <div className="animate-fade-in space-y-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-primary" />
-                Resumo do Período
-              </h3>
-              <Button variant="outline" size="sm" onClick={handleDownloadCSV} className="gap-2">
-                <Download className="h-4 w-4" />
-                Exportar CSV
-              </Button>
-            </div>
+            <LinhaAcoes
+              titulo={
+                <h3 className="text-lg font-semibold flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-primary" />
+                  Resumo do Período
+                </h3>
+              }
+              acoes={
+                <Button variant="outline" size="sm" onClick={handleDownloadCSV} className="gap-2">
+                  <Download className="h-4 w-4" />
+                  Exportar CSV
+                </Button>
+              }
+            />
 
             {/* Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

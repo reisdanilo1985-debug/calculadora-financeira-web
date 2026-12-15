@@ -22,6 +22,7 @@ import { datasNoTextoBR, formatDate } from '@/lib/utils';
 import { CALCULADORES, GRUPOS, getCalcByNome } from './calcConfig';
 import { TesourariaForm } from './TesourariaForm';
 import { DecisionView } from './DecisionView';
+import { LinhaAcoes } from '@/components/ui/linha-acoes';
 
 /** Premissas ao vivo (escalares + curvas pré/real do Tesouro). */
 const LIVE_KEYS = ['cdiAa', 'selicMeta', 'ipcaFocus12m', 'usdbrl', 'eurusd', 'sofrAa', 'diPre', 'real'];
@@ -138,15 +139,18 @@ export function TesourariaPanel() {
         {/* Selo de premissas */}
         <Card className="glass-card">
           <CardHeader className="pb-3 border-b border-white/5">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <CardTitle className="text-sm font-semibold flex items-center gap-2 text-muted-foreground tracking-wide">
-                <Landmark className="h-4 w-4 text-primary" />
-                Premissas de mercado
-                {snapshot && (
-                  <span className="text-xs font-normal text-muted-foreground">· {formatDate(snapshot.dataRef)}</span>
-                )}
-              </CardTitle>
-              <div className="flex items-center gap-2">
+            <LinhaAcoes
+              empilhar={false}
+              titulo={
+                <CardTitle className="text-sm font-semibold flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground tracking-wide">
+                  <Landmark className="h-4 w-4 text-primary" />
+                  <span>Premissas de mercado</span>
+                  {snapshot && (
+                    <span className="text-xs font-normal text-muted-foreground whitespace-nowrap">· {formatDate(snapshot.dataRef)}</span>
+                  )}
+                </CardTitle>
+              }
+              acoes={<>
                 {snapshot &&
                   (liveStale ? (
                     <span className="flex items-center gap-1 text-xs text-amber-400 bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded">
@@ -165,8 +169,8 @@ export function TesourariaPanel() {
                 >
                   <RefreshCw className={`h-4 w-4 ${snapLoading ? 'animate-spin' : ''}`} />
                 </button>
-              </div>
-            </div>
+              </>}
+            />
           </CardHeader>
           <CardContent className="pt-4">
             {snapshot ? (

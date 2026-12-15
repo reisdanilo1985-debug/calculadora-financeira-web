@@ -36,6 +36,7 @@ import { mensagemErro } from '@/lib/erros';
 import type { FormSnapshot } from '@/lib/snapshot';
 import { salvarNoHistorico, aoFalharHistorico } from '@/lib/historico';
 import { resumirResultado, nomeTese } from '@/lib/resumo';
+import { LinhaAcoes } from '@/components/ui/linha-acoes';
 
 /** Pedido externo para preencher o formulário (histórico ou link). `id` muda a cada pedido. */
 export interface PedidoRestaurar {
@@ -671,13 +672,18 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
     <>
       <Card className="animate-fade-in bg-transparent border-0">
         <CardHeader className="p-0 pb-3">
-          <div className="flex items-center justify-between gap-2">
-            <CardTitle className="lbl flex items-center gap-2">
-              <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
-              Parâmetros do cálculo
-            </CardTitle>
-            <div className="mr-11">{acaoHistorico}</div>
-          </div>
+          {/* mr-11: espaço do botão "Como usar" (absoluto, no canto da barra lateral) */}
+          <LinhaAcoes
+            empilhar={false}
+            className="mr-11"
+            titulo={
+              <CardTitle className="lbl flex items-center gap-2">
+                <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
+                Parâmetros do cálculo
+              </CardTitle>
+            }
+            acoes={acaoHistorico}
+          />
         </CardHeader>
         <CardContent className="space-y-0 p-0">
           <div className="grid gap-2">

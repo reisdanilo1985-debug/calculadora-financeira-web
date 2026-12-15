@@ -8,6 +8,7 @@ import { formatCurrency } from '@/lib/utils';
 import {
   LinhaFluxo, ModeloFluxos, ResultadoImportacao, baixarModeloFluxos, lerPlanilhaFluxos,
 } from '@/lib/planilhaFluxos';
+import { LinhaAcoes } from '@/components/ui/linha-acoes';
 
 type Modo = 'acrescentar' | 'substituir';
 
@@ -89,12 +90,15 @@ export function FlowsImportDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3">
-          <p className="text-sm text-muted-foreground">Baixe o modelo, preencha a aba "{modelo.aba}" e importe o arquivo.</p>
-          <Button variant="outline" size="sm" className="gap-1.5 shrink-0" onClick={() => baixarModeloFluxos(modelo)}>
-            <Download className="h-4 w-4" /> Baixar modelo
-          </Button>
-        </div>
+        <LinhaAcoes
+          className="rounded-lg border bg-muted/30 p-3"
+          titulo={<p className="text-sm text-muted-foreground">Baixe o modelo, preencha a aba "{modelo.aba}" e importe o arquivo.</p>}
+          acoes={
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => baixarModeloFluxos(modelo)}>
+              <Download className="h-4 w-4" /> Baixar modelo
+            </Button>
+          }
+        />
 
         <div
           role="button"

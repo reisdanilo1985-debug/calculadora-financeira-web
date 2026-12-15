@@ -42,7 +42,8 @@ export function TerminalPreview() {
           </div>
 
           {/* Ticker estático */}
-          <div className="flex items-center gap-6 px-4 py-2 bg-black/20 border-b border-white/5 overflow-hidden whitespace-nowrap">
+          {/* flex-wrap: no celular os índices descem para a linha de baixo em vez de serem recortados */}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 bg-black/20 border-b border-white/5 whitespace-nowrap">
             {TICKER_ITEMS.map(t => (
               <span key={t.label} className="inline-flex items-center gap-1.5 text-xs font-mono tabular-nums shrink-0">
                 <span className="text-muted-foreground">{t.label}</span>

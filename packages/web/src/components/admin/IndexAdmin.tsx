@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { getCacheStatus, refreshIndex, CacheStatusItem } from '@/lib/api';
 import { executarComoAdmin, mensagemErroAdmin } from '@/lib/adminToken';
 import { INDEX_LABELS, formatDate } from '@/lib/utils';
+import { LinhaAcoes } from '@/components/ui/linha-acoes';
 
 const ALL_INDEXES = ['CDI', 'SELIC_META', 'SELIC_OVER', 'IPCA', 'IGPM', 'INCC', 'SOFR'];
 
@@ -63,13 +64,15 @@ export function IndexAdmin() {
   return (
     <Card>
       <CardHeader className="pb-4">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-lg">Administração de Índices</CardTitle>
-          <Button variant="outline" size="sm" onClick={load} className="gap-1.5">
-            <RefreshCw className="h-3.5 w-3.5" />
-            Atualizar Status
-          </Button>
-        </div>
+        <LinhaAcoes
+          titulo={<CardTitle className="text-lg">Administração de Índices</CardTitle>}
+          acoes={
+            <Button variant="outline" size="sm" onClick={load} className="gap-1.5">
+              <RefreshCw className="h-3.5 w-3.5" />
+              Atualizar Status
+            </Button>
+          }
+        />
       </CardHeader>
       <CardContent>
         {loading ? (

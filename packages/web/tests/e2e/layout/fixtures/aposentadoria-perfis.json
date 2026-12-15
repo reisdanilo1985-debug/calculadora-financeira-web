@@ -1,0 +1,20 @@
+[
+ {
+  "id": "conservador",
+  "retornoRealAnual": 5,
+  "volatilidade": 5,
+  "descricao": "Tesouro IPCA+ + CDB + LCI/LCA (80% renda fixa)"
+ },
+ {
+  "id": "moderado",
+  "retornoRealAnual": 6.5,
+  "volatilidade": 11,
+  "descricao": "Balanceado: 50% renda fixa + 50% a\u00e7\u00f5es/FIIs"
+ },
+ {
+  "id": "agressivo",
+  "retornoRealAnual": 8,
+  "volatilidade": 17,
+  "descricao": "80% renda vari\u00e1vel (a\u00e7\u00f5es BR + BDRs internacionais)"
+ }
+]
