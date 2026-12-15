@@ -358,19 +358,22 @@ button, [role="button"] {
 }
 .linha-acoes__acoes > * { max-width: 100%; }
 .linha-acoes__acoes > button,
-.linha-acoes__acoes > a { white-space: normal; text-align: center; height: auto; min-height: 2.25rem; }
-/* mobile: alvo de toque ≥ 44 px (P1-3); este seletor é mais específico que a regra geral de botões abaixo */
+.linha-acoes__acoes > a { white-space: normal; text-align: center; }
+/* só no celular: altura livre p/ o texto quebrar + alvo de toque ≥ 44 px (P1-3). No desktop a altura é a do
+   Button (h-9/h-10), sem mudança de identidade (este seletor é mais específico que as utilitárias do Tailwind) */
 @media (max-width: 767px) {
   .linha-acoes__acoes > button,
-  .linha-acoes__acoes > a { min-height: 44px; }
+  .linha-acoes__acoes > a { height: auto; min-height: 44px; }
 }
 @media (max-width: 639.98px) {
   .linha-acoes--empilha > .linha-acoes__acoes { flex-basis: 100%; }
-  .linha-acoes--empilha > .linha-acoes__acoes > * { flex: 1 1 auto; }
+  .linha-acoes--empilha > .linha-acoes__acoes > button,
+  .linha-acoes--empilha > .linha-acoes__acoes > a { flex: 1 1 auto; }
 }
 
-/* Ícones (lucide) nunca encolhem dentro de linhas flex: antes, um botão espremido zerava o ícone. */
-svg.lucide { flex-shrink: 0; }
+/* Ícones (lucide) de botões e de linhas de ação nunca encolhem: antes, um botão espremido zerava o ícone.
+   Escopo restrito (não é global) para não alterar ícones que encolhem de propósito em outros lugares. */
+button svg.lucide, [role='button'] svg.lucide, a.botao-tatil svg.lucide, .linha-acoes svg.lucide { flex-shrink: 0; }
 
 /* ── Mobile (P1-2/P1-3) ──────────────────────────────────────────────────────
    Fora de @layer (no Tailwind 3 `@layer` não é cascade layer nativo; a ordem é a do arquivo e o

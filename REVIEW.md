@@ -15,7 +15,12 @@ Rotina de verificação completa: `.claude/skills/verify/SKILL.md`.
 - `empilhar` (padrão) põe as ações embaixo, em largura total, abaixo de 640 px. Use
   `empilhar={false}` só para ações pequenas (ícone, badge) que cabem ao lado do título.
 - Texto de botão pode quebrar; nunca use `whitespace-nowrap` em botão sem garantir que cabe em 360 px.
-- Conteúdo largo de propósito (tabelas, teclado da 12C) vai dentro de contêiner `overflow-x-auto`.
+- Conteúdo largo de propósito (tabelas) vai dentro de contêiner rolável MARCADO: `overflow-x-auto`,
+  `overflow-auto` ou `data-scroll-x`. Só essas marcas isentam a auditoria; `overflow-y-auto` sozinho
+  (section, diálogos) NÃO isenta: o CSS computa overflow-x:auto, mas a auditoria continua cobrando os filhos
+  e reporta `rolagem-horizontal-indevida` se o contêiner ganhar rolagem lateral.
+- Recorte intencional de elemento sem texto: `data-auditoria-ignorar="motivo"` (motivo obrigatório) ou
+  entrada comentada na `ALLOWLIST` (`tests/e2e/layout/auditar.ts`).
 
 ### Como rodar o teste de layout
 ```
@@ -35,6 +40,11 @@ O teste verifica todas as telas de `tests/e2e/layout/telas.ts` em 360/390/412/76
 - [ ] Toda entrada nova na `ALLOWLIST` do spec tem motivo e é exceção real (não esconde bug)
 - [ ] Identidade visual preservada (âmbar sobre grafite, vidro, botões com relevo, 12C paisagem)
 - [ ] Nenhum cálculo/regra de negócio alterado em PR de layout
+
+### Testes da própria auditoria
+`tests/e2e/layout-auditoria.e2e.ts` injeta defeitos (div/botão largo em `section.overflow-y-auto`, botão
+só com ícone, input e svg recortados por `overflow-hidden`) e exige que sejam reportados; e um caso de
+rolagem intencional que não pode falhar. Mexeu em `auditoria.js`? Rode esse arquivo também.
 
 ### Limitações conhecidas da auditoria
 - Mede o DOM no Chromium; não captura diferenças de fonte/renderização do Safari/iOS real.
