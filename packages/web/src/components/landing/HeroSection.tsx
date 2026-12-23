@@ -16,7 +16,7 @@ export function HeroSection({ onNavigate, onSeeDemo }: HeroSectionProps) {
 
       <div className="relative inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-6 animate-fade-in">
         <ShieldCheck className="h-4 w-4" />
-        <span>Dados Oficiais BCB · ANBIMA · FRED &nbsp;·&nbsp; Precisão Decimal de 28 dígitos</span>
+        <span>Dados Oficiais BCB · ANBIMA · FRED &nbsp;·&nbsp; Cálculo decimal com 20 dígitos</span>
       </div>
 
       <h1 className="relative text-4xl sm:text-5xl md:text-7xl font-extrabold tracking-tight text-foreground max-w-4xl mb-6 leading-tight animate-fade-in">

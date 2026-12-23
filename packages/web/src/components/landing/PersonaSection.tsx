@@ -25,7 +25,7 @@ const PERSONAS = [
     subtitle: 'A mesa de operações completa',
     bullets: [
       `${CALCULADORES.length} calculadoras: swap, duration, preço de títulos, dólar a termo`,
-      'Curvas DI e cupom cambial com premissas ao vivo',
+      'Curva DI do dia e cupom cambial informado por você',
       'WACC com betas setoriais Damodaran (NYU Stern)',
       'Hedge cambial com PTAX oficial e paridade coberta',
     ],

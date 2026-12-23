@@ -1,7 +1,7 @@
 import { abaLazy } from '@/components/ui/aba-lazy';
 import React, { Suspense, lazy, useState } from 'react';
 import { HelpCircle, X, BarChart2, Menu, GitCompare } from 'lucide-react';
-import { NAV_ITEMS } from '@/lib/navItems';
+import { ABA_INDICES, GRUPOS_NAV, NAV_ITEMS } from '@/lib/navItems';
 import { MobileBottomNav, BOTTOM_NAV_HEIGHT } from '@/components/layout/MobileBottomNav';
 import { InstallBanner } from '@/components/pwa/InstallBanner';
 import { AbaSkeleton, ResultadoSkeleton } from '@/components/ui/aba-skeleton';
@@ -195,7 +195,7 @@ export function HomePage({ initialTab }: HomePageProps) {
     setActiveTab(key);
     setMobileMenuOpen(false);
   };
-  const activeLabel = NAV_ITEMS.find(i => i.key === activeTab)?.label ?? '';
+  const activeLabel = NAV_ITEMS.find(i => i.key === activeTab)?.label ?? (activeTab === ABA_INDICES ? 'Índices' : '');
 
   const handleResult = (r: CalculationResult, snapshot: FormSnapshot) => {
     setResult(r);
@@ -238,22 +238,28 @@ export function HomePage({ initialTab }: HomePageProps) {
         {/* ── Navbar Global ── */}
         <header>
         <div className="max-w-[1600px] mx-auto h-12 md:h-16 flex items-center justify-between px-4 sm:px-6">
-          <a href="#/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11">
+          <a href="#/" aria-label="Correção Financeira" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11 md:shrink-0 md:mr-3">
             <span aria-hidden="true" className="marca-logo" />
-            <span className="font-semibold text-sm sm:text-base sm:uppercase text-foreground sm:tracking-[0.08em] truncate">Correção Financeira</span>
+            <span className="font-semibold text-sm sm:text-base md:hidden min-[1160px]:inline min-[1160px]:uppercase min-[1160px]:text-sm min-[1160px]:tracking-[0.06em] text-foreground truncate">Correção Financeira</span>
           </a>
 
           {/* Navbar desktop (data-driven) */}
-          <nav aria-label="Seções" className="hidden md:flex items-center gap-1 lg:gap-2 min-w-0 overflow-x-auto py-1 px-0.5">
-            {NAV_ITEMS.map(item => (
-              <button
-                key={item.key}
-                onClick={() => goTab(item.key)}
-                aria-current={activeTab === item.key ? 'page' : undefined}
-                className="botao-tatil botao-tatil--suave botao-tatil--nav text-xs lg:text-sm font-medium whitespace-nowrap h-9 px-2 lg:px-3.5 shrink-0"
-              >
-                {item.label}
-              </button>
+          <nav aria-label="Seções" className="nav-secoes hidden md:flex items-center min-w-0 py-1">
+            {GRUPOS_NAV.map(({ grupo, itens }) => (
+              <div key={grupo} role="group" aria-label={grupo} className="nav-grupo">
+                {itens.map(item => (
+                  <button
+                    key={item.key}
+                    onClick={() => goTab(item.key)}
+                    aria-current={activeTab === item.key ? 'page' : undefined}
+                    className="botao-tatil botao-tatil--suave botao-tatil--nav font-medium whitespace-nowrap h-9 shrink-0"
+                  >
+                    {/* 768 a 1023 px: rótulo curto à vista, nome completo para leitores de tela */}
+                    <span aria-hidden="true" className="lg:hidden">{item.short}</span>
+                    <span className="sr-only lg:not-sr-only">{item.label}</span>
+                  </button>
+                ))}
+              </div>
             ))}
           </nav>
 
@@ -299,7 +305,10 @@ export function HomePage({ initialTab }: HomePageProps) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto py-2">
-              {NAV_ITEMS.map(item => {
+              {GRUPOS_NAV.map(({ grupo, itens }) => (
+                <div key={grupo} role="group" aria-label={grupo}>
+                  <p aria-hidden="true" className="lbl px-5 pt-4 pb-1 text-muted-foreground">{grupo}</p>
+                  {itens.map(item => {
                 const Icon = item.icon;
                 const active = activeTab === item.key;
                 return (
@@ -313,7 +322,9 @@ export function HomePage({ initialTab }: HomePageProps) {
                     <span className="text-[15px] font-medium">{item.label}</span>
                   </button>
                 );
-              })}
+                  })}
+                </div>
+              ))}
             </div>
           </nav>
         </div>
@@ -485,6 +496,9 @@ export function HomePage({ initialTab }: HomePageProps) {
           <span className="text-primary font-medium">BCB SGS</span>
           {' · '}SOFR via <span className="text-primary font-medium">FRED</span>
         </p>
+        <button type="button" onClick={() => goTab(ABA_INDICES)} className="mt-1 min-h-11 px-3 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">
+          Data do último dado de cada índice
+        </button>
       </footer>
 
       {/* ── Barra de abas inferior (só celular) + espaçador para o conteúdo não ficar atrás dela ── */}

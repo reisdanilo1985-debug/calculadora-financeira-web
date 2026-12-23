@@ -3,11 +3,11 @@ import { useInView } from '@/hooks/useInView';
 import { CALCULADORES } from '@/components/tesouraria/calcConfig';
 
 const STATS = [
-  { value: 8, suffix: '', label: 'indexadores oficiais' },
+  { value: 7, suffix: '', label: 'indexadores oficiais' },
   { value: CALCULADORES.length, suffix: '', label: 'calculadoras de tesouraria' },
-  { value: 6, suffix: '', label: 'moedas com PTAX BCB' },
+  { value: 10, suffix: '', label: 'moedas com PTAX BCB' },
   { value: 1000, suffix: '+', label: 'cenários Monte Carlo' },
-  { value: 28, suffix: '', label: 'dígitos de precisão Decimal' },
+  { value: 20, suffix: '', label: 'dígitos no cálculo decimal' },
 ];
 
 /** Contador que anima de 0 até o valor quando entra no viewport. */

@@ -29,6 +29,8 @@ export interface Proveniencia {
   ts: string;
   /** True quando o dado está além da cadência esperada (usando LKG). */
   flagDesatualizado: boolean;
+  /** Dia a que o valor se refere (aaaa-mm-dd), quando a fonte informa. */
+  dataDado?: string;
 }
 
 /**

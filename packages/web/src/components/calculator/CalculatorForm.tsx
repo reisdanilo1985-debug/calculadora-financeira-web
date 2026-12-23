@@ -1,3 +1,4 @@
+import { enterCalcula } from '@/lib/enterCalcula';
 import { hapticoErro } from '@/lib/haptico';
 import React, { useState } from 'react';
 import {
@@ -244,18 +245,23 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
 
   const selectedIndex = INDEX_OPTIONS.find(o => o.value === indexType)!;
 
-  /** Invalida requisição em andamento e o resultado exibido (limpar, trocar tese/indexador). */
-  const invalidar = () => {
+  /** Descarta a requisição em andamento; o resultado já exibido fica (com o aviso de desatualizado). */
+  const cancelarEmAndamento = () => {
     requisicaoId.current += 1;
     abortRef.current?.abort();
-    retratoCalculado.current = null;
     setLoading(false);
     setError(null);
+  };
+
+  /** Invalida requisição em andamento e o resultado exibido (limpar, trocar tese). */
+  const invalidar = () => {
+    cancelarEmAndamento();
+    retratoCalculado.current = null;
     onClear?.();
   };
 
   const handleIndexChange = (val: string) => {
-    if (val !== indexType) invalidar();
+    if (val !== indexType) cancelarEmAndamento();
     setIndexType(val);
     setBasis(DEFAULT_BASIS[val] || 365);
     setSpreadMode('none');
@@ -685,7 +691,7 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
             acoes={acaoHistorico}
           />
         </CardHeader>
-        <CardContent className="space-y-0 p-0">
+        <CardContent className="space-y-0 p-0" onKeyDown={enterCalcula(() => { if (!loading) void submit(); })}>
           <div className="grid gap-2">
 
             {/* ═══════════════════════════════════════════════════════════════

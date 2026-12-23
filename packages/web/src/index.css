@@ -519,7 +519,7 @@ button svg.lucide, [role='button'] svg.lucide, a.botao-tatil svg.lucide, .linha-
   cursor: pointer;
 }
 @media (hover: hover) and (pointer: fine) {
-  :where(.segmentos > button, .chips > button, .atalho-periodo, .botao-tatil):hover:not(:disabled):not([aria-pressed='true']):not([aria-current='page']):not(.botao-tatil--contorno) {
+  :where(.segmentos > button, .chips > button, .atalho-periodo, .botao-tatil):hover:not(:disabled):not([aria-pressed='true']):not([aria-current='page']):not(.botao-tatil--contorno):not(.botao-tatil--primario):not(.botao-tatil--destrutivo) {
     border-color: hsl(var(--primary) / 0.6);
     color: hsl(var(--foreground));
   }
@@ -679,6 +679,17 @@ button svg.lucide, [role='button'] svg.lucide, a.botao-tatil svg.lucide, .linha-
 @media (prefers-reduced-motion: reduce) { .cursor-bloco { animation: none; } }
 
 /* atalhos de período (YTD/12M/…): usam a tecla compartilhada acima */
+
+/* menu do computador: uma linha só, assuntos separados por filete; cabe sem rolagem de 768 px em diante */
+.nav-secoes, .nav-grupo { gap: 4px; }
+.nav-grupo { display: flex; align-items: center; }
+.nav-grupo + .nav-grupo { border-left: 1px solid hsl(var(--border)); padding-left: 4px; }
+.nav-secoes button { font-size: 12px; padding: 0 8px; }
+@media (min-width: 1280px) {
+  .nav-secoes, .nav-grupo { gap: 6px; }
+  .nav-grupo + .nav-grupo { padding-left: 6px; }
+  .nav-secoes button { font-size: 14px; padding: 0 11px; }
+}
 
 /* marca do produto: quadrado vazado com miolo âmbar (mockup 01) */
 .marca-logo {

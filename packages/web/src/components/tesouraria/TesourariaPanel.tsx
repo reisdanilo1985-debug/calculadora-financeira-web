@@ -200,7 +200,7 @@ export function TesourariaPanel() {
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">{snapLoading ? 'Carregando premissas…' : 'Premissas indisponíveis (usando seeds).'}</p>
+              <p className="text-sm text-muted-foreground">{snapLoading ? 'Carregando premissas…' : 'Premissas indisponíveis: digite as taxas.'}</p>
             )}
             {snapshot && (
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -213,11 +213,11 @@ export function TesourariaPanel() {
                   return (
                     <span key={key} className={`flex items-center gap-1 ${live ? 'text-primary' : 'text-amber-400'}`} title={datasNoTextoBR(prov?.fonte ?? '')}>
                       {live ? <CheckCircle2 className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
-                      {label} {n ? `(${n} vért.)` : ''} · {datasNoTextoBR(prov?.fonte ?? 'seed')}
+                      {label} {n ? `(${n} vért.)` : ''} · {!prov || prov.fonte.includes('(seed)') ? 'valor fixo do sistema' : datasNoTextoBR(prov.fonte).replace(' (LKG)', ', último valor disponível')}
                     </span>
                   );
                 })}
-                <span className="text-muted-foreground">Cupom cambial / UST: seed manual.</span>
+                <span className="flex items-center gap-1 text-amber-400"><AlertTriangle className="h-3 w-3" aria-hidden="true" /> Cupom cambial: valor fixo do sistema, não é cotação do dia</span>
               </div>
             )}
           </CardContent>
