@@ -1,5 +1,5 @@
 import { useLevarAoResultado } from '@/hooks/useLevarAoResultado';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { mensagemErro } from '@/lib/erros';
 import { Landmark, Scale, RefreshCw, CheckCircle2, AlertTriangle, Calculator } from 'lucide-react';
 import {
@@ -39,8 +39,10 @@ export function TesourariaPanel({ area = 'tesouraria' }: { area?: AreaCalculo })
   const [snapshot, setSnapshot] = useState<PremissasSnapshot | null>(null);
   const [snapLoading, setSnapLoading] = useState(true);
   const [selected, setSelected] = useState<string>(calculos[0].nome);
-  /** Resultado + corpo enviado (o veredito precisa dos inputs). */
-  const [result, setResult] = useState<{ body: any; valores: Record<string, any>; data: any } | null>(null);
+  /** Resultado + corpo enviado (o veredito precisa dos inputs) e o cálculo a que pertence. */
+  const [ultimo, setResult] = useState<{ nome: string; body: any; valores: Record<string, any>; data: any } | null>(null);
+  // Só vale para o cálculo que o gerou: ler o resultado de um com os campos de outro derrubava a aba.
+  const result = ultimo?.nome === selected ? ultimo : null;
   const resultadoRef = useLevarAoResultado<HTMLDivElement>(result);
   const [calcLoading, setCalcLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,9 +52,13 @@ export function TesourariaPanel({ area = 'tesouraria' }: { area?: AreaCalculo })
   const usaPremissas = area === 'tesouraria';
 
   // Limpa o resultado ao trocar de calculador (evita veredito órfão na tela).
+  // Resposta que chega depois da troca é descartada: ela é do cálculo anterior.
+  const pedido = useRef(0);
   useEffect(() => {
+    pedido.current++;
     setResult(null);
     setError(null);
+    setCalcLoading(false);
   }, [selected]);
 
   useEffect(() => {
@@ -88,16 +94,19 @@ export function TesourariaPanel({ area = 'tesouraria' }: { area?: AreaCalculo })
   };
 
   const handleSubmit = async (body: Record<string, any>, valores: Record<string, any>) => {
+    const meu = ++pedido.current;
     setCalcLoading(true);
     setError(null);
     try {
       const data = await runTesourariaCalc(selected, body);
-      setResult({ body, valores, data });
+      if (meu !== pedido.current) return;
+      setResult({ nome: selected, body, valores, data });
     } catch (err: any) {
+      if (meu !== pedido.current) return;
       setError(mensagemErro(err, 'Erro no cálculo. Revise os parâmetros — taxas em %, prazos em dias.'));
       setResult(null);
     } finally {
-      setCalcLoading(false);
+      if (meu === pedido.current) setCalcLoading(false);
     }
   };
 

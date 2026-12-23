@@ -51,7 +51,7 @@ function Table({ rows, chave, saida }: { rows: Record<string, any>[]; chave: str
           {rows.slice(0, 400).map((r, i) => (
             <tr key={i} className="border-b border-white/5 hover:bg-white/5">
               {cols.map(c => (
-                <td key={c} className={`px-3 py-1.5 whitespace-nowrap ${aDireita(c) ? 'text-right' : ''}`}>
+                <td key={c} className={`px-3 py-1.5 ${aDireita(c) ? 'text-right whitespace-nowrap' : 'min-w-[5.5rem]'}`}>
                   {tipo(c) ? formatarSaida(r[c], tipo(c)!) : typeof r[c] === 'number' ? fmt(r[c]) : exibirSeData(String(r[c]))}
                 </td>
               ))}
