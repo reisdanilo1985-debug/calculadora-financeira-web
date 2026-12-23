@@ -9,13 +9,21 @@
 
 import Decimal from 'decimal.js';
 import { D, diasCorridos } from '../treasury/primitives';
-import { MissingIndexDataError } from '../models/errors';
 
 /** Variação ou taxa de um mês, em % (como o SGS publica). `mes` vai de 1 a 12. */
 export interface TaxaMensal {
   ano: number;
   mes: number;
   taxa: number;
+}
+
+/** Período pedido vai além do que a fonte oficial publicou. */
+export class SerieSemDadoError extends Error {
+  constructor(serie: string, faltam: string[]) {
+    const quais = faltam.length === 1 ? faltam[0] : `${faltam[0]} a ${faltam[faltam.length - 1]}`;
+    super(`O Banco Central não tem dado de ${serie} para ${quais}. Ajuste o período.`);
+    this.name = 'SerieSemDadoError';
+  }
 }
 
 /** Arredonda em centavos, meio para cima. */
@@ -44,7 +52,7 @@ export function taxasDosMeses(serie: TaxaMensal[], de: number, ate: number, nome
     else out.push({ id, taxa: D(t) });
   }
   if (faltam.length) {
-    throw new MissingIndexDataError(nomeSerie, [{ inicio: primeiroDia(faltam[0]), fim: primeiroDia(faltam[faltam.length - 1]) }], true);
+    throw new SerieSemDadoError(nomeSerie, faltam.map(rotuloMes));
   }
   return out;
 }

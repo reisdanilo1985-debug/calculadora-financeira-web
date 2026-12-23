@@ -48,7 +48,7 @@ export function comoConferirNoBacen(r: CalculationResult, s?: FormSnapshot): str
   if ((r.indexType === 'CDI' || r.indexType === 'SELIC_OVER') && cheio) {
     return `Correção pel${r.indexType === 'CDI' ? 'o CDI' : 'a Selic'}: de ${exibirSeData(ini)} a ${exibirSeData(fim)}${r.indexType === 'CDI' ? ', 100% do CDI' : ''}.${obs}`;
   }
-  if ((r.indexType === 'IPCA' || r.indexType === 'IGPM') && cheio && ini.endsWith('-01') && fim.endsWith('-01') && ini < fim) {
+  if (['IPCA', 'IGPM', 'INPC', 'IPCA_E', 'IGP_DI', 'IPC_FIPE'].includes(r.indexType) && cheio && ini.endsWith('-01') && fim.endsWith('-01') && ini < fim) {
     return `Correção de valores por índice de preços, ${INDEX_LABELS[r.indexType]}: de ${mesAno(ini)} a ${mesAnterior(fim)}.${obs}`;
   }
   return null;

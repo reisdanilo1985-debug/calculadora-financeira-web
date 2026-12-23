@@ -145,13 +145,15 @@ function abaResumo(wb: Workbook, ws: Worksheet, rel: Relatorio): { linhaGrafico:
   // ── Resultados (A:B): rótulo + número; totais e ligações como fórmula ──
   let le = 13;
   tituloSecao(le++, 1, 2, 'Resultados');
-  const principal = rel.tabelas[0];
-  const fim = principal.linhas.length + 1;
-  const colDe = (chave: string) => letra(principal.colunas.findIndex(c => c.chave === chave) + 1);
-  const ref = `'${principal.aba}'!`;
+  /** Tabela que alimenta as fórmulas; cálculo sem tabela sai só com o Resumo. */
+  const principal = rel.tabelas[0] as Relatorio['tabelas'][number] | undefined;
+  const fim = (principal?.linhas.length ?? 0) + 1;
+  const colDe = (chave: string) => letra((principal?.colunas.findIndex(c => c.chave === chave) ?? 0) + 1);
+  const ref = `'${principal?.aba}'!`;
   const onde = new Map<string, string>();
   rel.resultados.forEach((r, i) => { if (r.id) onde.set(r.id, `B${le + i}`); });
   const formula = (r: Relatorio['resultados'][number]): string | null => {
+    if (!principal) return null;
     if (r.total) return `SUM(${ref}${colDe(r.total)}2:${colDe(r.total)}${fim})`;
     if (principal.id !== 'memoria') return null;
     if (r.id === 'final') return `${ref}${colDe('saldo')}${fim}`;

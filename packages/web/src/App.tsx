@@ -17,6 +17,7 @@ const VALID_TABS = new Set([
   'cambio',
   'ptax',
   'tesouraria',
+  'contabil',
   'opcoes',
   'wacc',
   'aposentadoria',

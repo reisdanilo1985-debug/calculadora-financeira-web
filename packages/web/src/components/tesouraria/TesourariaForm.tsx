@@ -29,7 +29,8 @@ interface Props {
   calc: CalcDef;
   snapshot: PremissasSnapshot | null;
   loading: boolean;
-  onSubmit: (body: Record<string, any>) => void;
+  /** Corpo para a API e os valores digitados (parâmetros do relatório). */
+  onSubmit: (body: Record<string, any>, valores: Record<string, any>) => void;
   /** Entradas mudaram: o erro anterior deixa de valer. */
   onEditar?: () => void;
 }
@@ -38,7 +39,7 @@ function initialValues(calc: CalcDef): Record<string, any> {
   const v: Record<string, any> = {};
   for (const f of calc.fields) {
     if (f.kind === 'flows') v[f.key] = linhasVazias();
-    else v[f.key] = f.default ?? '';
+    else v[f.key] = (typeof f.default === 'function' ? f.default() : f.default) ?? '';
   }
   return v;
 }
@@ -121,7 +122,7 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit, onEditar }: 
       setTentouEnviar(true);
       return;
     }
-    onSubmit(calc.buildBody(merged));
+    onSubmit(calc.buildBody(merged), merged);
   };
 
   const toggleAuto = (f: FieldDef) => {
@@ -192,7 +193,7 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit, onEditar }: 
               id={`tes-${f.key}`}
               aria-describedby={erroVisivel(f.key) ? `tes-${f.key}-erro` : undefined}
               type="text"
-              inputMode={f.kind === 'numlist' ? 'text' : 'decimal'}
+              inputMode={f.kind === 'numlist' || f.kind === 'valores' ? 'text' : 'decimal'}
               autoComplete="off"
               className="font-mono tabular-nums text-base"
               value={paraTexto(displayVal(f))}
@@ -200,7 +201,7 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit, onEditar }: 
               onChange={e => setVal(f.key, e.target.value)}
               onBlur={() => tocar(f.key)}
               aria-invalid={erroVisivel(f.key) ? true : undefined}
-              placeholder={f.help}
+              placeholder={calc.saida ? undefined : f.help}
             />
           )}
           {f.premise && auto[f.key] && (() => {

@@ -12,10 +12,12 @@
  */
 
 import { PremissasSnapshot, VerticeCurva } from '@/lib/api';
+import type { Veredito } from './decision';
 import {
   LeituraNumero,
   lerNumeroPtBr,
   parseListaInteirosPtBr,
+  parseListaValoresPtBr,
   parseNumeroPtBr,
 } from '@/lib/numeroPtBr';
 
@@ -27,15 +29,20 @@ export type FieldKind =
   | 'date'
   | 'select'
   | 'flows'
-  | 'numlist';
+  | 'numlist'
+  /** Valores em dinheiro separados por ponto e vírgula. */
+  | 'valores';
 
 export interface FieldDef {
   key: string;
   label: string;
   kind: FieldKind;
+  /** Valor inicial; função quando depende do dia (datas). */
   default?: any;
   options?: { label: string; value: string }[];
   optional?: boolean;
+  /** Vazio bloqueia o cálculo com aviso no próprio campo. */
+  obrigatorio?: boolean;
   help?: string;
   /** Auto-preenchível a partir do snapshot (retorna o valor na unidade do campo). */
   premise?: (snap: PremissasSnapshot, v: Record<string, any>) => number | undefined;
@@ -56,13 +63,26 @@ export function origemPremissa(f: FieldDef, s: PremissasSnapshot | null, v: Reco
   return { fixo: false, texto: `${nome}${dia ? `, dado de ${dia}` : ''}${p.flagDesatualizado ? '. Último valor disponível: a fonte não respondeu agora.' : ''}` };
 }
 
+/** Como um valor do resultado aparece: rótulo e formato. Coluna de tabela usa a chave "tabela.coluna". */
+export type TipoSaida = 'moeda' | 'pct' | 'fator' | 'numero' | 'inteiro' | 'data' | 'texto';
+export type Saida = Record<string, [rotulo: string, tipo: TipoSaida]>;
+
 export interface CalcDef {
   nome: string;
   titulo: string;
-  grupo: (typeof GRUPOS)[number];
+  grupo: string;
   descricao: string;
   fields: FieldDef[];
   buildBody: (v: Record<string, any>) => Record<string, any>;
+  /** Rótulos e formatos do resultado. Sem isto, os números saem crus. */
+  saida?: Saida;
+  /** Chave do valor principal no relatório exportado; sem ela, o cálculo não exporta. */
+  principal?: string;
+  /** Fórmula e norma ou fonte, para auditoria. */
+  formula?: string;
+  fonte?: string;
+  /** Frase de decisão própria (os demais cálculos usam `decision.ts`). */
+  decidir?: (body: any, result: any) => Veredito;
 }
 
 // ── Leitura dos campos numéricos (pt-BR) ─────────────────────────────────────
@@ -86,8 +106,13 @@ export function lerCampoNumerico(kind: FieldKind, valor: unknown): LeituraNumero
 
 /** Mensagem de erro de um campo (null = válido, vazio ou não numérico). */
 export function erroCampo(f: FieldDef, valor: unknown): string | null {
+  if (f.obrigatorio && (valor === undefined || valor === null || String(valor).trim() === '')) return 'Preencha este campo.';
   if (f.kind === 'numlist') {
     const r = parseListaInteirosPtBr(valor);
+    return r.tipo === 'erro' ? r.mensagem : null;
+  }
+  if (f.kind === 'valores') {
+    const r = parseListaValoresPtBr(valor);
     return r.tipo === 'erro' ? r.mensagem : null;
   }
   if (!KINDS_NUMERICOS.has(f.kind)) return null; // select, date; flows → erroValorFluxo
@@ -108,15 +133,20 @@ function ler(kind: FieldKind, x: unknown): number | undefined {
   if (r.tipo === 'erro') throw new Error(`Valor inválido "${String(x)}": ${r.mensagem}`);
   return r.tipo === 'ok' ? r.valor : undefined;
 }
-const pct = (x: any): number | undefined => {
+export const pct = (x: any): number | undefined => {
   const n = ler('percent', x);
   return n === undefined ? undefined : n / 100;
 };
-const num = (x: any): number | undefined => ler('number', x);
-const money = (x: any): number | undefined => ler('money', x);
-const int = (x: any): number | undefined => ler('int', x);
+export const num = (x: any): number | undefined => ler('number', x);
+export const money = (x: any): number | undefined => ler('money', x);
+export const int = (x: any): number | undefined => ler('int', x);
 const listaInt = (x: any): number[] => {
   const r = parseListaInteirosPtBr(x);
+  if (r.tipo === 'erro') throw new Error(r.mensagem);
+  return r.tipo === 'ok' ? r.valores : [];
+};
+export const listaValores = (x: any): number[] => {
+  const r = parseListaValoresPtBr(x);
   if (r.tipo === 'erro') throw new Error(r.mensagem);
   return r.tipo === 'ok' ? r.valores : [];
 };
@@ -146,7 +176,7 @@ function interpLinear(prazo: number, vs: VerticeCurva[]): number | undefined {
  * curva do snapshot no prazo dado. Retorna o valor em % (o buildBody reconverte).
  */
 type CurvaKey = keyof PremissasSnapshot['curvas'];
-const premiseFromCurve =
+export const premiseFromCurve =
   (curva: CurvaKey | ((v: Record<string, any>) => CurvaKey), prazo: (v: Record<string, any>) => number) =>
   (s: PremissasSnapshot, v: Record<string, any>): number | undefined => {
     const key = typeof curva === 'function' ? curva(v) : curva;

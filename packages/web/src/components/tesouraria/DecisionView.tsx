@@ -12,6 +12,10 @@ import { PremissasSnapshot } from '@/lib/api';
 import { ResultView } from './ResultView';
 import { decidir, EIXO_LABEL, Sinal } from './decision';
 import { VERBETES, VERBETE_POR_CALC } from './glossario';
+import type { CalcDef } from './calcConfig';
+import { BotoesExportar } from '@/components/results/ExportButtons';
+import { baixarRelatorioExcel, baixarRelatorioPDF } from '@/lib/relatorio';
+import { relatorioDeCalculo } from '@/lib/relatorio/calculo';
 
 const SINAL_STYLE: Record<Sinal, { dot: string; label: string; badge: string }> = {
   verde: { dot: 'bg-emerald-400', label: 'Favorável', badge: 'text-emerald-300 bg-emerald-400/10 border-emerald-400/25' },
@@ -21,7 +25,9 @@ const SINAL_STYLE: Record<Sinal, { dot: string; label: string; badge: string }> 
 };
 
 interface Props {
-  nome: string;
+  calc: CalcDef;
+  /** O que foi digitado, para os parâmetros do relatório exportado. */
+  valores: Record<string, any>;
   /** Corpo enviado ao calculador (frações), para o decisor ler os inputs. */
   body: any;
   result: any;
@@ -70,13 +76,22 @@ function Campo({ rotulo, children, destaque }: { rotulo: string; children: React
   );
 }
 
-export function DecisionView({ nome, body, result, snapshot }: Props) {
+export function DecisionView({ calc, valores, body, result, snapshot }: Props) {
+  const { nome, saida } = calc;
   const [showCriterio, setShowCriterio] = useState(false);
-  const veredito = decidir(nome, body, result);
+  const veredito = calc.decidir ? calc.decidir(body, result) : decidir(nome, body, result);
+  const relatorio = () => relatorioDeCalculo(calc, valores, body, result);
   const verbete = VERBETES[VERBETE_POR_CALC[nome] ?? ''];
 
   return (
     <div className="space-y-4">
+      {calc.principal && (
+        <BotoesExportar gerar={{
+          PDF: () => baixarRelatorioPDF(relatorio(), `${nome}.pdf`),
+          Excel: () => baixarRelatorioExcel(relatorio(), `${nome}.xlsx`),
+        }} />
+      )}
+
       {/* ── Nível 1 — Veredito executivo ── */}
       {veredito && (
         <div className="rounded-lg border border-white/10 bg-white/[0.04] p-4 space-y-3">
@@ -140,18 +155,30 @@ export function DecisionView({ nome, body, result, snapshot }: Props) {
       {/* ── Nível 3 — Modo mesa (números crus + auditoria) ── */}
       <Collapsible
         icon={<Microscope className="h-3.5 w-3.5 text-primary" />}
-        title="Modo mesa — números, fórmula e premissas"
-        defaultOpen={!veredito}
+        title={saida ? 'Números, fórmula e fonte' : 'Modo mesa — números, fórmula e premissas'}
+        defaultOpen={!veredito || !!saida}
       >
         <div className="space-y-4">
-          <ResultView result={result} />
+          <ResultView result={result} saida={saida} />
+          {calc.formula && (
+            <div className="rounded-md border border-white/5 bg-white/5 p-3 space-y-2">
+              <div>
+                <div className="text-xs uppercase tracking-wide text-muted-foreground">Fórmula</div>
+                <p className="text-xs text-foreground/80 mt-1 leading-relaxed break-words">{calc.formula}</p>
+              </div>
+              <div>
+                <div className="text-xs uppercase tracking-wide text-muted-foreground">Fonte</div>
+                <p className="text-xs text-foreground/80 mt-1 leading-relaxed break-words">{calc.fonte}</p>
+              </div>
+            </div>
+          )}
           {verbete && (
             <div className="rounded-md border border-white/5 bg-white/5 p-3">
               <div className="text-xs uppercase tracking-wide text-muted-foreground">Fórmula</div>
               <p className="text-xs font-mono text-foreground/80 mt-1 leading-relaxed break-words">{verbete.formula}</p>
             </div>
           )}
-          {snapshot && (
+          {snapshot && !saida && (
             <p className="text-xs text-muted-foreground">
               Premissas de {formatDate(snapshot.dataRef)} — fontes por premissa no selo acima. Taxas internas em fração decimal
               (convenção do motor); percentuais convertidos na exibição.

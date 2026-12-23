@@ -11,9 +11,21 @@ export enum IndexType {
   IPCA = 'IPCA',
   IGPM = 'IGPM',
   INCC = 'INCC',
+  INPC = 'INPC',
+  IPCA_E = 'IPCA_E',
+  IPCA_15 = 'IPCA_15',
+  IGP_DI = 'IGP_DI',
+  IPC_FIPE = 'IPC_FIPE',
+  TR = 'TR',
   SOFR = 'SOFR',
   PREFIXADA = 'PREFIXADA',
 }
+
+/** Índices com uma variação por mês, em %: usam o motor mensal (pro rata em mês quebrado). */
+export const INDICES_MENSAIS: readonly IndexType[] = [
+  IndexType.IPCA, IndexType.IGPM, IndexType.INCC, IndexType.INPC, IndexType.IPCA_E,
+  IndexType.IPCA_15, IndexType.IGP_DI, IndexType.IPC_FIPE, IndexType.TR,
+];
 
 /** Base de cálculo para juros */
 export enum DayCountBasis {

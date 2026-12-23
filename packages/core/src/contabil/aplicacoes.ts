@@ -4,8 +4,7 @@
 
 import Decimal from 'decimal.js';
 import { D, diasCorridos, diasUteis, pctCdiB3 } from '../treasury/primitives';
-import { MissingIndexDataError } from '../models/errors';
-import { centavos, exigirOrdem, exigirPositivo } from './comum';
+import { SerieSemDadoError, centavos, exigirOrdem, exigirPositivo } from './comum';
 
 // ─────────────────── Poupança ───────────────────
 
@@ -49,7 +48,7 @@ export function poupanca(input: PoupancaInput) {
   const mapa = new Map(rendimentos.map(r => [chave(r.data), r.taxa]));
   const datas = aniversariosPoupanca(deposito, resgate);
   const faltam = datas.filter(d => !mapa.has(chave(d)));
-  if (faltam.length) throw new MissingIndexDataError('poupança', [{ inicio: faltam[0], fim: faltam[faltam.length - 1] }], true);
+  if (faltam.length) throw new SerieSemDadoError('poupança', faltam.map(d => d.toLocaleDateString('pt-BR')));
 
   let fator = D(1);
   const composicao = datas.map(d => {

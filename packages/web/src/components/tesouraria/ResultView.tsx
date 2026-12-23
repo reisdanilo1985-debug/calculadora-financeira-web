@@ -1,5 +1,7 @@
 import React from 'react';
 import { exibirSeData } from '@/lib/utils';
+import { formatarSaida, rotuloSaida } from '@/lib/saidaCalculo';
+import type { Saida } from './calcConfig';
 
 /** Formata número no padrão pt-BR com até 6 casas; milhares para valores grandes. */
 function fmt(n: number): string {
@@ -28,17 +30,19 @@ function humanize(key: string): string {
     .trim();
 }
 
-function Table({ rows }: { rows: Record<string, any>[] }) {
+function Table({ rows, chave, saida }: { rows: Record<string, any>[]; chave: string; saida?: Saida }) {
   if (!rows.length) return null;
-  const cols = Object.keys(rows[0]);
+  const cols = Object.keys(rows[0]).filter(c => !saida || saida[`${chave}.${c}`]);
+  const tipo = (c: string) => saida?.[`${chave}.${c}`]?.[1];
+  const aDireita = (c: string) => !!saida && tipo(c) !== 'texto' && tipo(c) !== 'data';
   return (
     <div className="overflow-x-auto rounded-md border border-white/5">
       <table className="w-full text-xs tabular-nums">
         <thead>
           <tr className="border-b border-white/10 bg-white/5">
             {cols.map(c => (
-              <th key={c} className="px-3 py-2 text-left font-semibold text-muted-foreground whitespace-nowrap">
-                {humanize(c)}
+              <th key={c} className={`px-3 py-2 font-semibold text-muted-foreground whitespace-nowrap ${aDireita(c) ? 'text-right' : 'text-left'}`}>
+                {saida ? rotuloSaida(saida, `${chave}.${c}`) : humanize(c)}
               </th>
             ))}
           </tr>
@@ -47,8 +51,8 @@ function Table({ rows }: { rows: Record<string, any>[] }) {
           {rows.slice(0, 400).map((r, i) => (
             <tr key={i} className="border-b border-white/5 hover:bg-white/5">
               {cols.map(c => (
-                <td key={c} className="px-3 py-1.5 whitespace-nowrap">
-                  {typeof r[c] === 'number' ? fmt(r[c]) : exibirSeData(String(r[c]))}
+                <td key={c} className={`px-3 py-1.5 whitespace-nowrap ${aDireita(c) ? 'text-right' : ''}`}>
+                  {tipo(c) ? formatarSaida(r[c], tipo(c)!) : typeof r[c] === 'number' ? fmt(r[c]) : exibirSeData(String(r[c]))}
                 </td>
               ))}
             </tr>
@@ -63,21 +67,24 @@ function Table({ rows }: { rows: Record<string, any>[] }) {
 }
 
 /** Renderiza recursivamente o objeto de resultado do calculador. */
-export function ResultView({ result }: { result: any }) {
+export function ResultView({ result, saida }: { result: any; saida?: Saida }) {
   if (result == null) return null;
 
   const scalars: [string, any][] = [];
   const notas: [string, string][] = [];
   const blocks: React.ReactNode[] = [];
 
-  for (const [key, value] of Object.entries(result)) {
+  // Com rótulos declarados, a ordem é a do cálculo; sem eles, a do motor.
+  const entradas: [string, any][] = saida ? Object.keys(saida).filter(k => !k.includes('.')).map(k => [k, result[k]]) : Object.entries(result);
+  const rotulo = (k: string) => (saida ? rotuloSaida(saida, k) : humanize(k));
+  for (const [key, value] of entradas) {
     if (value == null) continue;
     if (Array.isArray(value)) {
       if (value.length && typeof value[0] === 'object') {
         blocks.push(
           <div key={key} className="space-y-2">
-            <h4 className="text-sm font-semibold text-foreground/80">{humanize(key)}</h4>
-            <Table rows={value as Record<string, any>[]} />
+            <h4 className="text-sm font-semibold text-foreground/80">{rotulo(key)}</h4>
+            <Table rows={value as Record<string, any>[]} chave={key} saida={saida} />
           </div>
         );
       }
@@ -103,9 +110,9 @@ export function ResultView({ result }: { result: any }) {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {scalars.map(([k, v]) => (
             <div key={k} className="rounded-md border border-white/5 bg-white/5 px-3 py-2">
-              <div className="text-xs text-muted-foreground">{humanize(k)}</div>
+              <div className="text-xs text-muted-foreground">{rotulo(k)}</div>
               <div className="text-sm font-semibold tabular-nums text-foreground mt-0.5">
-                {typeof v === 'number' ? fmt(v) : exibirSeData(String(v))}
+                {saida?.[k] ? formatarSaida(v, saida[k][1]) : typeof v === 'number' ? fmt(v) : exibirSeData(String(v))}
               </div>
             </div>
           ))}
@@ -113,7 +120,7 @@ export function ResultView({ result }: { result: any }) {
       )}
       {notas.map(([k, v]) => (
         <div key={k} className="rounded-md border border-white/5 bg-white/5 p-3">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">{humanize(k)}</div>
+          <div className="text-xs uppercase tracking-wide text-muted-foreground">{rotulo(k)}</div>
           <p className="text-xs text-foreground/80 mt-1 leading-relaxed break-words">{v}</p>
         </div>
       ))}

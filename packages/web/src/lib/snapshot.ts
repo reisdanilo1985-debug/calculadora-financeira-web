@@ -30,7 +30,7 @@ const linha = z.object({
 
 export const snapshotSchema = z.object({
   thesis: z.enum(['CORRECAO_SIMPLES', 'CORRECAO_COM_CARENCIA', 'CORRECAO_COM_JUROS', 'VALOR_PRESENTE', 'FLUXO_COMPLETO']),
-  indexType: z.enum(['CDI', 'SELIC_META', 'SELIC_OVER', 'IPCA', 'IGPM', 'INCC', 'SOFR', 'PREFIXADA']),
+  indexType: z.enum(['CDI', 'SELIC_META', 'SELIC_OVER', 'IPCA', 'IGPM', 'INCC', 'INPC', 'IPCA_E', 'IPCA_15', 'IGP_DI', 'IPC_FIPE', 'TR', 'SOFR', 'PREFIXADA']),
   amount: num,
   startDate: iso,
   endDate: iso,

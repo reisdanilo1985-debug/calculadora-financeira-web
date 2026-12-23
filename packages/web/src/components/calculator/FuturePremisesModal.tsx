@@ -1,3 +1,4 @@
+import { ehMensal } from '@/lib/indices';
 import { fmtNum, fmtTaxa } from '@/lib/formatacao';
 import React, { useState } from 'react';
 import { AlertTriangle, Plus, Trash2, Copy } from 'lucide-react';
@@ -41,7 +42,7 @@ export function FuturePremisesModal({
     rate: null,
   });
 
-  const isMonthly = ['IPCA', 'IGPM', 'INCC'].includes(indexType);
+  const isMonthly = ehMensal(indexType);
   const isSOFR = indexType === 'SOFR';
   // O motor da SOFR usa taxa anual ACT/360 (não diária)
   const rateLabel = isMonthly ? 'Taxa Mensal (% a.m.)' : isSOFR ? 'Taxa SOFR ACT/360 (% a.a.)' : 'Taxa Anual (% a.a.)';

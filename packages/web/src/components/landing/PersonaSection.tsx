@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, Briefcase, FileSpreadsheet, Scale } from 'lucide-react';
 import { useInView } from '@/hooks/useInView';
-import { CALCULADORES } from '@/components/tesouraria/calcConfig';
+import { TODOS_CALCULOS } from '@/components/tesouraria/catalogo';
 
 const PERSONAS = [
   {
@@ -24,7 +24,7 @@ const PERSONAS = [
     title: 'Tesoureiros e CFOs',
     subtitle: 'A mesa de operações completa',
     bullets: [
-      `${CALCULADORES.length} calculadoras: swap, duration, preço de títulos, dólar a termo`,
+      `${TODOS_CALCULOS.length} calculadoras: swap, duration, preço de títulos, dólar a termo`,
       'Curva DI do dia e cupom cambial informado por você',
       'WACC com betas setoriais Damodaran (NYU Stern)',
       'Hedge cambial com PTAX oficial e paridade coberta',

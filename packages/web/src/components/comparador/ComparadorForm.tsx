@@ -1,3 +1,4 @@
+import { INDICES_MENSAIS, NOVOS_MENSAIS } from '@/lib/indices';
 import React, { useState } from 'react';
 import { enterCalcula } from '@/lib/enterCalcula';
 import { Plus, Trash2, BarChart3, RefreshCw } from 'lucide-react';
@@ -27,6 +28,7 @@ const INDEX_OPTIONS = [
   { value: 'IPCA',       label: 'IPCA',        basis: 365 },
   { value: 'IGPM',       label: 'IGP-M',       basis: 365 },
   { value: 'INCC',       label: 'INCC',        basis: 365 },
+  ...NOVOS_MENSAIS.map(i => ({ ...i, basis: 365 })),
   { value: 'SOFR',       label: 'SOFR',        basis: 360 },
   { value: 'PREFIXADA',  label: 'Pré-fixada',  basis: 365 },
 ];
@@ -41,7 +43,7 @@ const SCENARIO_COLORS = [
 ];
 
 const DAILY_BR_INDICES = ['CDI', 'SELIC_OVER', 'SELIC_META'];
-const MONTHLY_INDICES = ['IPCA', 'IGPM', 'INCC'];
+const MONTHLY_INDICES = INDICES_MENSAIS;
 
 /**
  * Cenário no formulário. Os campos de composição guardam o que o usuário digitou

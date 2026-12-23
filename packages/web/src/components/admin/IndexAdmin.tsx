@@ -8,7 +8,7 @@ import { executarComoAdmin, mensagemErroAdmin } from '@/lib/adminToken';
 import { INDEX_LABELS, formatDate } from '@/lib/utils';
 import { LinhaAcoes } from '@/components/ui/linha-acoes';
 
-const ALL_INDEXES = ['CDI', 'SELIC_META', 'SELIC_OVER', 'IPCA', 'IGPM', 'INCC', 'SOFR'];
+const ALL_INDEXES = ['CDI', 'SELIC_META', 'SELIC_OVER', 'IPCA', 'IGPM', 'INCC', 'INPC', 'IPCA_E', 'IPCA_15', 'IGP_DI', 'IPC_FIPE', 'TR', 'SOFR'];
 
 /**
  * O refresh é uma operação administrativa: a API exige o header x-admin-token.
