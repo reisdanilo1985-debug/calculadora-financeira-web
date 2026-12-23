@@ -87,7 +87,7 @@ export const CALCULADORES_CONTABIL: CalcDef[] = [
       {
         key: 'regimeJuros', label: 'Juros de mora', kind: 'select', default: 'misto',
         options: [
-          { label: '1% a.m. até 29/08/2024, depois taxa legal', value: 'misto' },
+          { label: '1% a.m. e taxa legal após 29/08/2024', value: 'misto' },
           { label: '1% ao mês no período todo', value: 'um-por-cento' },
           { label: 'Só taxa legal, a partir de 30/08/2024', value: 'taxa-legal' },
           { label: 'Sem juros', value: 'sem-juros' },
