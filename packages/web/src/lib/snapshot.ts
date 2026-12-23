@@ -3,6 +3,7 @@
  * Só contém entradas do cálculo (nada pessoal). Dados vindos de fora (link) passam por `lerSnapshot` (zod).
  */
 import { z } from 'zod';
+import { semValor } from '@/lib/sinalValor';
 
 /** Data civil real (ou vazia) entre 1900 e 2200: recusa 2025-02-30 e 0001-01-01. */
 export function dataIsoReal(v: string): boolean {
@@ -124,7 +125,7 @@ export const SNAPSHOT_PADRAO: FormSnapshot = {
  */
 export function projetarSnapshot(s: FormSnapshot): FormSnapshot {
   const p: FormSnapshot = { ...SNAPSHOT_PADRAO, thesis: s.thesis };
-  const naoVazia = (l: { date: string; amount: string | number }) => !!l.date || !(l.amount === '' || l.amount === 0 || l.amount === undefined);
+  const naoVazia = (l: { date: string; amount: string | number }) => !!l.date || !(l.amount === 0 || semValor(l.amount));
   if (s.thesis === 'VALOR_PRESENTE') {
     p.dcfRows = s.dcfRows.filter(naoVazia);
     p.discountRate = s.discountRate; p.discountRateMode = s.discountRateMode;

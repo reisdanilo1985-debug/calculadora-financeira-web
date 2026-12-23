@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { DateInputBR } from '@/components/ui/date-input-br';
+import { SeletorSinal } from '@/components/ui/seletor-sinal';
+import { digitarComSinal, juntarSinal, separarSinal } from '@/lib/sinalValor';
 import { FlowsEditor, FlowRow, linhasVazias } from '@/components/ui/flows-editor';
 import {
   Select,
@@ -76,6 +78,9 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit, onEditar }: 
     }
     return values[f.key];
   };
+
+  /** Botões + e − no campo que aceita negativo; no automático o valor aparece inteiro, sem edição. */
+  const comBotaoDeSinal = (f: FieldDef) => !!f.negativo && !(f.premise && auto[f.key]);
 
   const visibleFields = useMemo(
     () => calc.fields.filter(f => !f.showIf || f.showIf(values)),
@@ -189,20 +194,29 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit, onEditar }: 
           ) : (
             // type="text": o type="number" do navegador lê "-10.000" como −10.
             // A leitura pt-BR é feita no buildBody (mesma regra da validação).
-            <Input
-              id={`tes-${f.key}`}
-              aria-describedby={erroVisivel(f.key) ? `tes-${f.key}-erro` : undefined}
-              type="text"
-              inputMode={f.kind === 'numlist' || f.kind === 'valores' ? 'text' : 'decimal'}
-              autoComplete="off"
-              className="font-mono tabular-nums text-base"
-              value={paraTexto(displayVal(f))}
-              disabled={!!(f.premise && auto[f.key])}
-              onChange={e => setVal(f.key, e.target.value)}
-              onBlur={() => tocar(f.key)}
-              aria-invalid={erroVisivel(f.key) ? true : undefined}
-              placeholder={calc.saida ? undefined : f.help}
-            />
+            <div className="flex items-center gap-2">
+              {comBotaoDeSinal(f) && (
+                <SeletorSinal
+                  aria-label={`Sinal de ${f.label}`} className="w-24 shrink-0"
+                  negativo={separarSinal(values[f.key]).negativo}
+                  onChange={n => setVal(f.key, juntarSinal(n, separarSinal(values[f.key]).texto))}
+                />
+              )}
+              <Input
+                id={`tes-${f.key}`}
+                aria-describedby={erroVisivel(f.key) ? `tes-${f.key}-erro` : undefined}
+                type="text"
+                inputMode={f.kind === 'numlist' || f.kind === 'valores' ? 'text' : 'decimal'}
+                autoComplete="off"
+                className="flex-1 min-w-0 font-mono tabular-nums text-base"
+                value={comBotaoDeSinal(f) ? separarSinal(values[f.key]).texto : paraTexto(displayVal(f))}
+                disabled={!!(f.premise && auto[f.key])}
+                onChange={e => setVal(f.key, comBotaoDeSinal(f) ? digitarComSinal(values[f.key], e.target.value) : e.target.value)}
+                onBlur={() => tocar(f.key)}
+                aria-invalid={erroVisivel(f.key) ? true : undefined}
+                placeholder={calc.saida ? undefined : f.help}
+              />
+            </div>
           )}
           {f.premise && auto[f.key] && (() => {
             const o = origemPremissa(f, snapshot, values);

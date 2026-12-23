@@ -161,7 +161,10 @@ export function arrendamento(input: ArrendamentoInput) {
       despesaTotal: centavos(juros.plus(dep)),
     };
   });
-  const naoCirculante = saldos[Math.min(porAno, saldos.length - 1)];
+  // Circulante: o que vence em até 12 meses. Antecipado: a parcela que abre o segundo ano vence
+  // exatamente em 12 meses e a tabela só a desconta no período seguinte, então sai daqui.
+  const saldo12Meses = saldos[Math.min(porAno, saldos.length - 1)];
+  const naoCirculante = antecipado && porAno < periodos ? saldo12Meses.minus(p) : saldo12Meses;
   return {
     passivoInicial: centavos(passivoInicial),
     direitoDeUso: centavos(direitoDeUso),
