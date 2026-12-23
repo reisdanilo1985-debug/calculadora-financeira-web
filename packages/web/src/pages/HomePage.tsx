@@ -44,9 +44,9 @@ const HELP_STEPS = [
 const INDEX_REFS = [
   { label: 'CDI', desc: 'Série 12 · 252 d.u.', color: 'text-blue-400' },
   { label: 'IPCA', desc: 'Série 433 · Mensal', color: 'text-emerald-400' },
-  { label: 'IGP-M', desc: 'Série 189 · Mensal', color: 'text-violet-400' },
+  { label: 'IGP-M', desc: 'Série 28655 · Mensal', color: 'text-violet-400' },
   { label: 'INCC', desc: 'Série 192 · Mensal', color: 'text-orange-400' },
-  { label: 'Selic', desc: 'Série 1178 · 252 d.u.', color: 'text-cyan-400' },
+  { label: 'Selic', desc: 'Série 11 · 252 d.u.', color: 'text-cyan-400' },
   { label: 'SOFR', desc: 'FRED · ACT/360', color: 'text-rose-400' },
 ];
 
