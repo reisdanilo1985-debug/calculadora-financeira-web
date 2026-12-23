@@ -314,6 +314,9 @@ export interface ExchangeRateData {
   currency: string;
   count: number;
   data: { date: string; sellValue: number }[];
+  fonte?: string;
+  /** A fonte da moeda falhou (sem cotação no período é `data` vazio sem `erro`). */
+  erro?: string;
 }
 
 export interface ExchangeSummaryData {
@@ -356,6 +359,7 @@ export interface LatestRate {
   currency: string;
   rate: number;
   date: string;
+  fonte?: string;
 }
 
 /** Busca a cotação mais recente de todas as moedas */

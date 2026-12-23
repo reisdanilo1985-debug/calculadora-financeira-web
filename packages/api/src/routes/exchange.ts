@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { Currency } from '@correcao/core';
-import { getExchangeRates, getExchangeSummary } from '../services/ExchangeService';
+import { consultarCotacoes, getExchangeSummary } from '../services/ExchangeService';
 import {
   PtaxService,
   PtaxSourceError,
@@ -72,11 +72,13 @@ exchangeRouter.get('/rates', async (req: Request, res: Response) => {
     const results = [];
     for (const currency of currList) {
       if (Object.values(Currency).includes(currency)) {
-        const rates = await getExchangeRates(currency, start, end);
+        const { pontos, fonte, erro } = await consultarCotacoes(currency, start, end);
         results.push({
           currency,
-          count: rates.length,
-          data: rates.map(d => ({
+          count: pontos.length,
+          fonte,
+          ...(erro ? { erro } : {}),
+          data: pontos.map(d => ({
             date: d.date.toISOString().slice(0, 10),
             sellValue: d.sellValue
           }))
@@ -98,15 +100,16 @@ exchangeRouter.get('/latest', async (req: Request, res: Response) => {
   start.setDate(start.getDate() - 7); // últimos 7 dias para garantir pelo menos 1 dia útil
 
   try {
-    const results: { currency: string; rate: number; date: string }[] = [];
+    const results: { currency: string; rate: number; date: string; fonte: string }[] = [];
     for (const currency of currencies) {
-      const rates = await getExchangeRates(currency, start, end);
+      const { pontos: rates, fonte } = await consultarCotacoes(currency, start, end);
       if (rates.length > 0) {
         const latest = rates[rates.length - 1];
         results.push({
           currency,
           rate: latest.sellValue,
           date: latest.date.toISOString().slice(0, 10),
+          fonte,
         });
       }
     }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import { mensagemErro } from '@/lib/erros';
 import { Download, TrendingUp, Globe, BarChart3, AlertCircle, ArrowLeftRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,6 +14,7 @@ import { lazy } from 'react';
 import { GraficoSeguro } from '@/components/ui/grafico-seguro';
 const CambioGrafico = lazy(() => import('./CambioGrafico'));
 import { fmtPct, fmtNum } from '@/lib/formatacao';
+import { converter, fmtMoeda, moedasSemDados } from '@/lib/conversorCambio';
 import { LinhaAcoes } from '@/components/ui/linha-acoes';
 
 const AVAILABLE_CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CNY'];
@@ -41,44 +42,21 @@ const CURRENCY_NAMES: Record<string, string> = {
 
 function CurrencyConverter() {
   const [latestRates, setLatestRates] = useState<LatestRate[]>([]);
+  const [carga, setCarga] = useState<'carregando' | 'pronta' | 'falhou'>('carregando');
   const [amount, setAmount] = useState<number>(1000);
   const [from, setFrom] = useState('BRL');
   const [to, setTo] = useState('USD');
-  const [rateDate, setRateDate] = useState('');
 
-  useEffect(() => {
-    getLatestRates().then(rates => {
-      setLatestRates(rates);
-      if (rates.length > 0) setRateDate(rates[0].date);
-    }).catch(() => {});
+  const carregar = useCallback(() => {
+    setCarga('carregando');
+    getLatestRates()
+      .then(rates => { setLatestRates(rates); setCarga('pronta'); })
+      .catch(() => setCarga('falhou'));
   }, []);
+  useEffect(carregar, [carregar]);
 
-  // Taxas em BRL (base): BRL=1, demais vêm da API
-  const ratesInBRL = useMemo(() => {
-    const map: Record<string, number> = { BRL: 1 };
-    latestRates.forEach(r => { map[r.currency] = r.rate; });
-    // CNY: se não disponível na API, estima via USD (aprox.)
-    return map;
-  }, [latestRates]);
-
-  const converted = useMemo(() => {
-    if (!amount || !ratesInBRL[from] || !ratesInBRL[to]) return null;
-    const inBRL = amount * ratesInBRL[from];
-    return inBRL / ratesInBRL[to];
-  }, [amount, from, to, ratesInBRL]);
-
+  const conversao = useMemo(() => converter(amount, from, to, latestRates), [amount, from, to, latestRates]);
   const swap = () => { setFrom(to); setTo(from); };
-
-  const fmt = (val: number, currency: string) => {
-    if (currency === 'JPY') return val.toLocaleString('ja-JP', { maximumFractionDigits: 0 });
-    return val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-  };
-
-  const rateLabel = useMemo(() => {
-    if (!ratesInBRL[from] || !ratesInBRL[to]) return null;
-    const r = ratesInBRL[from] / ratesInBRL[to];
-    return `1 ${from} = ${fmt(r, to)} ${to}`;
-  }, [from, to, ratesInBRL]);
 
   return (
     <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3">
@@ -132,30 +110,37 @@ function CurrencyConverter() {
       </div>
 
       {/* Result */}
-      {converted !== null && amount > 0 ? (
+      {conversao.estado === 'ok' ? (
         <div className="rounded-xl bg-black/30 border border-primary/20 p-4">
           <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1 text-center">
             Resultado
           </p>
           <p className="font-display font-bold text-primary tabular-nums text-center leading-none"
              style={{ fontSize: 'clamp(1.5rem, 2.5vw, 2rem)' }}>
-            {fmt(converted, to)}
+            {fmtMoeda(conversao.valor, to)}
             <span className="ml-2 text-lg font-semibold text-foreground/85">{to}</span>
           </p>
-          {rateLabel && (
-            <p className="text-xs text-muted-foreground mt-2 text-center">{rateLabel}</p>
-          )}
-          {rateDate && (
-            <p className="text-xs text-muted-foreground mt-0.5 text-center">
-              BCB · {rateDate.split('-').reverse().join('/')}
+          <p className="text-xs text-muted-foreground mt-2 text-center">1 {from} = {fmtNum(conversao.taxa, 4)} {to}</p>
+          {conversao.cotacoes.map(c => (
+            <p key={c.currency} className="text-xs text-muted-foreground mt-0.5 text-center">
+              {c.currency}: venda de {c.date.split('-').reverse().join('/')} · {c.fonte ?? 'BCB'}
             </p>
-          )}
+          ))}
         </div>
       ) : (
-        <div className="rounded-xl bg-black/30 border border-white/10 p-4 text-center">
-          <p className="text-xs text-muted-foreground">
-            {latestRates.length === 0 ? 'Carregando cotações…' : 'Informe um valor para converter'}
-          </p>
+        <div className="rounded-xl bg-black/30 border border-white/10 p-4 text-center" role={carga === 'carregando' ? undefined : 'status'}>
+          {conversao.estado === 'sem-valor' ? (
+            <p className="text-xs text-muted-foreground">Informe um valor para converter</p>
+          ) : carga === 'carregando' ? (
+            <p className="text-xs text-muted-foreground">Carregando cotações…</p>
+          ) : (
+            <>
+              <p className="text-sm text-erro">
+                Sem cotação de {conversao.moedas.join(' e ')} agora: a fonte não respondeu.
+              </p>
+              <Button type="button" variant="outline" size="sm" className="mt-3" onClick={carregar}>Tentar de novo</Button>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -208,6 +193,12 @@ export function ExchangePanel() {
 
       setSummaries(summaryData);
       setRates(ratesData);
+      // Moeda sem dados some dos cartões e do gráfico: diz qual e por quê
+      const faltando = moedasSemDados(ratesData);
+      if (faltando.length) {
+        setPodeRepetir(ratesData.some(r => r.erro));
+        setError(faltando.join(' '));
+      }
     } catch (err: any) {
       setPodeRepetir(true);
       setError(mensagemErro(err, 'Erro ao buscar taxas de câmbio.'));
@@ -426,7 +417,7 @@ export function ExchangePanel() {
                     Evolução Histórica
                   </CardTitle>
                   <p className="text-xs text-muted-foreground font-normal normal-case tracking-normal">
-                    Cotações oficiais PTAX do Banco Central (fechamento, 1×/dia útil). CNY via AwesomeAPI. A PTAX é a
+                    Cotações oficiais PTAX do Banco Central (fechamento, 1×/dia útil). A PTAX é a
                     referência de contratos e NDFs — pode diferir do câmbio comercial em tempo real do ticker.
                   </p>
                 </CardHeader>

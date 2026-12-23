@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { mensagemErro } from '@/lib/erros';
 import { fmtNum } from '@/lib/formatacao';
 import { NumberField } from '@/components/ui/number-field';
@@ -9,15 +9,18 @@ import { DateInputBR } from '@/components/ui/date-input-br';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { LinhaAcoes } from '@/components/ui/linha-acoes';
-import { getPtaxSummary, PtaxSummaryData } from '@/lib/api';
+import { getPtaxCurrencies, getPtaxSummary, type BcbCurrency, PtaxSummaryData } from '@/lib/api';
 import { hojeISO, somarDiasISO } from '@/lib/datas';
 import { lazy } from 'react';
 import { isoBrasilia, dataBR } from '@/lib/datasBrasilia';
 import { GraficoSeguro } from '@/components/ui/grafico-seguro';
 const PtaxGrafico = lazy(() => import('./PtaxGrafico'));
 
-const PTAX_LATAM = ['ARS', 'CLP', 'MXN', 'COP', 'PEN', 'UYU', 'PYG'];
-const PTAX_MAJORS = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CNY', 'AUD', 'CAD'];
+/** Moedas que a PTAX (Olinda) publica; a lista ao vivo vem de /exchange/ptax/moedas e esta vale enquanto ela não chega. */
+const MOEDAS_PTAX: Record<string, string> = {
+  USD: 'Dólar americano', EUR: 'Euro', GBP: 'Libra esterlina', JPY: 'Iene', CHF: 'Franco suíço',
+  AUD: 'Dólar australiano', CAD: 'Dólar canadense', DKK: 'Coroa dinamarquesa', NOK: 'Coroa norueguesa', SEK: 'Coroa sueca',
+};
 
 // Identidade visual mantendo paleta emerald/primary da aplicação
 const COLORS: Record<string, string> = {
@@ -26,15 +29,21 @@ const COLORS: Record<string, string> = {
   GBP: '#b8a6e0', // violet
   JPY: '#ff7a66', // rose
   CHF: '#ffb224', // amber
-  CNY: '#ff7a66', // red
-  ARS: '#9bb7d4', 
-  CLP: '#ff7a66', 
-  MXN: '#6fd6a8', 
-  COP: '#ffb224', 
-  PEN: '#ff7a66', 
-  UYU: '#9bb7d4', 
-  PYG: '#ff7a66', 
+  AUD: '#6fd6a8',
+  CAD: '#ff7a66',
+  DKK: '#9bb7d4',
+  NOK: '#b8a6e0',
+  SEK: '#ffb224',
 };
+
+/** Na ordem de uso de MOEDAS_PTAX; o que o BCB passar a publicar entra no fim, com o nome dele. */
+function ordenarMoedas(lista: BcbCurrency[]) {
+  const ordem = Object.keys(MOEDAS_PTAX);
+  const posicao = (s: string) => (ordem.includes(s) ? ordem.indexOf(s) : ordem.length);
+  return [...lista]
+    .sort((a, b) => posicao(a.simbolo) - posicao(b.simbolo) || a.simbolo.localeCompare(b.simbolo))
+    .map(m => ({ simbolo: m.simbolo, nome: MOEDAS_PTAX[m.simbolo] ?? m.nomeFormatado }));
+}
 
 /** Data civil de uma cotação: dataHoraCotacao publicada pela Olinda (fallback: instante) */
 function diaCotacao(q: { date: string; timestamp?: string }): string {
@@ -127,6 +136,12 @@ export function PtaxPanel() {
   const [startDate, setStartDate] = useState(() => somarDiasISO(hojeISO(), -30));
   const [endDate, setEndDate] = useState(() => hojeISO());
   const [currency, setCurrency] = useState('USD');
+  const [moedas, setMoedas] = useState(() => Object.entries(MOEDAS_PTAX).map(([simbolo, nome]) => ({ simbolo, nome })));
+  useEffect(() => {
+    getPtaxCurrencies()
+      .then(lista => { if (lista.length) setMoedas(ordenarMoedas(lista)); })
+      .catch(() => { /* segue com a lista conhecida */ });
+  }, []);
   const [bulletin, setBulletin] = useState('Fechamento');
   const [showHelp, setShowHelp] = useState(false);
   
@@ -266,13 +281,9 @@ export function PtaxPanel() {
                onChange={e => setCurrency(e.target.value)}
                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ring"
              >
-               <optgroup label="Principais PTAX">
-                 {PTAX_MAJORS.map(c => <option key={c} value={c}>{c}</option>)}
-               </optgroup>
-               <optgroup label="América Latina">
-                 {PTAX_LATAM.map(c => <option key={c} value={c}>{c}</option>)}
-               </optgroup>
+               {moedas.map(m => <option key={m.simbolo} value={m.simbolo}>{m.simbolo} — {m.nome}</option>)}
              </select>
+             <p className="text-xs text-muted-foreground">Yuan (CNY) não tem PTAX: o fechamento dele está na aba Câmbio.</p>
           </div>
           
           <div className="space-y-1.5">
