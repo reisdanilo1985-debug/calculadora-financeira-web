@@ -95,6 +95,16 @@ export const TELAS: Tela[] = [
   { id: 'calc-carencia', aba: 'calculadora', descricao: 'Tese Carência', preparar: (p) => clicar(p, /Carência/i) },
   { id: 'calc-juros', aba: 'calculadora', descricao: 'Tese Juros remuneratórios', preparar: (p) => clicar(p, /^Juros/i) },
   { id: 'calc-valor-presente', aba: 'calculadora', descricao: 'Tese Valor Presente (editor de fluxos)', preparar: (p) => clicar(p, /Valor Presente/i) },
+  { id: 'calc-valor-presente-preenchido', aba: 'calculadora', descricao: 'Valor Presente com entrada, saída, perpetuidade e gerador periódico abertos',
+    preparar: async (p) => {
+      await clicar(p, /Valor Presente/i);
+      await p.getByLabel('Data do fluxo 1').fill('01/01/2026');
+      await p.getByLabel('Valor do fluxo 1').fill('-1.250.000,00');
+      await p.getByLabel('Data do fluxo 2').fill('31/12/2027');
+      await p.getByLabel('Valor do fluxo 2').fill('1.350.000,00');
+      await p.locator('#dcf-perpetuity').check();
+      await clicar(p, /periódicos/i);
+    } },
   { id: 'calc-fluxo-completo', aba: 'calculadora', descricao: 'Tese Fluxo Completo', preparar: (p) => clicar(p, 'Fluxo Completo') },
   { id: 'calc-secoes-abertas', aba: 'calculadora', descricao: 'Montante/spread e Amortizações abertos',
     preparar: async (p) => { await clicar(p, /Montante e Spread/); await clicar(p, /Amortizações e aportes/i); } },

@@ -130,7 +130,7 @@ test.describe('offline no aparelho', () => {
     await page.getByPlaceholder('dd/mm/aaaa').first().fill('01/01/2025');
     await page.getByLabel('Taxa de desconto').fill('12');
     await page.getByPlaceholder('dd/mm/aaaa').nth(1).fill('01/01/2026');
-    await page.getByPlaceholder('valor (± )').first().fill('1000');
+    await page.getByLabel('Valor do fluxo 1').fill('1000');
     await calcular(page);
     await expect(page.locator('[data-resultado]')).toBeVisible();
     await expect(page.locator('[data-resultado]')).toContainText(brl(Math.round(REF.vp_1fluxo_365.totalPV * 100) / 100));

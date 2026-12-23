@@ -12,8 +12,13 @@
 
 import { lerNumeroPtBr } from '@/lib/numeroPtBr';
 import { somarMesesISO, hojeISO } from '@/lib/datas';
+import { semValor } from '@/lib/sinalValor';
 
 export type UnidadeFluxo = 'R$' | '%';
+
+/** Nomes de + e − de um valor: palavra curta do botão e nome completo para leitor de tela. */
+export interface OpcaoSinal { curto: string; nome: string }
+export interface RotulosSinal { mais: OpcaoSinal; menos: OpcaoSinal }
 
 /** Linha do editor: valor como digitado (texto pt-BR) ou número importado. */
 export interface LinhaFluxo {
@@ -33,6 +38,8 @@ export interface ModeloFluxos {
   /** Valor zero não é lançamento (ex.: amortização de R$ 0,00) */
   recusaZero: boolean;
   regraSinal: string;
+  /** Nomes de + e − nos botões de sinal (padrão: entrada e saída). */
+  sinais?: RotulosSinal;
   /** Base do nome dos arquivos gerados */
   arquivo: string;
   exemplos: { data: string; valor: number; unidade?: UnidadeFluxo; leitura: string }[];
@@ -61,6 +68,10 @@ export const MODELO_AMORTIZACOES: ModeloFluxos = {
   comUnidade: true,
   recusaZero: true,
   regraSinal: 'Amortizações negativas (saem do saldo), aportes positivos (entram no saldo).',
+  sinais: {
+    mais: { curto: 'Aporte', nome: 'Aporte (valor positivo, entra no saldo)' },
+    menos: { curto: 'Amortiza', nome: 'Amortização (valor negativo, sai do saldo)' },
+  },
   arquivo: 'amortizacoes-aportes',
   exemplos: [
     { data: '15/03/2026', valor: -50000, unidade: 'R$', leitura: 'Amortização de R$ 50.000,00' },
@@ -82,7 +93,7 @@ export type LeituraLinha =
   | { tipo: 'erro'; mensagem: string };
 
 export function lerLinhaFluxo(linha: LinhaFluxo, modelo: ModeloFluxos): LeituraLinha {
-  const leitura = lerNumeroPtBr(linha.amount);
+  const leitura = lerNumeroPtBr(semValor(linha.amount) ? '' : linha.amount);
   const erro = (mensagem: string): LeituraLinha => ({ tipo: 'erro', mensagem });
   if (leitura.tipo === 'vazio' && !linha.date) return { tipo: 'vazia' };
   if (leitura.tipo === 'erro') return erro(leitura.mensagem);

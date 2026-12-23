@@ -19,6 +19,8 @@ import { Section, Segmented, Panel } from '@/components/ui/instrumento';
 import { DateInputBR } from '@/components/ui/date-input-br';
 import { ActionBar } from '@/components/ui/action-bar';
 import { FuturePremisesModal, FuturePremise } from './FuturePremisesModal';
+import { SeletorSinal, SINAL_FLUXO } from '@/components/ui/seletor-sinal';
+import { digitarComSinal, juntarSinal, semValor, separarSinal } from '@/lib/sinalValor';
 import { FlowsEditor, FlowRow, linhasVazias } from '@/components/ui/flows-editor';
 import {
   MODELO_AMORTIZACOES, MODELO_VALOR_PRESENTE, fluxosValidos, lerLinhaFluxo,
@@ -166,7 +168,7 @@ const PERIODO_PLURAL: Record<Periodicity, string> = {
 };
 
 /** Valor de fluxo em pt-BR: vírgula decimal, ponto de milhar ("-10.000" = −10.000). */
-const lerValorFluxo = (v: unknown) => lerNumeroPtBr(v);
+const lerValorFluxo = (v: unknown) => lerNumeroPtBr(semValor(v) ? '' : v);
 
 const BASIS_TOOLTIPS: Record<number, string> = {
   252: 'Dias úteis (exclui sábados, domingos e feriados). Padrão para CDI e Selic.',
@@ -833,14 +835,21 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
                             <Label className="text-sm">
                               Fluxo base <span className="text-muted-foreground font-normal">(opcional)</span>
                             </Label>
-                            <Input
-                              type="text" inputMode="decimal" autoComplete="off"
-                              value={perpBase}
-                              onChange={e => setPerpBase(e.target.value)}
-                              aria-invalid={leituraBasePerpetuidade.tipo === 'erro' ? true : undefined}
-                              placeholder="padrão: último fluxo"
-                              className="font-mono tabular-nums text-base"
-                            />
+                            <div className="flex flex-wrap gap-2">
+                              <SeletorSinal
+                                aria-label="Sinal do fluxo base" className="grow basis-[136px]" rotulos={SINAL_FLUXO}
+                                negativo={separarSinal(perpBase).negativo}
+                                onChange={n => setPerpBase(juntarSinal(n, separarSinal(perpBase).texto))}
+                              />
+                              <Input
+                                type="text" inputMode="decimal" autoComplete="off" aria-label="Fluxo base"
+                                value={separarSinal(perpBase).texto}
+                                onChange={e => setPerpBase(digitarComSinal(perpBase, e.target.value))}
+                                aria-invalid={leituraBasePerpetuidade.tipo === 'erro' ? true : undefined}
+                                placeholder="padrão: último fluxo"
+                                className="grow basis-[180px] min-w-0 font-mono tabular-nums text-base"
+                              />
+                            </div>
                             {leituraBasePerpetuidade.tipo === 'erro' && (
                               <p className="text-xs text-erro">{leituraBasePerpetuidade.mensagem}</p>
                             )}
