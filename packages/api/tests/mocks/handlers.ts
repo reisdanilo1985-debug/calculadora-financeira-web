@@ -88,10 +88,9 @@ export const handlers = [
     return HttpResponse.json({ value: [{ simbolo: 'USD', nomeFormatado: 'Dólar americano', tipoMoeda: 'A' }] });
   }),
 
-  // AwesomeAPI — fallback CNY
-  http.get(/https:\/\/economia\.awesomeapi\.com\.br\/json\/daily\/.*/, () => {
-    return HttpResponse.json([{ high: '0.77', low: '0.76', bid: '0.765', ask: '0.766', timestamp: '1705320000' }]);
-  }),
+  // Boletim de fechamento do BCB (CNY): fora do ar por padrão; os testes do yuan definem a resposta
+  http.get(/https:\/\/ptax\.bcb\.gov\.br\/.*/, () => new HttpResponse(null, { status: 503 })),
+  http.get(/https:\/\/www4\.bcb\.gov\.br\/Download\/fechamento\/.*/, () => new HttpResponse(null, { status: 404 })),
 
   // ANBIMA ETTJ — sem mock de conteúdo real (CSV latin-1 proprietário); simula
   // indisponibilidade para exercitar o fallback LKG/seed do snapshot.

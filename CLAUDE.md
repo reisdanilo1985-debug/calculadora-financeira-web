@@ -57,7 +57,7 @@ Símbolos Yahoo Finance em `MarketDashboardService.ts`:
 - BR 10Y: `BR10YT=RR`, JP 10Y: `JP10YT=RR` — podem não retornar dados do Yahoo
 
 ## Câmbio
-- CNY não está no SGS do BCB — usa AwesomeAPI como fallback
+- CNY não está no SGS nem na Olinda: usa o boletim de fechamento do BCB em CSV (`FechamentoBcbService.ts`), por período e, se falhar, por dia
 - `/api/exchange/latest` busca últimos 7 dias para garantir ao menos 1 dia útil
 
 ## Regras Críticas de Negócio
