@@ -9,6 +9,7 @@
 import { Router, Request, Response } from 'express';
 import {
   IndexType,
+  INDICES_MENSAIS,
   getPremisesRequiredFrom,
   prepararComIndice,
   calcularSemIndice,
@@ -28,7 +29,7 @@ export { dataCivil, DataInvalidaError, normalizeSpread, missingDataResponse };
 
 export const calculateRouter = Router();
 
-const MONTHLY_INDEXES = new Set<string>([IndexType.IPCA, IndexType.IGPM, IndexType.INCC]);
+const MONTHLY_INDEXES = new Set<string>(INDICES_MENSAIS);
 
 /**
  * Busca os dados do índice para o período. Além do intervalo pedido:

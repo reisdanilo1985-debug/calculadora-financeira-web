@@ -1,0 +1,628 @@
+{
+ "tributo-atraso": {
+  "principal": 10000,
+  "multa": 2000,
+  "juros": 659,
+  "total": 12659,
+  "diasAtraso": 179,
+  "multaPercentual": 0.2,
+  "jurosPercentual": 0.0659,
+  "composicao": [
+   {
+    "mes": "04/2026",
+    "taxa": 0.0109,
+    "acumulado": 0.0109
+   },
+   {
+    "mes": "05/2026",
+    "taxa": 0.0107,
+    "acumulado": 0.0216
+   },
+   {
+    "mes": "06/2026",
+    "taxa": 0.0112,
+    "acumulado": 0.0328
+   },
+   {
+    "mes": "07/2026",
+    "taxa": 0.0122,
+    "acumulado": 0.045
+   },
+   {
+    "mes": "08/2026",
+    "taxa": 0.0109,
+    "acumulado": 0.0559
+   },
+   {
+    "mes": "09/2026 (mês do pagamento)",
+    "taxa": 0.01,
+    "acumulado": 0.0659
+   }
+  ]
+ },
+ "taxa-legal": {
+  "principal": 100000,
+  "juros": 10470.03,
+  "total": 110470.03,
+  "jurosPercentual": 0.10470032248387097,
+  "dias": 396,
+  "composicao": [
+   {
+    "mes": "08/2025",
+    "taxaDoMes": 0.00942622,
+    "dias": 22,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.006689575483870968
+   },
+   {
+    "mes": "09/2025",
+    "taxaDoMes": 0.01305984,
+    "dias": 30,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.01305984
+   },
+   {
+    "mes": "10/2025",
+    "taxaDoMes": 0.00736394,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00736394
+   },
+   {
+    "mes": "11/2025",
+    "taxaDoMes": 0.01093764,
+    "dias": 30,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.01093764
+   },
+   {
+    "mes": "12/2025",
+    "taxaDoMes": 0.00851001,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00851001
+   },
+   {
+    "mes": "01/2026",
+    "taxaDoMes": 0.0096751,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.0096751
+   },
+   {
+    "mes": "02/2026",
+    "taxaDoMes": 0.00962232,
+    "dias": 28,
+    "diasDoMes": 28,
+    "taxaAplicada": 0.00962232
+   },
+   {
+    "mes": "03/2026",
+    "taxaDoMes": 0.00155714,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00155714
+   },
+   {
+    "mes": "04/2026",
+    "taxaDoMes": 0.00768672,
+    "dias": 30,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.00768672
+   },
+   {
+    "mes": "05/2026",
+    "taxaDoMes": 0.00198293,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00198293
+   },
+   {
+    "mes": "06/2026",
+    "taxaDoMes": 0.00450641,
+    "dias": 30,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.00450641
+   },
+   {
+    "mes": "07/2026",
+    "taxaDoMes": 0.00706607,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00706607
+   },
+   {
+    "mes": "08/2026",
+    "taxaDoMes": 0.01154527,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.01154527
+   },
+   {
+    "mes": "09/2026",
+    "taxaDoMes": 0.01499119,
+    "dias": 9,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.004497357
+   }
+  ]
+ },
+ "debito-judicial": {
+  "valorOriginal": 100000,
+  "valorCorrigido": 115042.45,
+  "juros": 39615.27,
+  "subtotal": 154657.72,
+  "multa": 15465.77,
+  "honorarios": 15465.77,
+  "total": 185589.26,
+  "fatorCorrecao": 1.1504244861659951,
+  "jurosPercentual": 0.3443534836666667,
+  "jurosUmPorCento": 0.17666666666666667,
+  "jurosTaxaLegal": 0.167686817,
+  "correcaoMensal": [
+   {
+    "mes": "03/2023",
+    "variacao": 0.0064,
+    "fatorAcumulado": 1.0064
+   },
+   {
+    "mes": "04/2023",
+    "variacao": 0.0053,
+    "fatorAcumulado": 1.01173392
+   },
+   {
+    "mes": "05/2023",
+    "variacao": 0.0036,
+    "fatorAcumulado": 1.015376162112
+   },
+   {
+    "mes": "06/2023",
+    "variacao": -0.001,
+    "fatorAcumulado": 1.014360785949888
+   },
+   {
+    "mes": "07/2023",
+    "variacao": -0.0009,
+    "fatorAcumulado": 1.013447861242533
+   },
+   {
+    "mes": "08/2023",
+    "variacao": 0.002,
+    "fatorAcumulado": 1.0154747569650182
+   },
+   {
+    "mes": "09/2023",
+    "variacao": 0.0011,
+    "fatorAcumulado": 1.0165917791976797
+   },
+   {
+    "mes": "10/2023",
+    "variacao": 0.0012,
+    "fatorAcumulado": 1.017811689332717
+   },
+   {
+    "mes": "11/2023",
+    "variacao": 0.001,
+    "fatorAcumulado": 1.0188295010220496
+   },
+   {
+    "mes": "12/2023",
+    "variacao": 0.0055,
+    "fatorAcumulado": 1.0244330632776708
+   },
+   {
+    "mes": "01/2024",
+    "variacao": 0.0057,
+    "fatorAcumulado": 1.0302723317383535
+   },
+   {
+    "mes": "02/2024",
+    "variacao": 0.0081,
+    "fatorAcumulado": 1.0386175376254343
+   },
+   {
+    "mes": "03/2024",
+    "variacao": 0.0019,
+    "fatorAcumulado": 1.0405909109469227
+   },
+   {
+    "mes": "04/2024",
+    "variacao": 0.0037,
+    "fatorAcumulado": 1.0444410973174263
+   },
+   {
+    "mes": "05/2024",
+    "variacao": 0.0046,
+    "fatorAcumulado": 1.0492455263650864
+   },
+   {
+    "mes": "06/2024",
+    "variacao": 0.0025,
+    "fatorAcumulado": 1.0518686401809991
+   },
+   {
+    "mes": "07/2024",
+    "variacao": 0.0026,
+    "fatorAcumulado": 1.0546034986454698
+   },
+   {
+    "mes": "08/2024",
+    "variacao": -0.0014,
+    "fatorAcumulado": 1.053127053747366
+   },
+   {
+    "mes": "09/2024",
+    "variacao": 0.0048,
+    "fatorAcumulado": 1.0581820636053534
+   },
+   {
+    "mes": "10/2024",
+    "variacao": 0.0061,
+    "fatorAcumulado": 1.0646369741933461
+   },
+   {
+    "mes": "11/2024",
+    "variacao": 0.0033,
+    "fatorAcumulado": 1.068150276208184
+   },
+   {
+    "mes": "12/2024",
+    "variacao": 0.0048,
+    "fatorAcumulado": 1.0732773975339833
+   },
+   {
+    "mes": "01/2025",
+    "variacao": 0,
+    "fatorAcumulado": 1.0732773975339833
+   },
+   {
+    "mes": "02/2025",
+    "variacao": 0.0148,
+    "fatorAcumulado": 1.0891619030174864
+   },
+   {
+    "mes": "03/2025",
+    "variacao": 0.0051,
+    "fatorAcumulado": 1.0947166287228756
+   },
+   {
+    "mes": "04/2025",
+    "variacao": 0.0048,
+    "fatorAcumulado": 1.0999712685407452
+   },
+   {
+    "mes": "05/2025",
+    "variacao": 0.0035,
+    "fatorAcumulado": 1.103821167980638
+   },
+   {
+    "mes": "06/2025",
+    "variacao": 0.0023,
+    "fatorAcumulado": 1.1063599566669935
+   },
+   {
+    "mes": "07/2025",
+    "variacao": 0.0021,
+    "fatorAcumulado": 1.108683312575994
+   },
+   {
+    "mes": "08/2025",
+    "variacao": -0.0021,
+    "fatorAcumulado": 1.1063550776195845
+   },
+   {
+    "mes": "09/2025",
+    "variacao": 0.0052,
+    "fatorAcumulado": 1.1121081240232062
+   },
+   {
+    "mes": "10/2025",
+    "variacao": 0.0003,
+    "fatorAcumulado": 1.1124417564604132
+   },
+   {
+    "mes": "11/2025",
+    "variacao": 0.0003,
+    "fatorAcumulado": 1.1127754889873513
+   },
+   {
+    "mes": "12/2025",
+    "variacao": 0.0021,
+    "fatorAcumulado": 1.1151123175142248
+   },
+   {
+    "mes": "01/2026",
+    "variacao": 0.0039,
+    "fatorAcumulado": 1.1194612555525303
+   },
+   {
+    "mes": "02/2026",
+    "variacao": 0.0056,
+    "fatorAcumulado": 1.1257302385836245
+   },
+   {
+    "mes": "03/2026",
+    "variacao": 0.0091,
+    "fatorAcumulado": 1.1359743837547356
+   },
+   {
+    "mes": "04/2026",
+    "variacao": 0.0081,
+    "fatorAcumulado": 1.145175776263149
+   },
+   {
+    "mes": "05/2026",
+    "variacao": 0.0065,
+    "fatorAcumulado": 1.1526194188088592
+   },
+   {
+    "mes": "06/2026",
+    "variacao": 0.0014,
+    "fatorAcumulado": 1.1542330859951917
+   },
+   {
+    "mes": "07/2026",
+    "variacao": -0.0001,
+    "fatorAcumulado": 1.154117662686592
+   },
+   {
+    "mes": "08/2026",
+    "variacao": -0.0032,
+    "fatorAcumulado": 1.1504244861659951
+   }
+  ],
+  "taxaLegalMensal": [
+   {
+    "mes": "08/2024",
+    "taxaDoMes": 0.00605306,
+    "dias": 2,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00039052
+   },
+   {
+    "mes": "09/2024",
+    "taxaDoMes": 0.00676227,
+    "dias": 30,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.00676227
+   },
+   {
+    "mes": "10/2024",
+    "taxaDoMes": 0.00704241,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00704241
+   },
+   {
+    "mes": "11/2024",
+    "taxaDoMes": 0.00385874,
+    "dias": 30,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.00385874
+   },
+   {
+    "mes": "12/2024",
+    "taxaDoMes": 0.00171924,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00171924
+   },
+   {
+    "mes": "01/2025",
+    "taxaDoMes": 0.00589427,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00589427
+   },
+   {
+    "mes": "02/2025",
+    "taxaDoMes": 0.00902209,
+    "dias": 28,
+    "diasDoMes": 28,
+    "taxaAplicada": 0.00902209
+   },
+   {
+    "mes": "03/2025",
+    "taxaDoMes": 0,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0
+   },
+   {
+    "mes": "04/2025",
+    "taxaDoMes": 0.00321969,
+    "dias": 30,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.00321969
+   },
+   {
+    "mes": "05/2025",
+    "taxaDoMes": 0.006232,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.006232
+   },
+   {
+    "mes": "06/2025",
+    "taxaDoMes": 0.00775982,
+    "dias": 30,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.00775982
+   },
+   {
+    "mes": "07/2025",
+    "taxaDoMes": 0.0083488,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.0083488
+   },
+   {
+    "mes": "08/2025",
+    "taxaDoMes": 0.00942622,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00942622
+   },
+   {
+    "mes": "09/2025",
+    "taxaDoMes": 0.01305984,
+    "dias": 30,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.01305984
+   },
+   {
+    "mes": "10/2025",
+    "taxaDoMes": 0.00736394,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00736394
+   },
+   {
+    "mes": "11/2025",
+    "taxaDoMes": 0.01093764,
+    "dias": 30,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.01093764
+   },
+   {
+    "mes": "12/2025",
+    "taxaDoMes": 0.00851001,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00851001
+   },
+   {
+    "mes": "01/2026",
+    "taxaDoMes": 0.0096751,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.0096751
+   },
+   {
+    "mes": "02/2026",
+    "taxaDoMes": 0.00962232,
+    "dias": 28,
+    "diasDoMes": 28,
+    "taxaAplicada": 0.00962232
+   },
+   {
+    "mes": "03/2026",
+    "taxaDoMes": 0.00155714,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00155714
+   },
+   {
+    "mes": "04/2026",
+    "taxaDoMes": 0.00768672,
+    "dias": 30,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.00768672
+   },
+   {
+    "mes": "05/2026",
+    "taxaDoMes": 0.00198293,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00198293
+   },
+   {
+    "mes": "06/2026",
+    "taxaDoMes": 0.00450641,
+    "dias": 30,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.00450641
+   },
+   {
+    "mes": "07/2026",
+    "taxaDoMes": 0.00706607,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.00706607
+   },
+   {
+    "mes": "08/2026",
+    "taxaDoMes": 0.01154527,
+    "dias": 31,
+    "diasDoMes": 31,
+    "taxaAplicada": 0.01154527
+   },
+   {
+    "mes": "09/2026",
+    "taxaDoMes": 0.01499119,
+    "dias": 9,
+    "diasDoMes": 30,
+    "taxaAplicada": 0.004497357
+   }
+  ]
+ },
+ "poupanca": {
+  "valorAplicado": 10000,
+  "valorFinal": 10838.82,
+  "rendimento": 838.82,
+  "rendimentoPercentual": 0.08388201464459485,
+  "mesesCompletos": 12,
+  "composicao": [
+   {
+    "aniversario": "2025-11-01",
+    "taxa": 0.006735,
+    "saldo": 10067.35
+   },
+   {
+    "aniversario": "2025-12-01",
+    "taxa": 0.006735,
+    "saldo": 10135.15
+   },
+   {
+    "aniversario": "2026-01-01",
+    "taxa": 0.006735,
+    "saldo": 10203.41
+   },
+   {
+    "aniversario": "2026-02-01",
+    "taxa": 0.006735,
+    "saldo": 10272.13
+   },
+   {
+    "aniversario": "2026-03-01",
+    "taxa": 0.006735,
+    "saldo": 10341.32
+   },
+   {
+    "aniversario": "2026-04-01",
+    "taxa": 0.006735,
+    "saldo": 10410.97
+   },
+   {
+    "aniversario": "2026-05-01",
+    "taxa": 0.006735,
+    "saldo": 10481.08
+   },
+   {
+    "aniversario": "2026-06-01",
+    "taxa": 0.006735,
+    "saldo": 10551.67
+   },
+   {
+    "aniversario": "2026-07-01",
+    "taxa": 0.006735,
+    "saldo": 10622.74
+   },
+   {
+    "aniversario": "2026-08-01",
+    "taxa": 0.006735,
+    "saldo": 10694.28
+   },
+   {
+    "aniversario": "2026-09-01",
+    "taxa": 0.006735,
+    "saldo": 10766.31
+   },
+   {
+    "aniversario": "2026-10-01",
+    "taxa": 0.006735,
+    "saldo": 10838.82
+   }
+  ]
+ }
+}

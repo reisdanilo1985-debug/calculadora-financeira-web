@@ -10,9 +10,9 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { useInView } from '@/hooks/useInView';
-import { CALCULADORES } from '@/components/tesouraria/calcConfig';
+import { TODOS_CALCULOS } from '@/components/tesouraria/catalogo';
 
-const INDEX_CHIPS = ['CDI', 'Selic', 'IPCA', 'IGP-M', 'INCC', 'SOFR', 'Pré', 'PTAX'];
+const INDEX_CHIPS = ['CDI', 'Selic', 'IPCA', 'INPC', 'IGP-M', 'INCC', 'SOFR', 'Pré', 'PTAX'];
 
 const TREASURY_CHIPS = [
   'Swap pré × CDI',
@@ -92,7 +92,7 @@ export function FeatureShowcase({ onNavigate }: FeatureShowcaseProps) {
             icon={Landmark}
             color="text-amber-400"
             title="Mesa de Tesouraria"
-            desc={`${CALCULADORES.length} calculadoras profissionais para operações de mercado: swap, duration e convexidade, preço de títulos públicos, dólar a termo (forward e NDF) e conversões entre convenções de juros — com a fonte e a data de cada premissa.`}
+            desc={`${TODOS_CALCULOS.length} calculadoras profissionais para operações de mercado: swap, duration e convexidade, preço de títulos públicos, dólar a termo (forward e NDF) e conversões entre convenções de juros — com a fonte e a data de cada premissa.`}
             chips={TREASURY_CHIPS}
             onClick={() => onNavigate('tesouraria')}
           />

@@ -17,10 +17,10 @@ const MEDIDAS = chamar(ler('medidas.js'));
 const TRUNC = chamar(ler('truncamento.js'));
 const FIXOS = chamar(ler('fixos.js'));
 
-const ABAS = ['calculadora', 'comparador', 'cambio', 'ptax', 'tesouraria', 'opcoes', 'wacc', 'aposentadoria', 'indices'];
+const ABAS = ['calculadora', 'comparador', 'cambio', 'ptax', 'tesouraria', 'contabil', 'opcoes', 'wacc', 'aposentadoria', 'indices'];
 const TITULOS: Record<string, string> = {
   calculadora: 'Calculadora de correção', comparador: 'Comparador de cenários', cambio: 'Câmbio e conversor',
-  ptax: 'PTAX oficial do BCB', tesouraria: 'Tesouraria', opcoes: 'Opções e estratégias', wacc: 'WACC',
+  ptax: 'PTAX oficial do BCB', tesouraria: 'Tesouraria', contabil: 'Contábil e débitos', opcoes: 'Opções e estratégias', wacc: 'WACC',
   aposentadoria: 'Aposentadoria', indices: 'Índices e administração',
 };
 

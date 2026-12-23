@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useInView } from '@/hooks/useInView';
-import { CALCULADORES } from '@/components/tesouraria/calcConfig';
+import { TODOS_CALCULOS } from '@/components/tesouraria/catalogo';
 
 const STATS = [
-  { value: 7, suffix: '', label: 'indexadores oficiais' },
-  { value: CALCULADORES.length, suffix: '', label: 'calculadoras de tesouraria' },
+  { value: 13, suffix: '', label: 'indexadores oficiais' },
+  { value: TODOS_CALCULOS.length, suffix: '', label: 'cálculos de tesouraria e contábeis' },
   { value: 10, suffix: '', label: 'moedas com PTAX BCB' },
   { value: 1000, suffix: '+', label: 'cenários Monte Carlo' },
   { value: 20, suffix: '', label: 'dígitos no cálculo decimal' },

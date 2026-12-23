@@ -47,6 +47,7 @@ const INDEX_REFS = [
   { label: 'IPCA', desc: 'Série 433 · Mensal', color: 'text-emerald-400' },
   { label: 'IGP-M', desc: 'Série 28655 · Mensal', color: 'text-violet-400' },
   { label: 'INCC', desc: 'Série 192 · Mensal', color: 'text-orange-400' },
+  { label: 'INPC', desc: 'Série 188 · Mensal', color: 'text-sky-400' },
   { label: 'Selic', desc: 'Série 11 · 252 d.u.', color: 'text-cyan-400' },
   { label: 'SOFR', desc: 'FRED · ACT/360', color: 'text-rose-400' },
 ];
@@ -58,6 +59,7 @@ const TITULOS_ABA: Record<string, string> = {
   cambio: 'Câmbio e conversor',
   ptax: 'PTAX oficial do BCB',
   tesouraria: 'Tesouraria',
+  contabil: 'Contábil e débitos',
   opcoes: 'Opções e estratégias',
   wacc: 'WACC',
   aposentadoria: 'Aposentadoria',
@@ -360,7 +362,8 @@ export function HomePage({ initialTab }: HomePageProps) {
                       {showHelp && <HelpPopover onClose={() => setShowHelp(false)} />}
                     </div>
                     <Suspense fallback={<AbaSkeleton />}>{avisoLink && (
-                      <div role="status" data-testid="aviso-link" className="painel mb-3 flex items-start justify-between gap-2 p-3 text-sm">
+                      // mr-14: espaço do botão "Como usar" (absoluto, no canto)
+                      <div role="status" data-testid="aviso-link" className="painel mb-3 mr-14 flex items-start justify-between gap-2 p-3 text-sm">
                         <span>{avisoLink}</span>
                         <button type="button" onClick={() => setAvisoLink(null)} className="botao-tatil botao-tatil--suave lbl shrink-0 min-h-11 px-3" aria-label="Dispensar aviso">Ok</button>
                       </div>
@@ -467,6 +470,11 @@ export function HomePage({ initialTab }: HomePageProps) {
             {/* Tab: Tesouraria */}
             <TabsContent value="tesouraria" className="flex-1 m-0 data-[state=active]:flex flex-col">
               <Suspense fallback={<AbaSkeleton />}><TesourariaPanel /></Suspense>
+            </TabsContent>
+
+            {/* Tab: Contábil e débitos (mesma tela de cálculos, outro catálogo) */}
+            <TabsContent value="contabil" className="flex-1 m-0 data-[state=active]:flex flex-col">
+              <Suspense fallback={<AbaSkeleton />}><TesourariaPanel key="contabil" area="contabil" /></Suspense>
             </TabsContent>
 
             {/* Tab: Opções */}

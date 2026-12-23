@@ -8,6 +8,7 @@ import {
   CandlestickChart,
   Percent,
   PiggyBank,
+  Scale,
 } from 'lucide-react';
 import { Icone12C } from '@/components/hp12c/Icone12C';
 
@@ -20,7 +21,7 @@ export interface NavItem {
   grupo: GrupoNav;
 }
 
-export type GrupoNav = 'Correção' | 'Mercado' | 'Tesouraria' | 'Planejamento';
+export type GrupoNav = 'Correção' | 'Mercado' | 'Tesouraria' | 'Contábil' | 'Planejamento';
 
 /** Seções da plataforma — dirige a navbar (desktop), o menu lateral e a barra inferior (mobile). */
 export const NAV_ITEMS: NavItem[] = [
@@ -31,12 +32,13 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'opcoes', label: 'Opções', short: 'Opções', icon: CandlestickChart, grupo: 'Mercado' },
   { key: 'tesouraria', label: 'Tesouraria', short: 'Tesour.', icon: Landmark, grupo: 'Tesouraria' },
   { key: 'hp12c', label: 'Calculadora 12C', short: '12C', icon: Icone12C, grupo: 'Tesouraria' },
+  { key: 'contabil', label: 'Contábil', short: 'Contábil', icon: Scale, grupo: 'Contábil' },
   { key: 'wacc', label: 'WACC', short: 'WACC', icon: Percent, grupo: 'Planejamento' },
   { key: 'aposentadoria', label: 'Aposentadoria', short: 'Aposent.', icon: PiggyBank, grupo: 'Planejamento' },
 ];
 
 /** Seções por assunto, na ordem do menu. */
-export const GRUPOS_NAV: { grupo: GrupoNav; itens: NavItem[] }[] = (['Correção', 'Mercado', 'Tesouraria', 'Planejamento'] as const)
+export const GRUPOS_NAV: { grupo: GrupoNav; itens: NavItem[] }[] = (['Correção', 'Mercado', 'Tesouraria', 'Contábil', 'Planejamento'] as const)
   .map(grupo => ({ grupo, itens: NAV_ITEMS.filter(i => i.grupo === grupo) }));
 
 /** Situação dos índices: fora do menu (é manutenção); o acesso fica no rodapé. */

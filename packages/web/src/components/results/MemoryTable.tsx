@@ -1,3 +1,4 @@
+import { ehMensal as isMonthly } from '@/lib/indices';
 import React, { useMemo, useState } from 'react';
 import {
   useReactTable, getCoreRowModel, getFilteredRowModel,
@@ -16,7 +17,6 @@ interface MemoryTableProps {
   currency?: string;
 }
 
-const isMonthly = (indexType: string) => ['IPCA', 'IGPM', 'INCC'].includes(indexType);
 
 export function MemoryTable({ rows, indexType, currency = 'BRL' }: MemoryTableProps) {
   const [pageSize, setPageSize] = useState(25);

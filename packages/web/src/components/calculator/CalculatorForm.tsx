@@ -1,3 +1,4 @@
+import { INDICES_MENSAIS, NOVOS_MENSAIS } from '@/lib/indices';
 import { enterCalcula } from '@/lib/enterCalcula';
 import { hapticoErro } from '@/lib/haptico';
 import React, { useState } from 'react';
@@ -98,13 +99,14 @@ const INDEX_OPTIONS = [
   { value: 'IPCA', label: 'IPCA', basis: [360, 365] },
   { value: 'IGPM', label: 'IGP-M', basis: [360, 365] },
   { value: 'INCC', label: 'INCC', basis: [360, 365] },
+  ...NOVOS_MENSAIS.map(i => ({ ...i, basis: [360, 365] })),
   { value: 'SOFR', label: 'SOFR (USD)', basis: [360] },
   { value: 'PREFIXADA', label: 'Pré-fixada', basis: [252, 360, 365] },
 ];
 
 const DEFAULT_BASIS: Record<string, number> = {
   CDI: 252, SELIC_META: 252, SELIC_OVER: 252,
-  IPCA: 365, IGPM: 365, INCC: 365, SOFR: 360, PREFIXADA: 365,
+  SOFR: 360, PREFIXADA: 365, ...Object.fromEntries(INDICES_MENSAIS.map(i => [i, 365])),
 };
 
 // Datas pelo relógio local do usuário (toISOString daria a data UTC: "amanhã" à noite)

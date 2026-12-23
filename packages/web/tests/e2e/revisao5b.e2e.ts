@@ -116,7 +116,7 @@ test.describe('item 6: invalidação e resultado desatualizado', () => {
     await calcular(page);
     await expect.poll(() => recebida).toBe(true); // a requisição chegou ao servidor
     await page.getByRole('combobox', { name: 'Indexador' }).click();
-    await page.getByRole('option', { name: /IPCA/ }).click();
+    await page.getByRole('option', { name: 'IPCA', exact: true }).click();
     liberar(); // libera a resposta tardia só DEPOIS da troca
     await page.waitForTimeout(400);
     await expect(page.locator('[data-resultado]')).toHaveCount(0);

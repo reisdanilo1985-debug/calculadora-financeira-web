@@ -9,6 +9,7 @@
 import { Router, Request, Response } from 'express';
 import {
   IndexType,
+  INDICES_MENSAIS,
   DayCountBasis,
   Currency,
   MissingIndexDataError,
@@ -80,7 +81,7 @@ interface CompareRequest {
  * Índices mensais datam cada linha no FIM do período apurado (fator até aquela data);
  * CDI, Selic, SOFR e Pré datam no dia em que a taxa incide (fator até o fim do dia).
  */
-const LINHA_NO_FIM_DO_PERIODO = new Set<string>([IndexType.IPCA, IndexType.IGPM, IndexType.INCC]);
+const LINHA_NO_FIM_DO_PERIODO = new Set<string>(INDICES_MENSAIS);
 
 export interface PontoGrafico {
   /** 'AAAA-MM-DD' */

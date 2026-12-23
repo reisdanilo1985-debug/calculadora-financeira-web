@@ -685,7 +685,8 @@ button svg.lucide, [role='button'] svg.lucide, a.botao-tatil svg.lucide, .linha-
 .nav-grupo { display: flex; align-items: center; }
 .nav-grupo + .nav-grupo { border-left: 1px solid hsl(var(--border)); padding-left: 4px; }
 .nav-secoes button { font-size: 12px; padding: 0 8px; }
-@media (min-width: 1280px) {
+/* a partir de 1340 px cabem os botões maiores (10 seções); abaixo disso, a versão compacta */
+@media (min-width: 1340px) {
   .nav-secoes, .nav-grupo { gap: 6px; }
   .nav-grupo + .nav-grupo { padding-left: 6px; }
   .nav-secoes button { font-size: 14px; padding: 0 11px; }
