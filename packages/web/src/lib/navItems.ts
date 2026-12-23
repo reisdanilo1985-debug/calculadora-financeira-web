@@ -32,7 +32,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'opcoes', label: 'Opções', short: 'Opções', icon: CandlestickChart, grupo: 'Mercado' },
   { key: 'tesouraria', label: 'Tesouraria', short: 'Tesour.', icon: Landmark, grupo: 'Tesouraria' },
   { key: 'hp12c', label: 'Calculadora 12C', short: '12C', icon: Icone12C, grupo: 'Tesouraria' },
-  { key: 'contabil', label: 'Contábil e débitos', short: 'Contábil', icon: Scale, grupo: 'Contábil' },
+  { key: 'contabil', label: 'Contábil', short: 'Contábil', icon: Scale, grupo: 'Contábil' },
   { key: 'wacc', label: 'WACC', short: 'WACC', icon: Percent, grupo: 'Planejamento' },
   { key: 'aposentadoria', label: 'Aposentadoria', short: 'Aposent.', icon: PiggyBank, grupo: 'Planejamento' },
 ];
