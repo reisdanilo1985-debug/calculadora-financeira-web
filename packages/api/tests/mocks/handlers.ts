@@ -25,15 +25,15 @@ function gerarSerieBcb(dataInicial: string, dataFinal: string, valor: string) {
 }
 
 export const handlers = [
-  // BCB SGS — CDI (série 12) retorna taxa DIÁRIA % a.d.
-  http.get('https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados', ({ request }) => {
+  // BCB SGS — CDI (série 12) e Selic Over (série 11) retornam taxa DIÁRIA % a.d.
+  http.get(/https:\/\/api\.bcb\.gov\.br\/dados\/serie\/bcdata\.sgs\.(?:11|12)\/dados/, ({ request }) => {
     const url = new URL(request.url);
     const di = url.searchParams.get('dataInicial') ?? '01/01/2024';
     const df = url.searchParams.get('dataFinal') ?? '31/01/2024';
     return HttpResponse.json(gerarSerieBcb(di, df, '0,053800'));
   }),
 
-  // BCB SGS — demais séries (Selic Meta 432, Selic Over 1178, IPCA 433, IGP-M 189, INCC 192) — taxa ANUAL % a.a.
+  // BCB SGS — demais séries (Selic Meta 432, IPCA 433, IGP-M 28655, INCC 192) — taxa ANUAL % a.a.
   http.get(/https:\/\/api\.bcb\.gov\.br\/dados\/serie\/bcdata\.sgs\.(\d+)\/dados/, ({ request, params }) => {
     const url = new URL(request.url);
     const di = url.searchParams.get('dataInicial') ?? '01/01/2024';
@@ -88,10 +88,9 @@ export const handlers = [
     return HttpResponse.json({ value: [{ simbolo: 'USD', nomeFormatado: 'Dólar americano', tipoMoeda: 'A' }] });
   }),
 
-  // AwesomeAPI — fallback CNY
-  http.get(/https:\/\/economia\.awesomeapi\.com\.br\/json\/daily\/.*/, () => {
-    return HttpResponse.json([{ high: '0.77', low: '0.76', bid: '0.765', ask: '0.766', timestamp: '1705320000' }]);
-  }),
+  // Boletim de fechamento do BCB (CNY): fora do ar por padrão; os testes do yuan definem a resposta
+  http.get(/https:\/\/ptax\.bcb\.gov\.br\/.*/, () => new HttpResponse(null, { status: 503 })),
+  http.get(/https:\/\/www4\.bcb\.gov\.br\/Download\/fechamento\/.*/, () => new HttpResponse(null, { status: 404 })),
 
   // ANBIMA ETTJ — sem mock de conteúdo real (CSV latin-1 proprietário); simula
   // indisponibilidade para exercitar o fallback LKG/seed do snapshot.

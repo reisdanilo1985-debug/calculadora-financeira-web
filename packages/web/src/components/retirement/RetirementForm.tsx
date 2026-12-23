@@ -209,13 +209,12 @@ export function RetirementForm({ onCalculate, loading }: RetirementFormProps) {
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
               Gasto Saúde (R$/mês)
-              <span title="Plano de saúde e despesas médicas. Cresce IPCA + 3% a.a."><HelpCircle className="h-3 w-3 text-muted-foreground" /></span>
+              <span title="Plano de saúde e despesas médicas. Com a opção marcada, cresce IPCA + 3% a.a.; desmarcada, só o IPCA."><HelpCircle className="h-3 w-3 text-muted-foreground" /></span>
             </Label>
             <div className="flex flex-wrap items-center gap-x-3">
               <NumberField wrapperClassName="flex-1 min-w-[150px]" tipo="monetario" aria-label="Gasto mensal com saúde" value={form.gastoMensalSaude || ''}
                 onValueChange={v => set({ gastoMensalSaude: v ?? 0 })}
-                placeholder="ex: 1.200"
-                disabled={!form.incluirInflacaoMedica} />
+                placeholder="ex: 1.200" />
               <label className="flex items-center gap-1 cursor-pointer whitespace-nowrap">
                 <input
                   type="checkbox"

@@ -112,7 +112,7 @@ export const VERBETES: Record<string, Verbete> = {
     comoLer: 'Pontos positivos (forward > spot) = proteger custa carrego; compare o carrego anualizado com o risco que você elimina.',
     ponte: 'Custo e risco: precifica o seguro cambial da dívida/receita em moeda; a NDF liquida só a diferença (PTAX − strike)·notional, sem troca de principal.',
     armadilha: 'Recusar hedge porque o forward está "acima do spot": isso é matemática de juros, não opinião de mercado — esperar "melhorar" é ficar vendido em dólar.',
-    formula: 'F = S·(1+i_BR)^(du/252)/(1+cupom)^(dc/360) · ajuste NDF = (PTAX − K)·notional',
+    formula: 'F = S·(1+i_BR)^(du/252)/(1+cupom·dc/360) · ajuste NDF = (PTAX − K)·notional',
   },
   tirVpl: {
     id: 'tirVpl',
@@ -132,7 +132,7 @@ export const VERBETES: Record<string, Verbete> = {
     comoLer: 'Use a EAY (efetiva anual) como ponte para comparar aplicações em dólar com o custo/rendimento local.',
     ponte: 'Custo e caixa: define onde aplicar o caixa em moeda e compara linhas 4131/SOFR com funding local.',
     armadilha: 'Comparar discount yield de 4,3% com CDI de 14,4% sem converter base e regime — a diferença real é outra.',
-    formula: 'discount: (F−P)/F·360/d · BEY: (F−P)/P·365/d · EAY: (1+i·d/360)^(365/d) − 1',
+    formula: 'discount: (F−P)/F·360/d · BEY: (F−P)/P·365/d (até 182 dias; acima, fórmula semestral do Tesouro dos EUA) · EAY: (1+i·d/360)^(365/d) − 1',
   },
 };
 

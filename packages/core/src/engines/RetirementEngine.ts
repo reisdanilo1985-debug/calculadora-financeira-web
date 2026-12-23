@@ -70,7 +70,7 @@ export interface RetirementInput {
 
   // Gastos desejados na aposentadoria
   gastoMensalDesejado: number;    // R$ de hoje (termos reais)
-  incluirInflacaoMedica: boolean; // plano de saúde: IPCA + 3% a.a.
+  incluirInflacaoMedica: boolean; // saúde cresce IPCA + 3% a.a.; false = só IPCA (o gasto continua no plano)
   gastoMensalSaude: number;       // R$/mês separado para saúde
 
   // Premissas de mercado
@@ -559,14 +559,15 @@ export function simularAposentadoria(input: RetirementInput): RetirementResult {
 
   // ── Fluxos determinísticos por ano (R$ de hoje) ────────────────────────────
   const gastoBaseAnual = input.gastoMensalDesejado * 12;
-  const gastoSaudeBaseAnual = input.incluirInflacaoMedica ? input.gastoMensalSaude * 12 : 0;
+  const gastoSaudeBaseAnual = input.gastoMensalSaude * 12;
+  const crescimentoSaude = input.incluirInflacaoMedica ? 1.03 : 1;
   const gastoTotalAno: number[] = [];
   const inssAno: number[] = [];
   const necessidadeLiquidaAno: number[] = [];
   const retiradaAno: number[] = [];
   for (let ano = 0; ano < anosDistribuicao; ano++) {
     const idade = input.idadeAposentadoria + ano;
-    const gasto = gastoBaseAnual * fatorReducaoGastos(idade) + gastoSaudeBaseAnual * Math.pow(1.03, ano);
+    const gasto = gastoBaseAnual * fatorReducaoGastos(idade) + gastoSaudeBaseAnual * Math.pow(crescimentoSaude, ano);
     const inss = idadeInicioINSS !== null && idade >= idadeInicioINSS ? beneficioINSSProjetadoMensal * 12 : 0;
     const liquida = Math.max(0, gasto - inss - rendaAluguelMensal * 12);
     gastoTotalAno.push(gasto);

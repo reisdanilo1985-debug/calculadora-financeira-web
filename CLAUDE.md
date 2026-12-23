@@ -57,7 +57,7 @@ Símbolos Yahoo Finance em `MarketDashboardService.ts`:
 - BR 10Y: `BR10YT=RR`, JP 10Y: `JP10YT=RR` — podem não retornar dados do Yahoo
 
 ## Câmbio
-- CNY não está no SGS do BCB — usa AwesomeAPI como fallback
+- CNY não está no SGS nem na Olinda: usa o boletim de fechamento do BCB em CSV (`FechamentoBcbService.ts`), por período e, se falhar, por dia
 - `/api/exchange/latest` busca últimos 7 dias para garantir ao menos 1 dia útil
 
 ## Regras Críticas de Negócio
@@ -127,9 +127,9 @@ fator = produto de (1 + sofr/100 * n/360) por publicação; n = dias corridos at
 |-----------|-----|-----------|
 | CDI | BCB SGS | 12 |
 | Selic Meta | BCB SGS | 432 |
-| Selic Over | BCB SGS | 1178 |
+| Selic Over | BCB SGS | 11 (% a.d., a mesma da Calculadora do Cidadão) |
 | IPCA | BCB SGS | 433 |
-| IGP-M | BCB SGS | 189 |
+| IGP-M | BCB SGS | 28655 (a mesma da Calculadora do Cidadão; a 189 tem só 2 casas) |
 | INCC | BCB SGS | 192 |
 | SOFR | FRED API | SOFR |
 

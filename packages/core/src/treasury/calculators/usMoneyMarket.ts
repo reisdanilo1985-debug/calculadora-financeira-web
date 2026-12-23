@@ -19,10 +19,24 @@ export interface TbillResult {
   discountYield: number;
   /** Money-market yield (base 360). */
   mmy: number;
-  /** Bond-equivalent yield (base 365). */
+  /**
+   * Bond-equivalent yield (base 365), pela fórmula do Tesouro dos EUA (31 CFR 356,
+   * Apêndice B, VI.D). Até meio ano é linear; acima disso considera o cupom
+   * semestral que o título comparável pagaria:
+   *   P·[1 + (r − y/2)·(i/y)]·(1 + i/2) = face
+   */
   bey: number;
   /** Effective annual yield. */
   eay: number;
+}
+
+/** Taxa equivalente à de um título com cupom semestral, para prazo r acima de y/2 dias. */
+function beyAcimaDeMeioAno(face: number, preco: number, r: number) {
+  const y = 365;
+  const a = D(r).div(2 * y).minus(0.25);
+  const b = D(r).div(y);
+  const c = D(preco).minus(face).div(preco);
+  return b.neg().plus(b.pow(2).minus(a.mul(c).mul(4)).sqrt()).div(a.mul(2));
 }
 
 export function tbillYields(input: TbillInput): TbillResult {
@@ -32,7 +46,10 @@ export function tbillYields(input: TbillInput): TbillResult {
   return {
     discountYield: desconto.div(face).mul(D(360).div(dias)).toNumber(),
     mmy: desconto.div(preco).mul(D(360).div(dias)).toNumber(),
-    bey: desconto.div(preco).mul(D(365).div(dias)).toNumber(),
+    bey: (dias > 365 / 2
+      ? beyAcimaDeMeioAno(face, preco, dias)
+      : desconto.div(preco).mul(D(365).div(dias))
+    ).toNumber(),
     eay: D(face).div(preco).pow(D(365).div(dias)).minus(1).toNumber(),
   };
 }

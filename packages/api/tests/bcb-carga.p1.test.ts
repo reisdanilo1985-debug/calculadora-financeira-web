@@ -7,7 +7,7 @@
  * aviso" e o refresh forçado falhava "após 3 tentativas".
  *
  * Aqui o SGS é simulado com msw (nada vai à rede):
- *   - série diária (12, 432, 1178) com janela > 10 anos → 406 (mesmo corpo do SGS);
+ *   - série diária (11, 12, 432) com janela > 10 anos → 406 (mesmo corpo do SGS);
  *   - janela sem dados → 404 com corpo JSON do SGS (ou 200 com o mesmo corpo,
  *     como o SGS real faz quando a resposta vem do cache do BCB);
  *   - caso contrário → dados sintéticos (dias úteis seg–sex para diárias; dia 1º
@@ -50,7 +50,7 @@ const excede10Anos = (di: Date, df: Date) => df >= new Date(di.getFullYear() + 1
 const HISTORICO = dia(2000, 1, 1);
 /** Marcador (no log do simulador) de "sem dados" respondido com HTTP 200 + corpo de 404. */
 const SEM_DADOS_200 = 2404;
-const SERIES_DIARIAS = new Set([12, 432, 1178]);
+const SERIES_DIARIAS = new Set([11, 12, 432]);
 
 // ───────────────────────────────── simulador SGS ─────────────────────────────────
 
@@ -111,7 +111,7 @@ function criarSimuladorSgs(opcoes: OpcoesSimulador = {}) {
       if (diaria) {
         const dow = d.getDay();
         if (dow === 0 || dow === 6) continue;
-        out.push({ data: fmtBr(d), valor: serie === 12 ? '0.045513' : '14.25' });
+        out.push({ data: fmtBr(d), valor: serie === 12 || serie === 11 ? '0.045513' : '14.25' });
       } else if (d.getDate() === 1) {
         out.push({ data: fmtBr(d), valor: '0.43' });
       }
@@ -258,7 +258,7 @@ describe('V-IDX-2c — forceRefreshIndex com cache vazio', () => {
 
   it.each([
     [IndexType.SELIC_META, 432],
-    [IndexType.SELIC_OVER, 1178],
+    [IndexType.SELIC_OVER, 11],
   ])('%s (série %s, diária) também é paginada', async (indexType, serie) => {
     const sim = criarSimuladorSgs();
     server.use(sim.handler);
@@ -287,7 +287,7 @@ describe('séries mensais — sem partição', () => {
     expect(fmtBr(sim.requisicoes[0].df)).toBe(fmtBr(hoje()));
   });
 
-  it('IGP-M (189): forceRefreshIndex insere todos os meses numa única consulta', async () => {
+  it('IGP-M (28655): forceRefreshIndex insere todos os meses numa única consulta', async () => {
     const sim = criarSimuladorSgs();
     server.use(sim.handler);
 

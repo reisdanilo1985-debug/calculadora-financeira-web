@@ -8,13 +8,13 @@
  * Séries utilizadas:
  *   CDI: 12
  *   Selic Meta: 432
- *   Selic Over: 1178
+ *   Selic Over: 11 (taxa diária, a que o BCB capitaliza)
  *   IPCA: 433
- *   IGP-M: 189
+ *   IGP-M: 28655 (variação mensal compatível com o número-índice da FGV, 10 casas)
  *   INCC: 192
  *
  * Limites do SGS tratados aqui:
- *   - séries diárias (12, 432, 1178) aceitam no máximo 10 anos por consulta
+ *   - séries diárias (11, 12, 432) aceitam no máximo 10 anos por consulta
  *     (HTTP 406) → cargas longas são feitas em janelas de SGS_DAILY_WINDOW_YEARS;
  *   - intervalo sem dados → HTTP 404 (ou 200, quando servido do cache do BCB)
  *     com corpo {"erro":{"statusCode":404}} → "nenhum ponto", não falha.
@@ -37,6 +37,8 @@ import {
   getLastCachedDate,
   getIndexFetchedAt,
   setIndexFetchedAt,
+  getIndexSerie,
+  setIndexSerie,
 } from './DatabaseService';
 import { proxyConfig } from './marketdata/proxyAgent';
 import logger from '../middleware/logger';
@@ -47,9 +49,16 @@ const BCB_BASE_URL = 'https://api.bcb.gov.br/dados/serie/bcdata.sgs';
 const SGS_SERIES: Partial<Record<IndexType, number>> = {
   [IndexType.CDI]: 12,
   [IndexType.SELIC_META]: 432,
-  [IndexType.SELIC_OVER]: 1178,
+  // 11 = taxa Selic em % a.d. (6 casas, fator diário com 8), a que a Calculadora do
+  // Cidadão capitaliza. A 1178 é a mesma taxa em % a.a. com 2 casas: refazer o
+  // fator diário a partir dela dava R$ 0,03 a mais por R$ 100 mil em um ano.
+  [IndexType.SELIC_OVER]: 11,
   [IndexType.IPCA]: 433,
-  [IndexType.IGPM]: 189,
+  // 28655 = variação mensal com 10 casas, a MESMA série da Calculadora do Cidadão
+  // ("28655IGP-M"). A 189 é a divulgação arredondada em 2 casas: encadeada por
+  // muitos meses, ela se afasta do número-índice da FGV (12/2019 a 12/2025:
+  // 1,594036 contra 1,593686 do Bacen, R$ 1.049 a mais em R$ 3 milhões).
+  [IndexType.IGPM]: 28655,
   [IndexType.INCC]: 192,
 };
 
@@ -57,10 +66,10 @@ const SGS_SERIES: Partial<Record<IndexType, number>> = {
  * Séries de periodicidade DIÁRIA no SGS. Para elas o SGS recusa (HTTP 406,
  * "janela de consulta de, no máximo, 10 anos em séries de periodicidade
  * diária") qualquer consulta com janela > 10 anos — por isso a carga histórica
- * é particionada. Conferido na API real (set/2026): 12, 432 e 1178 → 406 para
- * 2000→2026; IGP-M 189 e INCC 192 (mensais) → 200 na janela inteira.
+ * é particionada. Conferido na API real (set/2026): séries diárias → 406 para
+ * 2000→2026; IGP-M 28655 e INCC 192 (mensais) → 200 na janela inteira.
  */
-const SGS_DAILY_SERIES = new Set<number>([12, 432, 1178]);
+const SGS_DAILY_SERIES = new Set<number>([11, 12, 432]);
 
 /**
  * Tamanho (em anos civis) de cada janela da carga de séries diárias.
@@ -72,6 +81,22 @@ const SGS_DAILY_SERIES = new Set<number>([12, 432, 1178]);
  * estouraram o gateway (30 s) na medição.
  */
 export const SGS_DAILY_WINDOW_YEARS = 3;
+
+/**
+ * Série que abastecia o cache antes de existir `cache_meta.sgs_serie`, só para
+ * os índices que trocaram de série. Cache gravado por outra série é recarregado
+ * por inteiro: a carga incremental deixaria os meses antigos com os valores da
+ * série anterior.
+ */
+const SERIE_LEGADA: Partial<Record<IndexType, number>> = {
+  [IndexType.IGPM]: 189,
+  [IndexType.SELIC_OVER]: 1178,
+};
+
+function cacheDeOutraSerie(indexType: IndexType, seriesCode: number): boolean {
+  if (!getLastCachedDate(indexType)) return false;
+  return (getIndexSerie(indexType) ?? SERIE_LEGADA[indexType] ?? seriesCode) !== seriesCode;
+}
 
 /** Início da carga histórica (data local, sem deslocamento de fuso). */
 const HISTORICAL_START = new Date(2000, 0, 1);
@@ -335,6 +360,10 @@ async function fetchAndCacheRange(
   }
 
   setIndexFetchedAt(indexType, new Date());
+  // Só uma carga desde o início do histórico garante que todo o cache é desta série.
+  if (startDate <= HISTORICAL_START || !cacheDeOutraSerie(indexType, seriesCode)) {
+    setIndexSerie(indexType, seriesCode);
+  }
   if (updated > 0) {
     logger.info(`BCB SGS série ${seriesCode} (${indexType}): ${updated} valor(es) revisado(s) pela fonte atualizado(s) no cache`);
   }
@@ -403,13 +432,13 @@ export async function getIndexDataWithCache(
 
   const ttlHours = getTTLHours(indexType);
   const fetchedAt = getIndexFetchedAt(indexType);
-  let needsFetch = isCacheExpired(fetchedAt, ttlHours);
+  let needsFetch = isCacheExpired(fetchedAt, ttlHours) || cacheDeOutraSerie(indexType, seriesCode);
 
   // Um refresh completo já está regravando o histórico de um cache que JÁ ESTAVA
   // sincronizado (só com TTL vencido): responde com ele em vez de esperar a carga
   // inteira. Cache nunca sincronizado (ex.: servidor recém-iniciado) → espera a
   // carga, para não devolver histórico pela metade.
-  if (needsFetch && fetchedAt && cargaEmAndamento(indexType) === 'completa') {
+  if (needsFetch && fetchedAt && !cacheDeOutraSerie(indexType, seriesCode) && cargaEmAndamento(indexType) === 'completa') {
     needsFetch = false;
   }
 
@@ -419,11 +448,13 @@ export async function getIndexDataWithCache(
         // Estado lido dentro da carga: pode ter mudado enquanto outra carga terminava.
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        const fetchStart = inicioCargaIncremental(
-          seriesCode,
-          getLastCachedDate(indexType),
-          getIndexFetchedAt(indexType)
-        );
+        const fetchStart = cacheDeOutraSerie(indexType, seriesCode)
+          ? HISTORICAL_START
+          : inicioCargaIncremental(
+              seriesCode,
+              getLastCachedDate(indexType),
+              getIndexFetchedAt(indexType)
+            );
         return fetchAndCacheRange(indexType, seriesCode, fetchStart, today);
       });
 
@@ -474,10 +505,10 @@ export async function forceRefreshIndex(indexType: IndexType): Promise<number> {
  * Indexadores cujos dados BCB são fornecidos como taxa DIÁRIA (% a.d.)
  * e precisam ser convertidos para taxa ANUAL (% a.a.) antes de usar no engine.
  *
- * CDI (série 12): retorna taxa diária efetiva em % a.d.
- * Selic Meta (série 432) e Selic Over (série 1178): retornam taxa anual em % a.a.
+ * CDI (série 12) e Selic Over (série 11): retornam taxa diária efetiva em % a.d.
+ * Selic Meta (série 432): retorna taxa anual em % a.a.
  */
-const DAILY_RATE_INDEXES = new Set<IndexType>([IndexType.CDI]);
+const DAILY_RATE_INDEXES = new Set<IndexType>([IndexType.CDI, IndexType.SELIC_OVER]);
 
 /**
  * Converte taxa diária % a.d. para taxa anual equivalente % a.a. (base 252 dias úteis).
@@ -489,7 +520,7 @@ function dailyToAnnualRate(dailyPercent: number): number {
 
 /**
  * Normaliza os dados de um índice para sempre retornar taxas anuais % a.a.
- * (converte CDI de diária para anual; demais índices já retornam anual).
+ * (converte CDI e Selic Over de diária para anual; demais índices já retornam anual).
  */
 function normalizeToAnnual(indexType: IndexType, data: IndexDataPoint[]): IndexDataPoint[] {
   if (!DAILY_RATE_INDEXES.has(indexType)) return data;

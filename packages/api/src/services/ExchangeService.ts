@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { Currency, ExchangeRatePoint, ExchangeSummaryMetrics } from '@correcao/core';
 import { proxyConfig } from './marketdata/proxyAgent';
+import { atendePorFechamento, getFechamentos } from './FechamentoBcbService';
 import logger from '../middleware/logger';
 
 const SGS_SERIES: Partial<Record<Currency, number>> = {
@@ -32,68 +33,48 @@ function formatDateSGS(date: Date): string {
   return `${d}/${m}/${y}`;
 }
 
-/** Data civil de Brasília (UTC−3) de um instante Unix, como Date local ao meio-dia. */
-function diaCivilBrasilia(epochSeconds: number): Date {
-  const [y, m, d] = new Date(epochSeconds * 1000 - 3 * 3600 * 1000).toISOString().slice(0, 10).split('-').map(Number);
-  return new Date(y, m - 1, d, 12);
+export interface CotacoesPeriodo {
+  pontos: ExchangeRatePoint[];
+  /** Nome da fonte consultada. */
+  fonte: string;
+  /** Preenchido quando a fonte falhou: "sem cotação no período" é lista vazia sem erro. */
+  erro?: string;
 }
 
-export async function getExchangeRates(
-  currency: Currency,
-  startDate: Date,
-  endDate: Date
-): Promise<ExchangeRatePoint[]> {
-  if (currency === Currency.BRL) {
-    return []; // 1 to 1
-  }
+/** Cotações de venda no período, com a fonte e o motivo quando a consulta falha. */
+export async function consultarCotacoes(currency: Currency, startDate: Date, endDate: Date): Promise<CotacoesPeriodo> {
+  if (currency === Currency.BRL) return { pontos: [], fonte: '' }; // 1 para 1
 
   const series = SGS_SERIES[currency];
-
+  const fonte = series ? `BCB SGS ${series}` : 'BCB, boletim de fechamento';
   try {
     if (series) {
-      // Usar API BCB SGS
-      const url = `${BCB_BASE_URL}.${series}/dados`;
-      const params = {
-        formato: 'json',
-        dataInicial: formatDateSGS(startDate),
-        dataFinal: formatDateSGS(endDate)
-      };
-      
-      const { data } = await axios.get(url, { params, timeout: 15000, ...proxyConfig() });
-      
-      return data.map((item: any) => {
-        const [day, month, year] = item.data.split('/');
-        return {
-          date: new Date(`${year}-${month}-${day}T12:00:00`),
-          sellValue: parseFloat(item.valor)
-        };
-      });
-    } else {
-      // Fallback para AwesomeAPI (Ex: CNY)
-      // startDate e endDate em formato YYYYMMDD (data civil, componentes locais)
-      const ini = componentesCivis(startDate);
-      const fim = componentesCivis(endDate);
-      const startStr = `${ini.y}${ini.m}${ini.d}`;
-      const endStr = `${fim.y}${fim.m}${fim.d}`;
-
-      const url = `https://economia.awesomeapi.com.br/json/daily/${currency}-BRL/10000`;
-      const { data } = await axios.get(url, {
-        params: { start_date: startStr, end_date: endStr },
+      const { data } = await axios.get(`${BCB_BASE_URL}.${series}/dados`, {
+        params: { formato: 'json', dataInicial: formatDateSGS(startDate), dataFinal: formatDateSGS(endDate) },
         timeout: 15000,
         ...proxyConfig(),
       });
-
-      // timestamp = instante da última cotação do dia; a data do ponto é a data
-      // civil em Brasília (um fechamento após 21h BRT já é o dia seguinte em UTC).
-      return data.map((item: any) => ({
-        date: diaCivilBrasilia(parseInt(item.timestamp)),
-        sellValue: parseFloat(item.ask)
-      })).reverse(); // Retorna descrescente, revertemos para cronológico
+      return {
+        fonte,
+        pontos: data.map((item: any) => {
+          const [day, month, year] = item.data.split('/');
+          return { date: new Date(`${year}-${month}-${day}T12:00:00`), sellValue: parseFloat(item.valor) };
+        }),
+      };
     }
+    if (!atendePorFechamento(currency)) return { pontos: [], fonte: '', erro: `Não há fonte de cotação para ${currency}.` };
+    const dias = await getFechamentos(currency, startDate, endDate);
+    return { fonte, pontos: dias.map(d => ({ date: new Date(`${d.dia}T12:00:00`), sellValue: d.venda })) };
   } catch (error: any) {
+    // O SGS responde 404 quando não há valor no período (ex.: só fim de semana): não é falha da fonte
+    if (error?.response?.status === 404 && series) return { pontos: [], fonte };
     logger.error(`Erro ao buscar câmbio para ${currency}: ${error.message}`);
-    return [];
+    return { pontos: [], fonte, erro: `A fonte de ${currency} (${fonte}) não respondeu. Tente de novo em alguns minutos.` };
   }
+}
+
+export async function getExchangeRates(currency: Currency, startDate: Date, endDate: Date): Promise<ExchangeRatePoint[]> {
+  return (await consultarCotacoes(currency, startDate, endDate)).pontos;
 }
 
 export async function getExchangeSummary(

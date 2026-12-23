@@ -29,7 +29,8 @@ const TICKERS: { symbol: string; name: string; type: MarketAsset['type'] }[] = [
   { symbol: 'BTC=F',      name: 'BTC Futuro CME',  type: 'price' },
   { symbol: 'ETH-USD',    name: 'Ethereum',        type: 'price' },
   { symbol: 'SOL-USD',    name: 'Solana',          type: 'price' },
-  { symbol: 'TIO=F',      name: 'Minério Ferro',   type: 'price' },
+  // Minério de ferro fica de fora: o TIO=F do Yahoo marcava US$ 161,91 em 22/12/2026,
+  // com o 62% Fe a US$ 89,16 no mercado. Volta quando houver fonte que feche.
   { symbol: 'USDBRL=X',   name: 'USD/BRL',         type: 'price' },
   { symbol: 'DX-Y.NYB',   name: 'DXY',             type: 'index' },
   { symbol: '^TNX',       name: 'US 10Y',          type: 'yield' },
@@ -40,6 +41,17 @@ const TICKERS: { symbol: string; name: string; type: MarketAsset['type'] }[] = [
 let cacheData: MarketAsset[] = [];
 let cacheTimestamp = 0;
 const CACHE_TTL_MS = 30 * 1000; // 30 segundos
+
+/** Cotação sem negócio há mais tempo que isto não é "ao vivo": sai da faixa. Cobre feriado prolongado. */
+export const MAX_IDADE_COTACAO_MS = 5 * 24 * 60 * 60 * 1000;
+
+/** Preço positivo e negociado há pouco. Sem horário informado pela fonte, a cotação passa. */
+export function cotacaoValida(quote: any, agora: number = Date.now()): boolean {
+  if (!quote?.symbol || !(quote.regularMarketPrice > 0)) return false;
+  if (quote.regularMarketTime == null) return true;
+  const instante = new Date(quote.regularMarketTime).getTime();
+  return !Number.isFinite(instante) || agora - instante <= MAX_IDADE_COTACAO_MS;
+}
 
 export async function getMarketPulse(): Promise<MarketAsset[]> {
   const now = Date.now();
@@ -69,7 +81,7 @@ export async function getMarketPulse(): Promise<MarketAsset[]> {
     }
 
     const assets: MarketAsset[] = results
-      .filter(quote => quote && quote.symbol)
+      .filter(quote => cotacaoValida(quote))
       .map((quote: any) => {
         const tickerInfo = TICKERS.find(t => t.symbol === quote.symbol);
         return {
