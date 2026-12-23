@@ -158,6 +158,17 @@ describe('Custo Efetivo Total', () => {
   });
 });
 
+describe('Custo Efetivo Total: outra referência publicada', () => {
+  it('R$ 9.500 líquidos em 24 parcelas de R$ 590: cerca de 50,66% ao ano', () => {
+    // valorfinal.com.br, guia "O que é CET": 3,47% ao mês e 50,66% ao ano, em meses iguais. Por dias
+    // corridos (Resolução CMN 4.881) o prazo é quase o mesmo: 24 meses são 730 dias.
+    const r = cet({ valor: 10000, tarifas: 500, parcela: 590, prazo: 24, dataLiberacao: d('2025-01-15'), dataPrimeiraParcela: d('2025-02-15') });
+    expect(r.valorLiberado).toBe(9500);
+    expect(Math.abs(r.cetAnual - 0.5066)).toBeLessThan(0.003);
+    expect(r.cetMensal).toBeCloseTo(0.0347, 3);
+  });
+});
+
 describe('Custo amortizado (CPC 48)', () => {
   it('IFRS 9, guia de implementação B.26: 1.000 por 1.250 em 5 anos, com 59 por ano', () => {
     const { taxa, linhas } = tabelaCustoAmortizado(1000, [59, 59, 59, 59, 1309]);
@@ -208,6 +219,15 @@ describe('Poupança', () => {
     expect(r.mesesCompletos).toBe(3);
     expect(r.valorFinal).toBe(1524.57); // 1.500 × 1,005879 × 1,005079 × 1,005333
   });
+  it('ano de 2024 inteiro: 7,0321%, com o acumulado mês a mês', () => {
+    // TRT da 9ª Região, "Tabela de rendimentos da poupança" (dados do Banco Central), 2024.
+    const mensal = [0.5879, 0.5079, 0.5333, 0.6028, 0.5874, 0.5367, 0.5743, 0.5711, 0.5678, 0.5982, 0.5652, 0.5826];
+    const acumulado = [0.5879, 1.0988, 1.6379, 2.2506, 2.8512, 3.4032, 3.9971, 4.591, 5.1849, 5.8141, 6.4122, 7.0321];
+    const r = poupanca({ valor: 1_000_000, deposito: d('2024-01-01'), resgate: d('2025-01-01'), rendimentos: mensal.map((taxa, k) => ({ data: new Date(2024, k, 1), taxa })) });
+    expect(r.composicao).toHaveLength(12);
+    r.composicao.forEach((c, k) => expect((c.saldo / 1_000_000 - 1) * 100).toBeCloseTo(acumulado[k], 4));
+    expect(r.valorFinal).toBeCloseTo(1_070_321, -1);
+  });
   it('TR de janeiro/2024 (0,0875%) + 0,5% dá o rendimento publicado', () => {
     expect((1.000875 * 1.005 - 1) * 100).toBeCloseTo(0.5879, 4);
   });
@@ -233,6 +253,16 @@ describe('Renda fixa líquida', () => {
     expect(r.aliquotaIr).toBe(0.175); // 365 dias corridos: faixa de 361 a 720
     expect(r.pctCdiBruto).toBeCloseTo(1, 10);
     expect(r.valorLiquido).toBeCloseTo(r.valorBruto - r.ir, 10);
+  });
+  it('CDB prefixado da B3: R$ 10.000 a 12% por um ano = R$ 10.990 líquidos', () => {
+    // B3, caderno "CDB": bruto de R$ 11.200, IR de 17,5% sobre R$ 1.200 e total de R$ 10.990.
+    const r = rendaFixaLiquida({ valor: 10000, aplicacao: d('2025-01-02'), resgate: d('2026-01-02'), taxaBrutaAa: 0.12 });
+    expect(r).toMatchObject({ diasUteis: 252, aliquotaIr: 0.175, iof: 0, valorBruto: 11200, ir: 210, valorLiquido: 10990 });
+  });
+  it('a taxa bruta equivalente de um ano é a isenta ÷ (1 − IR)', () => {
+    // clubedospoupadores.com.br, "CDB pré equivalente": LCI de 10% ÷ (1 − IR). A 17,5%: 12,12%.
+    const r = rendaFixaLiquida({ valor: 10000, aplicacao: d('2025-01-02'), resgate: d('2026-01-02'), taxaBrutaAa: 0.12, taxaIsentaAa: 0.1 });
+    expect(r.taxaBrutaEquivalenteAa).toBeCloseTo(0.1 / 0.825, 10);
   });
   it('a taxa bruta equivalente empata com a isenta', () => {
     const base = { valor: 1e6, aplicacao: d('2025-01-02'), resgate: d('2027-01-04') };
