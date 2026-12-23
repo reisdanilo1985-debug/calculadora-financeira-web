@@ -21,13 +21,13 @@ function CustomTooltip({ active, payload, label, result }: any) {
   return (
     <div className="bg-card border border-border rounded-lg p-3 shadow-lg text-xs space-y-1">
       <p className="text-muted-foreground font-medium">{formatDate(new Date(label))}</p>
-      <p className="text-primary font-mono text-sm font-bold">{formatCurrency(value)}</p>
+      <p className="text-primary font-mono text-sm font-bold">{formatCurrency(value, result?.currency)}</p>
       <p className={`font-mono ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
         {fmtPct(variation, 4, { sinal: true })}
       </p>
       {data?.amortizationAmount > 0 && (
         <p className="text-erro border-t border-border/40 pt-1 mt-1">
-          Amortização: {formatCurrency(data.amortizationAmount)}
+          Amortização: {formatCurrency(data.amortizationAmount, result?.currency)}
         </p>
       )}
       {data?.isProjected && (

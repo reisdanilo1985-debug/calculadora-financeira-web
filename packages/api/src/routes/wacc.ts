@@ -107,6 +107,10 @@ waccRouter.post('/calcular', validarCorpo(waccBodySchema), (req: Request, res: R
     return res.status(400).json({ error: 'Market Cap e Dívida Bruta não podem ser ambos zero.' });
   }
 
+  if (body.marketCap <= 0) {
+    return res.status(400).json({ error: 'Informe o Market Cap: sem ele, o beta alavancado (que usa D/E) não existe.' });
+  }
+
   if (body.aliquotaIR < 0 || body.aliquotaIR > 100) {
     return res.status(400).json({ error: 'Alíquota de IR deve estar entre 0% e 100%.' });
   }
