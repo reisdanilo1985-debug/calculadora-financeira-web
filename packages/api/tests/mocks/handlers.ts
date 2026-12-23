@@ -25,15 +25,15 @@ function gerarSerieBcb(dataInicial: string, dataFinal: string, valor: string) {
 }
 
 export const handlers = [
-  // BCB SGS — CDI (série 12) retorna taxa DIÁRIA % a.d.
-  http.get('https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados', ({ request }) => {
+  // BCB SGS — CDI (série 12) e Selic Over (série 11) retornam taxa DIÁRIA % a.d.
+  http.get(/https:\/\/api\.bcb\.gov\.br\/dados\/serie\/bcdata\.sgs\.(?:11|12)\/dados/, ({ request }) => {
     const url = new URL(request.url);
     const di = url.searchParams.get('dataInicial') ?? '01/01/2024';
     const df = url.searchParams.get('dataFinal') ?? '31/01/2024';
     return HttpResponse.json(gerarSerieBcb(di, df, '0,053800'));
   }),
 
-  // BCB SGS — demais séries (Selic Meta 432, Selic Over 1178, IPCA 433, IGP-M 189, INCC 192) — taxa ANUAL % a.a.
+  // BCB SGS — demais séries (Selic Meta 432, IPCA 433, IGP-M 28655, INCC 192) — taxa ANUAL % a.a.
   http.get(/https:\/\/api\.bcb\.gov\.br\/dados\/serie\/bcdata\.sgs\.(\d+)\/dados/, ({ request, params }) => {
     const url = new URL(request.url);
     const di = url.searchParams.get('dataInicial') ?? '01/01/2024';

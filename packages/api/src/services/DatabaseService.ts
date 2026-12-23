@@ -50,10 +50,12 @@ function initSchema(database: Database.Database): void {
       last_date TEXT,
       total_records INTEGER DEFAULT 0,
       last_updated TEXT DEFAULT (datetime('now')),
-      fetched_at TEXT
+      fetched_at TEXT,
+      sgs_serie INTEGER
     );
   `);
   migrarFetchedAt(database);
+  migrarSgsSerie(database);
 }
 
 /**
@@ -73,6 +75,13 @@ function migrarFetchedAt(database: Database.Database): void {
        WHERE last_updated IS NOT NULL
     `);
   })();
+}
+
+/** Bancos anteriores a `sgs_serie`: adiciona a coluna (NULL = série não registrada). Idempotente. */
+function migrarSgsSerie(database: Database.Database): void {
+  const colunas = database.prepare(`PRAGMA table_info(cache_meta)`).all() as { name: string }[];
+  if (colunas.some(c => c.name === 'sgs_serie')) return;
+  database.exec(`ALTER TABLE cache_meta ADD COLUMN sgs_serie INTEGER`);
 }
 
 /** Data civil 'YYYY-MM-DD' de um ponto (mesma convenção histórica do cache). */
@@ -208,6 +217,21 @@ export function setIndexFetchedAt(indexType: IndexType, when: Date | null): void
   database.prepare(`
     UPDATE cache_meta SET fetched_at = ? WHERE index_type = ?
   `).run(when ? when.toISOString() : null, indexType);
+}
+
+/** Código da série SGS que abasteceu o cache do índice (null = não registrada). */
+export function getIndexSerie(indexType: IndexType): number | null {
+  const row = getDB().prepare(`
+    SELECT sgs_serie FROM cache_meta WHERE index_type = ?
+  `).get(indexType) as { sgs_serie: number | null } | undefined;
+  return row?.sgs_serie ?? null;
+}
+
+/** Registra a série SGS que abasteceu o cache do índice. */
+export function setIndexSerie(indexType: IndexType, serie: number): void {
+  getDB().prepare(`
+    UPDATE cache_meta SET sgs_serie = ? WHERE index_type = ?
+  `).run(serie, indexType);
 }
 
 /** Retorna metadados de todos os índices em cache */

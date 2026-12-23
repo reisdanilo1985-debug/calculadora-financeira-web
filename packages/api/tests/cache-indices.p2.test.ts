@@ -30,6 +30,7 @@ import {
   getIndexData,
   getIndexFetchedAt,
   setIndexFetchedAt,
+  setIndexSerie,
   getAllCacheMeta,
 } from '../src/services/DatabaseService';
 
@@ -56,7 +57,7 @@ function diasUteis(a: Date, b: Date): Date[] {
 
 // ───────────────────────────────── simulador SGS ─────────────────────────────────
 
-const SERIES_DIARIAS = new Set([12, 432, 1178]);
+const SERIES_DIARIAS = new Set([11, 12, 432]);
 
 interface OpcoesSgs {
   /** Valor publicado para (série, dia); undefined → valor padrão. */
@@ -258,12 +259,13 @@ describe('E02 — TTL sobre fetched_at e janela de revisão', () => {
 
   it('carga sem ponto novo (404 do SGS) também renova fetched_at — sem aviso (F3-02)', async () => {
     saveIndexData(IndexType.IGPM, [{ date: new Date(2025, 6, 1), value: 0.5 }]);
+    setIndexSerie(IndexType.IGPM, 28655);
     setIndexFetchedAt(IndexType.IGPM, null); // nunca sincronizado → retoma no dia seguinte
     const sim = simuladorSgs({ valor: () => undefined });
     server.use(
-      http.get(/https:\/\/api\.bcb\.gov\.br\/dados\/serie\/bcdata\.sgs\.189\/dados/, ({ request }) => {
+      http.get(/https:\/\/api\.bcb\.gov\.br\/dados\/serie\/bcdata\.sgs\.28655\/dados/, ({ request }) => {
         const url = new URL(request.url);
-        sim.reqs.push({ serie: 189, di: url.searchParams.get('dataInicial')!, df: url.searchParams.get('dataFinal')! });
+        sim.reqs.push({ serie: 28655, di: url.searchParams.get('dataInicial')!, df: url.searchParams.get('dataFinal')! });
         return HttpResponse.json({ erro: { statusCode: 404, detail: 'Value(s) not found' } }, { status: 404 });
       })
     );
@@ -404,6 +406,7 @@ describe('E02/E10 — uma carga por índice por vez', () => {
 
   it('consulta durante refresh completo de cache já sincronizado (TTL vencido) responde do cache sem esperar', async () => {
     saveIndexData(IndexType.IGPM, [{ date: new Date(2025, 0, 1), value: 0.27 }]);
+    setIndexSerie(IndexType.IGPM, 28655);
     setIndexFetchedAt(IndexType.IGPM, horasAtras(30));
     const sim = simuladorSgs({ atrasoMs: 400 });
     server.use(sim.handler);

@@ -6,9 +6,9 @@ import { fmtFator, fmtTaxa } from '@/lib/formatacao';
 export const FONTE_INDICE: Record<string, string> = {
   CDI: 'BCB SGS 12',
   SELIC_META: 'BCB SGS 432',
-  SELIC_OVER: 'BCB SGS 1178',
+  SELIC_OVER: 'BCB SGS 11',
   IPCA: 'BCB SGS 433',
-  IGPM: 'BCB SGS 189',
+  IGPM: 'BCB SGS 28655',
   INCC: 'BCB SGS 192',
   SOFR: 'FRED · SOFR (NY Fed)',
   PREFIXADA: 'taxa informada pelo usuário',
