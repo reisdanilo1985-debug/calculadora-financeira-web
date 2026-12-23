@@ -82,6 +82,7 @@ export const calculateBodySchema = z.object({
   numberOfPeriods: num().int('deve ser um número inteiro de parcelas').min(1, 'deve ser pelo menos 1').max(LIMITES.maxParcelas, MSG_MAX_PARCELAS).optional(),
   installmentPeriodicity: z.enum(['MONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL']).optional(),
   interestType: z.string().optional(),
+  simpleInterestBase: z.enum(['ORIGINAL', 'CORRIGIDO']).optional(),
   interestRate: num().optional(),
 });
 
@@ -139,6 +140,7 @@ export interface CalculateRequest {
   installmentPeriodicity?: PeriodicityType;
   // T5 – Correção com Juros
   interestType?: InterestType;
+  simpleInterestBase?: 'ORIGINAL' | 'CORRIGIDO';
   interestRate?: number;
 }
 
@@ -480,6 +482,7 @@ export function calcularComDados(body: CalculateRequest, indexData: any[], warni
         ? { type: body.gracePeriod.type, endDate: dataCivil(body.gracePeriod.endDate, 'gracePeriod.endDate') }
         : undefined,
       interestType: body.interestType,
+      simpleInterestBase: body.simpleInterestBase,
       interestRate: body.interestRate,
     };
 

@@ -45,6 +45,7 @@ function timeFractionYears(from: Date, to: Date, basis: DayCountBasis): Decimal 
  * @param dayCountBasis  Base de dias para o cálculo do fator de tempo
  * @param endDate        Data final do cálculo (fim do intervalo da última linha)
  * @param rowsDatedAtAccrualEnd  true para engines que datam a linha no fim do acúmulo
+ * @param simpleInterestBase  base dos juros simples: ORIGINAL (padrão) ou CORRIGIDO
  */
 export function applyInterest(
   rows: CalculationMemoryRow[],
@@ -54,7 +55,8 @@ export function applyInterest(
   startDate: Date,
   dayCountBasis: DayCountBasis,
   endDate?: Date,
-  rowsDatedAtAccrualEnd = false
+  rowsDatedAtAccrualEnd = false,
+  simpleInterestBase: 'ORIGINAL' | 'CORRIGIDO' = 'ORIGINAL'
 ): CalculationMemoryRow[] {
   const rate = new Decimal(annualRate).div(100);
   const P0 = new Decimal(initialAmount);
@@ -79,8 +81,8 @@ export function applyInterest(
     let newBalance: Decimal;
 
     if (interestType === InterestType.SIMPLES) {
-      // Saldo corrigido + juros lineares sobre o capital original
-      newBalance = balanceDec.plus(P0.mul(rate).mul(t));
+      // Saldo corrigido + juros lineares, sobre o capital original ou sobre o próprio saldo corrigido
+      newBalance = balanceDec.plus((simpleInterestBase === 'CORRIGIDO' ? balanceDec : P0).mul(rate).mul(t));
     } else {
       // Saldo corrigido × fator de juros compostos
       newBalance = balanceDec.mul(rate.plus(1).pow(t));

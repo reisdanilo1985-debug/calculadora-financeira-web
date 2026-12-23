@@ -416,9 +416,14 @@ export function ResultsSummary({ result, snapshot }: ResultsSummaryProps) {
 
       {/* Grace period info */}
       {result.gracePeriodInfo && (
-        <div className="flex flex-wrap gap-4 px-1 text-xs text-orange-400">
+        <div className="space-y-2 px-1 text-xs text-orange-400">
           {result.gracePeriodInfo.deferredInterest > 0 && (
-            <span>Juros diferidos na carência: <strong>{formatCurrency(result.gracePeriodInfo.deferredInterest, result.currency)}</strong></span>
+            <div role="note" className="flex items-start gap-2 rounded-lg border border-orange-500/30 bg-orange-500/10 p-3 text-sm">
+              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0">
+                O valor corrigido não inclui <strong>{formatCurrency(result.gracePeriodInfo.deferredInterest, result.currency)}</strong> de juros diferidos na carência. Eles ficam à parte e não rendem.
+              </span>
+            </div>
           )}
           {result.gracePeriodInfo.interestPayments > 0 && (
             <span>Juros pagos na carência: <strong>{formatCurrency(result.gracePeriodInfo.interestPayments, result.currency)}</strong></span>

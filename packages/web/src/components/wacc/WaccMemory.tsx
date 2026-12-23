@@ -1,5 +1,5 @@
 import React from 'react';
-import { WaccMemorialStep } from '@/lib/api';
+import { WaccMemorialStep, WaccRequest } from '@/lib/api';
 import { 
   Table, 
   TableBody, 
@@ -12,9 +12,10 @@ import { Calculator, Info } from 'lucide-react';
 
 interface WaccMemoryProps {
   steps: WaccMemorialStep[];
+  request?: WaccRequest;
 }
 
-export function WaccMemory({ steps }: WaccMemoryProps) {
+export function WaccMemory({ steps, request }: WaccMemoryProps) {
   const fmt = (v: number, casas = 2) => {
     if (v > 1000) return v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
     return v.toFixed(casas).replace('.', ',');
@@ -26,6 +27,14 @@ export function WaccMemory({ steps }: WaccMemoryProps) {
         <Calculator className="h-4 w-4 text-primary" />
         <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-widest">Memorial de Cálculo Passo-a-Passo</h3>
       </div>
+
+      {request && request.moeda !== 'USD' && (
+        <p className="px-1 text-xs text-muted-foreground">
+          {request.inflacaoEsperada !== undefined && request.inflacaoUSD !== undefined
+            ? `Taxa livre de risco em ${request.moeda}: ${fmt(request.taxaLivreDeRisco)}%, a partir da taxa em dólar e das inflações de ${fmt(request.inflacaoEsperada)}% (${request.moeda}) e ${fmt(request.inflacaoUSD)}% (EUA).`
+            : `Taxa livre de risco em ${request.moeda} digitada: ${fmt(request.taxaLivreDeRisco)}%.`}
+        </p>
+      )}
 
       <div className="rounded-lg border border-white/5 overflow-hidden">
         <Table>

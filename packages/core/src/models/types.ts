@@ -177,6 +177,8 @@ export interface CalculationInput {
   gracePeriod?: GracePeriodConfig;
   /** Tipo de capitalização (T5) */
   interestType?: InterestType;
+  /** Base dos juros simples: valor original (padrão) ou valor corrigido, comum em débito judicial. */
+  simpleInterestBase?: 'ORIGINAL' | 'CORRIGIDO';
   /** Taxa de juros remuneratórios anual em % (T5) */
   interestRate?: number;
   /** Moeda */

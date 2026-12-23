@@ -23,7 +23,7 @@ const simulationSchema = z.object({
   strategyName: z.string().max(100).optional(),
   market: z.object({
     symbol: z.string().min(2).max(20), spot: positive, valuationDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    riskFreeRate: z.number().finite().min(-1).max(5), dividendYield: z.number().finite().min(-1).max(5), currency: z.literal('BRL'),
+    riskFreeRate: z.number().finite().min(-1).max(5), rateConvention: z.enum(['EFETIVA_252', 'CONTINUA']).optional(), dividendYield: z.number().finite().min(-1).max(5), currency: z.literal('BRL'),
   }),
   legs: z.array(leg).min(1).max(20),
   costs: z.object({ entry: costSide, exit: costSide, exercisePerContract: nonNegative, includeExitCosts: z.boolean() }),

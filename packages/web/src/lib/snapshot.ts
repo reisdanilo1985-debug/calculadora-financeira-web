@@ -56,6 +56,7 @@ export const snapshotSchema = z.object({
   interestRate: taxaN,
   interestRateMode: modo,
   interestType: z.enum(['SIMPLES', 'COMPOSTA']),
+  simpleInterestBase: z.enum(['ORIGINAL', 'CORRIGIDO']).optional(),
   amortizationSystem: z.enum(['SAC', 'PRICE', 'BULLET']),
   remunerationRate: numOpc,
   remunerationRateMode: modo,
@@ -152,6 +153,6 @@ export function projetarSnapshot(s: FormSnapshot): FormSnapshot {
   p.amortRows = s.amortRows.filter(naoVazia);
   p.premises = s.premises;
   if (s.thesis === 'CORRECAO_COM_CARENCIA') { p.gracePeriodType = s.gracePeriodType; p.gracePeriodEndDate = s.gracePeriodEndDate; }
-  if (s.thesis === 'CORRECAO_COM_JUROS') { p.interestRate = s.interestRate; p.interestRateMode = s.interestRateMode; p.interestType = s.interestType; }
+  if (s.thesis === 'CORRECAO_COM_JUROS') { p.interestRate = s.interestRate; p.interestRateMode = s.interestRateMode; p.interestType = s.interestType; if (s.interestType === 'SIMPLES' && s.simpleInterestBase === 'CORRIGIDO') p.simpleInterestBase = 'CORRIGIDO'; }
   return p;
 }
