@@ -46,7 +46,9 @@ export function linhasMemorial(r: CalculationResult, calculadoEm: Date): LinhaMe
     linhas.push({ rotulo: 'Π fatores', valor: fmtFator(r.accumulatedFactor, 9) });
   }
   linhas.push({ rotulo: 'precisão', valor: 'decimal.js · ≥ 10 casas' });
-  linhas.push({ rotulo: 'fonte', valor: FONTE_INDICE[r.indexType] ?? r.indexType });
+  // Valor presente e fluxo completo não usam índice: a taxa é a digitada, qualquer que seja o indexador do formulário.
+  const semIndice = r.thesisType === 'VALOR_PRESENTE' || r.thesisType === 'FLUXO_COMPLETO';
+  linhas.push({ rotulo: 'fonte', valor: semIndice ? FONTE_INDICE.PREFIXADA : FONTE_INDICE[r.indexType] ?? r.indexType });
   linhas.push({ rotulo: 'calculado em', valor: calculadoEm.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'medium' }) });
   return linhas;
 }

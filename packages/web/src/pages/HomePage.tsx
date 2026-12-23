@@ -383,6 +383,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                         <CalculatorResultados
                           result={result}
                           calculadoEm={origem?.calculadoEm}
+                          snapshot={origem?.snapshot}
                           obsoleto={obsoleto}
                           acoes={origem && !obsoleto ? <div className="flex flex-wrap gap-2"><CompartilharDialog result={result} snapshot={origem.snapshot} /></div> : undefined}
                         />

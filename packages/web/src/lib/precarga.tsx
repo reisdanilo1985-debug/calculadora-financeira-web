@@ -1,3 +1,4 @@
+import type { FormSnapshot } from '@/lib/snapshot';
 import { lazy, type ComponentType, type ReactNode } from 'react';
 import type { CalculationResult } from '@/lib/api';
 
@@ -9,7 +10,7 @@ const carregar = () => import('@/components/results/CalculatorResultados').then(
 
 const Preguicoso = lazy(carregar);
 
-interface PropsResultados { result: CalculationResult; calculadoEm?: Date; acoes?: ReactNode; obsoleto?: boolean }
+interface PropsResultados { result: CalculationResult; calculadoEm?: Date; snapshot?: FormSnapshot; acoes?: ReactNode; obsoleto?: boolean }
 
 /** Usa o módulo direto quando já foi carregado (sem passar pelo fallback do Suspense no 1º quadro). */
 export function CalculatorResultados(props: PropsResultados) {
