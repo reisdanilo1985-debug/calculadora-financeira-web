@@ -362,7 +362,8 @@ export function HomePage({ initialTab }: HomePageProps) {
                       {showHelp && <HelpPopover onClose={() => setShowHelp(false)} />}
                     </div>
                     <Suspense fallback={<AbaSkeleton />}>{avisoLink && (
-                      <div role="status" data-testid="aviso-link" className="painel mb-3 flex items-start justify-between gap-2 p-3 text-sm">
+                      // mr-14: espaço do botão "Como usar" (absoluto, no canto)
+                      <div role="status" data-testid="aviso-link" className="painel mb-3 mr-14 flex items-start justify-between gap-2 p-3 text-sm">
                         <span>{avisoLink}</span>
                         <button type="button" onClick={() => setAvisoLink(null)} className="botao-tatil botao-tatil--suave lbl shrink-0 min-h-11 px-3" aria-label="Dispensar aviso">Ok</button>
                       </div>
