@@ -80,7 +80,7 @@ export function montarRelatorio(r: CalculationResult, opcoes: { snapshot?: FormS
   const comum = {
     tese: r.thesisType ?? 'CORRECAO_SIMPLES',
     moeda,
-    memorial: linhasMemorial(r, opcoes.calculadoEm ?? geradoEm),
+    memorial: linhasMemorial(r, opcoes.calculadoEm ?? geradoEm, opcoes.snapshot),
     geradoEm,
   };
   if (r.thesisType === 'VALOR_PRESENTE' && r.dcfResult) return relatorioVP(r, comum, parametros);

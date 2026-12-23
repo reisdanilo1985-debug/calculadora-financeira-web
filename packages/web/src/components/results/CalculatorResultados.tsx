@@ -31,7 +31,7 @@ export default function CalculatorResultados({ result, calculadoEm, snapshot, ac
       {acoes}
       <Panel titulo="Memorial auditável" data-memorial>
         <dl className="memorial num">
-          {linhasMemorial(result, quando).map(l => (
+          {linhasMemorial(result, quando, snapshot).map(l => (
             <div key={l.rotulo}><dt>{l.rotulo}</dt><dd>{l.valor}</dd></div>
           ))}
         </dl>
