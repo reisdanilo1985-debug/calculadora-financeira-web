@@ -16,6 +16,7 @@ export * from './engines/WaccEngine';
 export * from './engines/RetirementEngine';
 export * from './utils/businessDays';
 export * from './treasury';
+export * from './contabil';
 export * from './options';
 export * from './services/CalculoPayload';
 export * from './hp12c';
