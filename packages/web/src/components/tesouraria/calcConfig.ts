@@ -13,6 +13,7 @@
 
 import { PremissasSnapshot, VerticeCurva } from '@/lib/api';
 import type { Veredito } from './decision';
+import { semValor } from '@/lib/sinalValor';
 import {
   LeituraNumero,
   lerNumeroPtBr,
@@ -44,6 +45,8 @@ export interface FieldDef {
   /** Vazio bloqueia o cálculo com aviso no próprio campo. */
   obrigatorio?: boolean;
   help?: string;
+  /** Aceita negativo no uso normal: ganha os botões + e −, porque o teclado numérico não tem menos. */
+  negativo?: boolean;
   /** Auto-preenchível a partir do snapshot (retorna o valor na unidade do campo). */
   premise?: (snap: PremissasSnapshot, v: Record<string, any>) => number | undefined;
   /** Chave de `snapshot.proveniencia` do valor automático: de onde veio e de que dia é. */
@@ -98,7 +101,7 @@ const KINDS_NUMERICOS: ReadonlySet<FieldKind> = new Set<FieldKind>(['percent', '
  *  - int: exige inteiro ("1.260" = 1260; "252,5" → erro).
  */
 export function lerCampoNumerico(kind: FieldKind, valor: unknown): LeituraNumero {
-  return lerNumeroPtBr(valor, {
+  return lerNumeroPtBr(semValor(valor) ? '' : valor, {
     inteiro: kind === 'int',
     rejeitarAmbiguo: kind === 'percent' || kind === 'number',
   });
@@ -106,7 +109,7 @@ export function lerCampoNumerico(kind: FieldKind, valor: unknown): LeituraNumero
 
 /** Mensagem de erro de um campo (null = válido, vazio ou não numérico). */
 export function erroCampo(f: FieldDef, valor: unknown): string | null {
-  if (f.obrigatorio && (valor === undefined || valor === null || String(valor).trim() === '')) return 'Preencha este campo.';
+  if (f.obrigatorio && semValor(valor)) return 'Preencha este campo.';
   if (f.kind === 'numlist') {
     const r = parseListaInteirosPtBr(valor);
     return r.tipo === 'erro' ? r.mensagem : null;
@@ -245,7 +248,7 @@ export const CALCULADORES: CalcDef[] = [
         ],
       },
       { key: 'cdiAa', label: 'CDI a.a. (%)', kind: 'percent', default: 14.4, fonte: 'cdiAa', premise: s => s.escalares.cdiAa * 100 },
-      { key: 'spreadAa', label: 'Spread a.a. (%)', kind: 'percent', default: 2, showIf: v => v.modo !== 'pctParaSpread' },
+      { key: 'spreadAa', label: 'Spread a.a. (%)', kind: 'percent', negativo: true, default: 2, showIf: v => v.modo !== 'pctParaSpread' },
       { key: 'pctCdi', label: '% do CDI (ex.: 110)', kind: 'percent', default: 110, showIf: v => v.modo === 'pctParaSpread' },
     ],
     buildBody: v =>
@@ -260,7 +263,7 @@ export const CALCULADORES: CalcDef[] = [
     descricao: 'Fisher: taxa real + IPCA → taxa nominal (pré), % do CDI e breakeven de inflação.',
     fields: [
       { key: 'prazoDu', label: 'Prazo (dias úteis)', kind: 'int', default: 252, help: 'Vértice para interpolar a curva real (NTN-B).' },
-      { key: 'realAa', label: 'Taxa real a.a. (%)', kind: 'percent', default: 7, fonte: 'real', premise: premiseFromCurve('real', v => prazo(v.prazoDu)) },
+      { key: 'realAa', label: 'Taxa real a.a. (%)', kind: 'percent', negativo: true, default: 7, fonte: 'real', premise: premiseFromCurve('real', v => prazo(v.prazoDu)) },
       { key: 'ipcaAa', label: 'IPCA projetado a.a. (%)', kind: 'percent', default: 4.5, fonte: 'ipcaFocus12m', premise: s => s.escalares.ipcaFocus12m * 100 },
       { key: 'cdiAa', label: 'CDI a.a. (%)', kind: 'percent', default: 14.4, fonte: 'cdiAa', premise: s => s.escalares.cdiAa * 100 },
       { key: 'preMercadoAa', label: 'Pré de mercado a.a. (%)', kind: 'percent', optional: true, help: 'Para breakeven e veredito.' },
@@ -301,7 +304,7 @@ export const CALCULADORES: CalcDef[] = [
       { key: 'prazoDu', label: 'Prazo (dias úteis)', kind: 'int', default: 504, help: 'Dias úteis do prazo: capitaliza o CDI em base 252.' },
       { key: 'prazoDc', label: 'Prazo (dias corridos)', kind: 'int', default: 720, help: 'Vértice da vida média do papel: interpola o cupom cambial e entra linear (base 360) no cupom e no spread.' },
       {
-        key: 'cupomEstrangeiroAa', label: 'Cupom cambial a.a. (%)', kind: 'percent', default: 5.481,
+        key: 'cupomEstrangeiroAa', label: 'Cupom cambial a.a. (%)', kind: 'percent', negativo: true, default: 5.481,
         fonte: v => (v.moeda === 'EUR' ? 'cupomEur' : 'cupomUsd'),
         premise: premiseFromCurve(v => (v.moeda === 'EUR' ? 'cupomEur' : 'cupomUsd'), v => prazo(v.prazoDc)),
         help: 'Interpolado da curva de cupom cambial no prazo.',
@@ -435,7 +438,7 @@ export const CALCULADORES: CalcDef[] = [
       { key: 'du', label: 'Dias úteis', kind: 'int', default: 252, showIf: v => v.modo !== 'ndf' },
       { key: 'iBrAa', label: 'DI pré a.a. (%)', kind: 'percent', default: 14.4, fonte: 'diPre', premise: premiseFromCurve('diPre', v => prazo(v.du)), showIf: v => v.modo !== 'ndf' },
       { key: 'dc', label: 'Dias corridos', kind: 'int', default: 360, showIf: v => v.modo !== 'ndf' },
-      { key: 'cupomUsdAa', label: 'Cupom USD a.a. (%)', kind: 'percent', default: 5.5909, fonte: 'cupomUsd', premise: premiseFromCurve('cupomUsd', v => prazo(v.dc)), showIf: v => v.modo !== 'ndf' },
+      { key: 'cupomUsdAa', label: 'Cupom USD a.a. (%)', kind: 'percent', negativo: true, default: 5.5909, fonte: 'cupomUsd', premise: premiseFromCurve('cupomUsd', v => prazo(v.dc)), showIf: v => v.modo !== 'ndf' },
       { key: 'ptaxVencimento', label: 'PTAX no vencimento', kind: 'number', default: 5.7, showIf: v => v.modo === 'ndf' },
       { key: 'kContratado', label: 'Strike contratado', kind: 'number', default: 5.55, showIf: v => v.modo === 'ndf' },
       { key: 'notionalUsd', label: 'Notional (US$)', kind: 'money', default: 1000000, showIf: v => v.modo === 'ndf' },

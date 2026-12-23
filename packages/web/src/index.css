@@ -498,6 +498,9 @@ button svg.lucide, [role='button'] svg.lucide, a.botao-tatil svg.lucide, .linha-
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+/* sinal de um valor: + e − grandes, com a palavra embaixo */
+.segmentos-sinal > button { gap: 0; padding: 2px; letter-spacing: 0; text-transform: none; }
+.segmentos-sinal .simbolo { font-size: 18px; line-height: 1; }
 .segmentos .dica, .chips .dica { font: 400 12px/1.2 'Inter', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips > button, .atalho-periodo {

@@ -1,3 +1,4 @@
+import { semValor } from '@/lib/sinalValor';
 import type { CalculationResult } from '@/lib/api';
 import type { FormSnapshot } from '@/lib/snapshot';
 import { fmtFator, fmtPct, fmtTaxa } from '@/lib/formatacao';
@@ -41,7 +42,7 @@ export function comoConferirNoBacen(r: CalculationResult, s?: FormSnapshot): str
     if (s.amortizationSystem !== 'PRICE' || s.hasGracePeriod || s.installmentPeriodicity !== 'MONTHLY' || s.remunerationRateMode !== 'am') return null;
     return `Financiamento com prestações fixas: ${s.numberOfPeriods} meses, ${fmtTaxa(s.remunerationRate ?? 0)} ao mês. O Bacen soma as prestações já arredondadas, então o total pode diferir em centavos.`;
   }
-  if (s.thesis !== 'CORRECAO_SIMPLES' || s.spreadMode === 'additive' || s.amortRows.some(l => l.date || l.amount !== '')) return null;
+  if (s.thesis !== 'CORRECAO_SIMPLES' || s.spreadMode === 'additive' || s.amortRows.some(l => l.date || !semValor(l.amount))) return null;
   const cheio = s.spreadMode === 'none' || s.spreadValue === 100;
   const ini = s.startDate, fim = s.endDate;
   const obs = r.initialAmount >= 1_000_000 ? ' Em valores altos pode haver diferença de centavos: lá o fator tem 8 casas.' : '';
