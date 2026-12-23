@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getMarketPulse, MarketAsset } from '@/lib/api';
 import { Activity } from 'lucide-react';
-import { fmtPct } from '@/lib/formatacao';
+import { fmtNum, fmtPct } from '@/lib/formatacao';
 
 /** Recolhe o ticker ao rolar (libera 32 px de tela útil no celular). */
 function useRolou(limite = 24) {
@@ -96,12 +96,12 @@ function TickerConteudo() {
   );
 }
 
-function formatValue(asset: MarketAsset): string {
+export function formatValue(asset: MarketAsset): string {
   const { price, currency, type } = asset;
   if (type === 'yield') return fmtPct(price);
-  if (type === 'index') return price.toLocaleString('en-US', { maximumFractionDigits: 2 });
-  if (currency === 'BRL') {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: price >= 1000 ? 0 : 2 }).format(price);
-  }
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency || 'USD', maximumFractionDigits: price >= 1000 ? 0 : 2 }).format(price);
+  if (type === 'index') return fmtNum(price);
+  const casas = price >= 1000 ? 0 : 2;
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency', currency: currency || 'USD', minimumFractionDigits: casas, maximumFractionDigits: casas,
+  }).format(price);
 }
