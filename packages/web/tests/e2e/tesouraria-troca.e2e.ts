@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { calculosTesouraria } from './layout/telas';
 
 /**
  * Trocar de cálculo com o anterior ainda em andamento: a resposta atrasada é do outro cálculo e não
@@ -28,3 +29,26 @@ test('resposta atrasada não aparece no cálculo escolhido depois', async ({ pag
   await page.waitForTimeout(500);
   await expect(page.getByText('10.703,21')).toHaveCount(0);
 });
+
+/** Com um resultado na tela, abrir outro cálculo lia o resultado antigo com os campos do novo e derrubava a aba. */
+for (const [aba, titulo] of [['contabil', 'Arrendamento (CPC 06)'], ['tesouraria', 'Equivalência de taxas']] as const) {
+  test(`${aba}: com um resultado aberto, dá para ir a qualquer outro cálculo`, async ({ page }) => {
+    await page.goto(`/#/app/${aba}`);
+    const escolher = async (nome: string) => {
+      await page.locator('#tes-calculo').click();
+      await page.getByRole('option', { name: nome, exact: true }).click();
+    };
+    const calcular = async () => {
+      await escolher(titulo);
+      await page.getByRole('button', { name: 'Calcular', exact: true }).click();
+      await expect(page.getByText(/^(O que isso muda)$/i).first()).toBeVisible({ timeout: 15_000 });
+    };
+    for (const c of calculosTesouraria().filter((x) => x.aba === aba && x.titulo !== titulo)) {
+      await calcular();
+      await escolher(c.titulo);
+      await expect(page.locator('main').getByRole('heading', { name: c.titulo, exact: true })).toBeVisible();
+      await expect(page.getByTestId('aba-indisponivel')).toHaveCount(0);
+      await expect(page.getByText(/^(O que isso muda)$/i)).toHaveCount(0);
+    }
+  });
+}
