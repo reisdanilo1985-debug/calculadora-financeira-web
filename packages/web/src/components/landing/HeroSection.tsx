@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight, PlayCircle, ShieldCheck } from 'lucide-react';
-import { CALCULADORES } from '@/components/tesouraria/calcConfig';
+import { TODOS_CALCULOS } from '@/components/tesouraria/catalogo';
 
 interface HeroSectionProps {
   onNavigate: (view: string) => void;
@@ -16,7 +16,7 @@ export function HeroSection({ onNavigate, onSeeDemo }: HeroSectionProps) {
 
       <div className="relative inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-6 animate-fade-in">
         <ShieldCheck className="h-4 w-4" />
-        <span>Dados Oficiais BCB · ANBIMA · FRED &nbsp;·&nbsp; Precisão Decimal de 28 dígitos</span>
+        <span>Dados Oficiais BCB · ANBIMA · FRED &nbsp;·&nbsp; Cálculo decimal com 20 dígitos</span>
       </div>
 
       <h1 className="relative text-4xl sm:text-5xl md:text-7xl font-extrabold tracking-tight text-foreground max-w-4xl mb-6 leading-tight animate-fade-in">
@@ -25,7 +25,7 @@ export function HeroSection({ onNavigate, onSeeDemo }: HeroSectionProps) {
       </h1>
 
       <p className="relative text-lg md:text-xl text-muted-foreground max-w-2xl mb-10 leading-relaxed font-light animate-fade-in">
-        Atualização monetária com memorial auditável, {CALCULADORES.length} calculadoras de tesouraria,
+        Atualização monetária com memorial auditável, {TODOS_CALCULOS.length} calculadoras de tesouraria,
         PTAX oficial, WACC Damodaran e simulação de aposentadoria — em um único lugar.
       </p>
 

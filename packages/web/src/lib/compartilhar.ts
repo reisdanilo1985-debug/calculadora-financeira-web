@@ -3,6 +3,7 @@
  * e a lista legível do que será compartilhado (consentimento). Nada pessoal entra: só entradas do cálculo,
  * o resumo do resultado e a versão do app. O hash não é enviado ao servidor em requisições HTTP.
  */
+import { semValor } from '@/lib/sinalValor';
 import { lerSnapshot, snapshotCompleto, projetarSnapshot, type FormSnapshot } from '@/lib/snapshot';
 import { fmtBRL, fmtNum, fmtTaxa } from '@/lib/formatacao';
 import { INDEX_LABELS, BASIS_LABELS, exibirSeData } from '@/lib/utils';
@@ -26,7 +27,7 @@ export function deBase64Url(b64: string): string {
   return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
 }
 
-const linhaVazia = (l: { date: string; amount: string | number }) => !l.date && (l.amount === '' || l.amount === 0 || l.amount === undefined);
+const linhaVazia = (l: { date: string; amount: string | number }) => !l.date && (l.amount === 0 || semValor(l.amount));
 
 /** Versão do ESQUEMA do link (muda quando o formato das entradas muda; links de outra versão são recusados). */
 export const VERSAO_ESQUEMA_LINK = 1;

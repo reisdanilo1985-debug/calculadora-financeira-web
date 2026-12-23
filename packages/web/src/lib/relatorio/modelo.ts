@@ -3,6 +3,7 @@
  * Só organiza e rotula o que o motor calculou; nenhum número é recalculado aqui além dos que a tela já mostra
  * (ganho) e dos totais de coluna.
  */
+import { ehMensal } from '@/lib/indices';
 import type { CalculationResult } from '@/lib/api';
 import { montarCronograma, colunasCronograma, notaCronograma } from '@/lib/cronograma';
 import { fmtNum, fmtTaxa } from '@/lib/formatacao';
@@ -49,6 +50,8 @@ export interface Relatorio {
   kpis: Indicador[];
   /** Lista completa de resultados (Excel, aba Resumo). `total` = coluna somável da tabela principal. */
   resultados: (Indicador & { id?: string; total?: string })[];
+  /** PDF: lista os resultados que não couberam no topo (indicadores). */
+  resultadosNoPdf?: boolean;
   parametros: ParTexto[];
   memorial: ParTexto[];
   avisos: string[];
@@ -68,7 +71,6 @@ const br = (iso: string) => formatDate(new Date(iso));
 /** Observações do motor trazem valores com ponto decimal ("1235307717.65"): exibe em pt-BR. */
 export const observacaoBR = (t: string | undefined): string | null =>
   t ? t.replace(/(?<![\d.,/])-?\d+\.\d{2,6}(?![\d.,/])/g, n => fmtNum(Number(n), 2)) : null;
-const MENSAIS = ['IPCA', 'IGPM', 'INCC'];
 const tomDe = (n: number): 'alta' | 'queda' | undefined => (n > 0 ? 'alta' : n < 0 ? 'queda' : undefined);
 
 export function montarRelatorio(r: CalculationResult, opcoes: { snapshot?: FormSnapshot; calculadoEm?: Date; geradoEm?: Date } = {}): Relatorio {
@@ -98,7 +100,7 @@ function indiceComSpread(indice: string, s?: FormSnapshot): string {
 
 function relatorioCorrecao(r: CalculationResult, comum: Comum, parametros: ParTexto[], snapshot?: FormSnapshot): Relatorio {
   const s = SIMBOLO[comum.moeda];
-  const mensal = MENSAIS.includes(r.indexType);
+  const mensal = ehMensal(r.indexType);
   const indice = INDEX_LABELS[r.indexType] ?? r.indexType;
   const aportado = r.totalContributed ?? 0;
   // mesma conta da tela (ResultsSummary): saldo + devolvido − posto

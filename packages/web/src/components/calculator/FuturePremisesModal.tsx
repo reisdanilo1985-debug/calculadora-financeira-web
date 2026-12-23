@@ -1,4 +1,5 @@
-import { fmtTaxa } from '@/lib/formatacao';
+import { ehMensal } from '@/lib/indices';
+import { fmtNum, fmtTaxa } from '@/lib/formatacao';
 import React, { useState } from 'react';
 import { AlertTriangle, Plus, Trash2, Copy } from 'lucide-react';
 import {
@@ -41,7 +42,7 @@ export function FuturePremisesModal({
     rate: null,
   });
 
-  const isMonthly = ['IPCA', 'IGPM', 'INCC'].includes(indexType);
+  const isMonthly = ehMensal(indexType);
   const isSOFR = indexType === 'SOFR';
   // O motor da SOFR usa taxa anual ACT/360 (não diária)
   const rateLabel = isMonthly ? 'Taxa Mensal (% a.m.)' : isSOFR ? 'Taxa SOFR ACT/360 (% a.a.)' : 'Taxa Anual (% a.a.)';
@@ -102,7 +103,7 @@ export function FuturePremisesModal({
                 Replicar último índice disponível
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Usar <span className="font-semibold text-primary">{lastAvailableRate}{rateUnit}</span>
+                Usar <span className="font-semibold text-primary">{fmtNum(lastAvailableRate!)}{rateUnit}</span>
                 {lastAvailableDate && (
                   <> de {formatDate(new Date(lastAvailableDate))}</>
                 )}

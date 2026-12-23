@@ -1,3 +1,5 @@
+import { INDICES_MENSAIS, NOVOS_MENSAIS } from '@/lib/indices';
+import { enterCalcula } from '@/lib/enterCalcula';
 import { hapticoErro } from '@/lib/haptico';
 import React, { useState } from 'react';
 import {
@@ -17,6 +19,8 @@ import { Section, Segmented, Panel } from '@/components/ui/instrumento';
 import { DateInputBR } from '@/components/ui/date-input-br';
 import { ActionBar } from '@/components/ui/action-bar';
 import { FuturePremisesModal, FuturePremise } from './FuturePremisesModal';
+import { SeletorSinal, SINAL_FLUXO } from '@/components/ui/seletor-sinal';
+import { digitarComSinal, juntarSinal, semValor, separarSinal } from '@/lib/sinalValor';
 import { FlowsEditor, FlowRow, linhasVazias } from '@/components/ui/flows-editor';
 import {
   MODELO_AMORTIZACOES, MODELO_VALOR_PRESENTE, fluxosValidos, lerLinhaFluxo,
@@ -97,13 +101,14 @@ const INDEX_OPTIONS = [
   { value: 'IPCA', label: 'IPCA', basis: [360, 365] },
   { value: 'IGPM', label: 'IGP-M', basis: [360, 365] },
   { value: 'INCC', label: 'INCC', basis: [360, 365] },
+  ...NOVOS_MENSAIS.map(i => ({ ...i, basis: [360, 365] })),
   { value: 'SOFR', label: 'SOFR (USD)', basis: [360] },
   { value: 'PREFIXADA', label: 'Pré-fixada', basis: [252, 360, 365] },
 ];
 
 const DEFAULT_BASIS: Record<string, number> = {
   CDI: 252, SELIC_META: 252, SELIC_OVER: 252,
-  IPCA: 365, IGPM: 365, INCC: 365, SOFR: 360, PREFIXADA: 365,
+  SOFR: 360, PREFIXADA: 365, ...Object.fromEntries(INDICES_MENSAIS.map(i => [i, 365])),
 };
 
 // Datas pelo relógio local do usuário (toISOString daria a data UTC: "amanhã" à noite)
@@ -163,7 +168,7 @@ const PERIODO_PLURAL: Record<Periodicity, string> = {
 };
 
 /** Valor de fluxo em pt-BR: vírgula decimal, ponto de milhar ("-10.000" = −10.000). */
-const lerValorFluxo = (v: unknown) => lerNumeroPtBr(v);
+const lerValorFluxo = (v: unknown) => lerNumeroPtBr(semValor(v) ? '' : v);
 
 const BASIS_TOOLTIPS: Record<number, string> = {
   252: 'Dias úteis (exclui sábados, domingos e feriados). Padrão para CDI e Selic.',
@@ -245,18 +250,23 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
 
   const selectedIndex = INDEX_OPTIONS.find(o => o.value === indexType)!;
 
-  /** Invalida requisição em andamento e o resultado exibido (limpar, trocar tese/indexador). */
-  const invalidar = () => {
+  /** Descarta a requisição em andamento; o resultado já exibido fica (com o aviso de desatualizado). */
+  const cancelarEmAndamento = () => {
     requisicaoId.current += 1;
     abortRef.current?.abort();
-    retratoCalculado.current = null;
     setLoading(false);
     setError(null);
+  };
+
+  /** Invalida requisição em andamento e o resultado exibido (limpar, trocar tese). */
+  const invalidar = () => {
+    cancelarEmAndamento();
+    retratoCalculado.current = null;
     onClear?.();
   };
 
   const handleIndexChange = (val: string) => {
-    if (val !== indexType) invalidar();
+    if (val !== indexType) cancelarEmAndamento();
     setIndexType(val);
     setBasis(DEFAULT_BASIS[val] || 365);
     setSpreadMode('none');
@@ -354,6 +364,8 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
   // Resultado desatualizado: entradas atuais diferem das usadas no último cálculo exibido
   const retratoCalculado = React.useRef<string | null>(null);
   const chaveEntradas = JSON.stringify(tirarSnapshot());
+  // Mexeu nas entradas: o erro anterior deixa de valer
+  React.useEffect(() => { setError(null); }, [chaveEntradas]);
   React.useEffect(() => {
     onObsoleto?.(retratoCalculado.current !== null && retratoCalculado.current !== chaveEntradas);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -514,6 +526,13 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
     return lista.filter(c => typeof c.v === 'number' && Number.isNaN(c.v));
   };
 
+  /** "Preencha: montante inicial e data final." (null quando nada falta). */
+  const faltando = (campos: [nome: string, preenchido: boolean][]): string | null => {
+    const nomes = campos.filter(([, ok]) => !ok).map(([nome]) => nome);
+    if (!nomes.length) return null;
+    return `Preencha: ${nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}` : nomes[0]}.`;
+  };
+
   const validate = (): string | null => {
     // Entrada inválida NUNCA vira 0: bloqueia mesmo com a seção recolhida (abre a seção com o erro)
     const invalidos = camposInvalidos();
@@ -545,13 +564,11 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
     }
     // T1, T3, T5: lançamentos de amortizações e aportes com erro bloqueiam o cálculo
     if (amortRows.some((_, i) => erroLinhaAmort(i))) return 'Corrija os lançamentos de amortizações e aportes destacados.';
+    const basicos: [string, boolean][] = [['montante inicial', amount > 0], ['data inicial', !!startDate], ['data final', !!endDate]];
     if (thesis === 'CORRECAO_COM_JUROS') {
-      if (!amount || !startDate || !endDate) return 'Preencha todos os campos obrigatórios.';
-      if (!interestRate || interestRate <= 0) return 'Informe a taxa de juros.';
-      return null;
+      return faltando([...basicos, ['taxa de juros', interestRate > 0]]);
     }
-    if (!amount || !startDate || !endDate) return 'Preencha todos os campos obrigatórios.';
-    return null;
+    return faltando(basicos);
   };
 
   const submit = async (withPremises: FuturePremise[] = premises) => {
@@ -687,7 +704,7 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
             acoes={acaoHistorico}
           />
         </CardHeader>
-        <CardContent className="space-y-0 p-0">
+        <CardContent className="space-y-0 p-0" onKeyDown={enterCalcula(() => { if (!loading) void submit(); })}>
           <div className="grid gap-2">
 
             {/* ═══════════════════════════════════════════════════════════════
@@ -820,14 +837,21 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
                             <Label className="text-sm">
                               Fluxo base <span className="text-muted-foreground font-normal">(opcional)</span>
                             </Label>
-                            <Input
-                              type="text" inputMode="decimal" autoComplete="off"
-                              value={perpBase}
-                              onChange={e => setPerpBase(e.target.value)}
-                              aria-invalid={leituraBasePerpetuidade.tipo === 'erro' ? true : undefined}
-                              placeholder="padrão: último fluxo"
-                              className="font-mono tabular-nums text-base"
-                            />
+                            <div className="flex flex-wrap gap-2">
+                              <SeletorSinal
+                                aria-label="Sinal do fluxo base" className="grow basis-[136px]" rotulos={SINAL_FLUXO}
+                                negativo={separarSinal(perpBase).negativo}
+                                onChange={n => setPerpBase(juntarSinal(n, separarSinal(perpBase).texto))}
+                              />
+                              <Input
+                                type="text" inputMode="decimal" autoComplete="off" aria-label="Fluxo base"
+                                value={separarSinal(perpBase).texto}
+                                onChange={e => setPerpBase(digitarComSinal(perpBase, e.target.value))}
+                                aria-invalid={leituraBasePerpetuidade.tipo === 'erro' ? true : undefined}
+                                placeholder="padrão: último fluxo"
+                                className="grow basis-[180px] min-w-0 font-mono tabular-nums text-base"
+                              />
+                            </div>
                             {leituraBasePerpetuidade.tipo === 'erro' && (
                               <p className="text-xs text-erro">{leituraBasePerpetuidade.mensagem}</p>
                             )}

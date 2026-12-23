@@ -1,7 +1,7 @@
 import { abaLazy } from '@/components/ui/aba-lazy';
 import React, { Suspense, lazy, useState } from 'react';
 import { HelpCircle, X, BarChart2, Menu, GitCompare } from 'lucide-react';
-import { NAV_ITEMS } from '@/lib/navItems';
+import { ABA_INDICES, GRUPOS_NAV, NAV_ITEMS } from '@/lib/navItems';
 import { MobileBottomNav, BOTTOM_NAV_HEIGHT } from '@/components/layout/MobileBottomNav';
 import { InstallBanner } from '@/components/pwa/InstallBanner';
 import { AbaSkeleton, ResultadoSkeleton } from '@/components/ui/aba-skeleton';
@@ -15,6 +15,7 @@ import type { FormSnapshot } from '@/lib/snapshot';
 import type { CalculationResult, CompareResult } from '@/lib/api';
 import { hapticoToque } from '@/lib/haptico';
 import { useToqueTatil } from '@/lib/useToqueTatil';
+import { useLevarAoResultado } from '@/hooks/useLevarAoResultado';
 import { useArmadilhaFoco } from '@/lib/armadilhaFoco';
 import { modoPaisagemGlobal, MODO_MODAL } from '@/lib/modoPaisagem';
 import { LiveTickerBar } from '@/components/dashboard/LiveTickerBar';
@@ -46,6 +47,7 @@ const INDEX_REFS = [
   { label: 'IPCA', desc: 'Série 433 · Mensal', color: 'text-emerald-400' },
   { label: 'IGP-M', desc: 'Série 28655 · Mensal', color: 'text-violet-400' },
   { label: 'INCC', desc: 'Série 192 · Mensal', color: 'text-orange-400' },
+  { label: 'INPC', desc: 'Série 188 · Mensal', color: 'text-sky-400' },
   { label: 'Selic', desc: 'Série 11 · 252 d.u.', color: 'text-cyan-400' },
   { label: 'SOFR', desc: 'FRED · ACT/360', color: 'text-rose-400' },
 ];
@@ -57,6 +59,7 @@ const TITULOS_ABA: Record<string, string> = {
   cambio: 'Câmbio e conversor',
   ptax: 'PTAX oficial do BCB',
   tesouraria: 'Tesouraria',
+  contabil: 'Contábil e débitos',
   opcoes: 'Opções e estratégias',
   wacc: 'WACC',
   aposentadoria: 'Aposentadoria',
@@ -66,7 +69,7 @@ const TITULOS_ABA: Record<string, string> = {
 
 function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {
   return (
-    <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
+    <div data-vazio className="h-full hidden lg:flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
       <div className="rounded-full bg-primary/10 border border-primary/20 p-5">
         <BarChart2 className="h-10 w-10 text-primary" />
       </div>
@@ -156,6 +159,7 @@ export function HomePage({ initialTab }: HomePageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [compareResult, setCompareResult] = useState<CompareResult | null>(null);
+  const comparacaoRef = useLevarAoResultado<HTMLDivElement>(compareResult);
   const [activeTab, setActiveTab] = useState(initialTab ?? 'calculadora');
   const [showHelp, setShowHelp] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -195,7 +199,7 @@ export function HomePage({ initialTab }: HomePageProps) {
     setActiveTab(key);
     setMobileMenuOpen(false);
   };
-  const activeLabel = NAV_ITEMS.find(i => i.key === activeTab)?.label ?? '';
+  const activeLabel = NAV_ITEMS.find(i => i.key === activeTab)?.label ?? (activeTab === ABA_INDICES ? 'Índices' : '');
 
   const handleResult = (r: CalculationResult, snapshot: FormSnapshot) => {
     setResult(r);
@@ -238,22 +242,28 @@ export function HomePage({ initialTab }: HomePageProps) {
         {/* ── Navbar Global ── */}
         <header>
         <div className="max-w-[1600px] mx-auto h-12 md:h-16 flex items-center justify-between px-4 sm:px-6">
-          <a href="#/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11">
+          <a href="#/" aria-label="Correção Financeira" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11 md:shrink-0 md:mr-3">
             <span aria-hidden="true" className="marca-logo" />
-            <span className="font-semibold text-sm sm:text-base sm:uppercase text-foreground sm:tracking-[0.08em] truncate">Correção Financeira</span>
+            <span className="font-semibold text-sm sm:text-base md:hidden min-[1160px]:inline min-[1160px]:uppercase min-[1160px]:text-sm min-[1160px]:tracking-[0.06em] text-foreground truncate">Correção Financeira</span>
           </a>
 
           {/* Navbar desktop (data-driven) */}
-          <nav aria-label="Seções" className="hidden md:flex items-center gap-1 lg:gap-2 min-w-0 overflow-x-auto py-1 px-0.5">
-            {NAV_ITEMS.map(item => (
-              <button
-                key={item.key}
-                onClick={() => goTab(item.key)}
-                aria-current={activeTab === item.key ? 'page' : undefined}
-                className="botao-tatil botao-tatil--suave botao-tatil--nav text-xs lg:text-sm font-medium whitespace-nowrap h-9 px-2 lg:px-3.5 shrink-0"
-              >
-                {item.label}
-              </button>
+          <nav aria-label="Seções" className="nav-secoes hidden md:flex items-center min-w-0 py-1">
+            {GRUPOS_NAV.map(({ grupo, itens }) => (
+              <div key={grupo} role="group" aria-label={grupo} className="nav-grupo">
+                {itens.map(item => (
+                  <button
+                    key={item.key}
+                    onClick={() => goTab(item.key)}
+                    aria-current={activeTab === item.key ? 'page' : undefined}
+                    className="botao-tatil botao-tatil--suave botao-tatil--nav font-medium whitespace-nowrap h-9 shrink-0"
+                  >
+                    {/* 768 a 1023 px: rótulo curto à vista, nome completo para leitores de tela */}
+                    <span aria-hidden="true" className="lg:hidden">{item.short}</span>
+                    <span className="sr-only lg:not-sr-only">{item.label}</span>
+                  </button>
+                ))}
+              </div>
             ))}
           </nav>
 
@@ -299,7 +309,10 @@ export function HomePage({ initialTab }: HomePageProps) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto py-2">
-              {NAV_ITEMS.map(item => {
+              {GRUPOS_NAV.map(({ grupo, itens }) => (
+                <div key={grupo} role="group" aria-label={grupo}>
+                  <p aria-hidden="true" className="lbl px-5 pt-4 pb-1 text-muted-foreground">{grupo}</p>
+                  {itens.map(item => {
                 const Icon = item.icon;
                 const active = activeTab === item.key;
                 return (
@@ -313,7 +326,9 @@ export function HomePage({ initialTab }: HomePageProps) {
                     <span className="text-[15px] font-medium">{item.label}</span>
                   </button>
                 );
-              })}
+                  })}
+                </div>
+              ))}
             </div>
           </nav>
         </div>
@@ -347,7 +362,8 @@ export function HomePage({ initialTab }: HomePageProps) {
                       {showHelp && <HelpPopover onClose={() => setShowHelp(false)} />}
                     </div>
                     <Suspense fallback={<AbaSkeleton />}>{avisoLink && (
-                      <div role="status" data-testid="aviso-link" className="painel mb-3 flex items-start justify-between gap-2 p-3 text-sm">
+                      // mr-14: espaço do botão "Como usar" (absoluto, no canto)
+                      <div role="status" data-testid="aviso-link" className="painel mb-3 mr-14 flex items-start justify-between gap-2 p-3 text-sm">
                         <span>{avisoLink}</span>
                         <button type="button" onClick={() => setAvisoLink(null)} className="botao-tatil botao-tatil--suave lbl shrink-0 min-h-11 px-3" aria-label="Dispensar aviso">Ok</button>
                       </div>
@@ -406,7 +422,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                 </aside>
                 <section className="overflow-y-auto bg-transparent relative">
                   {compareResult ? (
-                    <div className="p-6 space-y-6 animate-slide-in-right">
+                    <div ref={comparacaoRef} className="p-6 space-y-6 animate-slide-in-right scroll-mt-28">
                       <div className="flex items-center justify-between">
                         <div>
                           <h2 className="text-base font-semibold">Comparação de Cenários</h2>
@@ -419,7 +435,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                       <Suspense fallback={<AbaSkeleton />}><ComparadorResult result={compareResult} /></Suspense>
                     </div>
                   ) : (
-                    <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
+                    <div data-vazio className="h-full hidden lg:flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
                       <div className="rounded-full bg-primary/10 border border-primary/20 p-5">
                         <GitCompare className="h-10 w-10 text-primary" />
                       </div>
@@ -456,6 +472,11 @@ export function HomePage({ initialTab }: HomePageProps) {
               <Suspense fallback={<AbaSkeleton />}><TesourariaPanel /></Suspense>
             </TabsContent>
 
+            {/* Tab: Contábil e débitos (mesma tela de cálculos, outro catálogo) */}
+            <TabsContent value="contabil" className="flex-1 m-0 data-[state=active]:flex flex-col">
+              <Suspense fallback={<AbaSkeleton />}><TesourariaPanel key="contabil" area="contabil" /></Suspense>
+            </TabsContent>
+
             {/* Tab: Opções */}
             <TabsContent value="opcoes" className="flex-1 m-0 data-[state=active]:flex flex-col">
               <Suspense fallback={<AbaSkeleton />}><OptionsPanel /></Suspense>
@@ -485,6 +506,9 @@ export function HomePage({ initialTab }: HomePageProps) {
           <span className="text-primary font-medium">BCB SGS</span>
           {' · '}SOFR via <span className="text-primary font-medium">FRED</span>
         </p>
+        <button type="button" onClick={() => goTab(ABA_INDICES)} className="mt-1 min-h-11 px-3 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">
+          Data do último dado de cada índice
+        </button>
       </footer>
 
       {/* ── Barra de abas inferior (só celular) + espaçador para o conteúdo não ficar atrás dela ── */}

@@ -143,6 +143,22 @@ export function parseListaInteirosPtBr(entrada: unknown): LeituraLista {
 }
 
 /**
+ * Lista de valores em dinheiro ("39.000; 30.000; -21.000,50"): separador é ponto e
+ * vírgula ou quebra de linha, porque a vírgula é o decimal.
+ */
+export function parseListaValoresPtBr(entrada: unknown): LeituraLista {
+  const itens = String(entrada ?? '').split(/[;\n]+/).map(t => t.trim()).filter(t => t !== '');
+  if (itens.length === 0) return { tipo: 'vazio' };
+  const valores: number[] = [];
+  for (const item of itens) {
+    const r = parseNumeroPtBr(item);
+    if (r.tipo !== 'ok') return { tipo: 'erro', mensagem: `Valor "${item}" inválido: separe com ponto e vírgula (ex.: 39.000; 30.000; 21.000).` };
+    valores.push(r.valor);
+  }
+  return { tipo: 'ok', valores };
+}
+
+/**
  * Número → texto editável em pt-BR, sem separador de milhar ("14,4", "1000000",
  * "-10000"). A volta por `parseNumeroPtBr` devolve exatamente o mesmo número.
  */

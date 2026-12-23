@@ -10,6 +10,7 @@ import {
   CalculationResult,
   DayCountBasis,
   IndexType,
+  INDICES_MENSAIS,
   ThesisType,
   InterestType,
   Currency,
@@ -46,6 +47,12 @@ const ENGINE_MAP: Record<IndexType, EngineFunction> = {
   [IndexType.IPCA]: calculateMonthlyIndex,
   [IndexType.IGPM]: calculateMonthlyIndex,
   [IndexType.INCC]: calculateMonthlyIndex,
+  [IndexType.INPC]: calculateMonthlyIndex,
+  [IndexType.IPCA_E]: calculateMonthlyIndex,
+  [IndexType.IPCA_15]: calculateMonthlyIndex,
+  [IndexType.IGP_DI]: calculateMonthlyIndex,
+  [IndexType.IPC_FIPE]: calculateMonthlyIndex,
+  [IndexType.TR]: calculateMonthlyIndex,
   [IndexType.SOFR]: calculateSOFR,
   [IndexType.PREFIXADA]: calculatePrefixed,
 };
@@ -54,11 +61,7 @@ const ENGINE_MAP: Record<IndexType, EngineFunction> = {
  * Engines cujas linhas são datadas no FIM do intervalo de acúmulo (segmentos
  * mensais). Os demais datam a linha no início do acúmulo do dia.
  */
-const ROWS_DATED_AT_ACCRUAL_END = new Set<IndexType>([
-  IndexType.IPCA,
-  IndexType.IGPM,
-  IndexType.INCC,
-]);
+const ROWS_DATED_AT_ACCRUAL_END = new Set<IndexType>(INDICES_MENSAIS);
 
 function validateInput(input: CalculationInput): void {
   if (!input.initialAmount || input.initialAmount <= 0) {

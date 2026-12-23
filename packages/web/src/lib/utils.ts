@@ -82,6 +82,12 @@ export const INDEX_LABELS: Record<string, string> = {
   IPCA: 'IPCA',
   IGPM: 'IGP-M',
   INCC: 'INCC',
+  INPC: 'INPC',
+  IPCA_E: 'IPCA-E',
+  IPCA_15: 'IPCA-15',
+  IGP_DI: 'IGP-DI',
+  IPC_FIPE: 'IPC-Fipe',
+  TR: 'TR',
   SOFR: 'SOFR',
   PREFIXADA: 'Pré-fixada',
 };

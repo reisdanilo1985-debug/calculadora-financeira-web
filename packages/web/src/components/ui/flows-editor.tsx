@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Plus, Trash2, Download, Upload, FileSpreadsheet, Repeat } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -6,7 +6,8 @@ import { DateInputBR } from '@/components/ui/date-input-br';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { formatarNumeroPtBr } from '@/lib/numeroPtBr';
+import { SeletorSinal, SINAL_FLUXO } from '@/components/ui/seletor-sinal';
+import { digitarComSinal, juntarSinal, semValor, separarSinal } from '@/lib/sinalValor';
 import {
   LinhaFluxo, ModeloFluxos, UnidadeFluxo, PeriodicidadeFluxo,
   LIMITE_PERIODICOS, baixarModeloFluxos, datasPeriodicas, exportarFluxos,
@@ -18,9 +19,6 @@ import { FlowsImportDialog } from '@/components/ui/flows-import-dialog';
 export type FlowRow = LinhaFluxo;
 
 export const linhasVazias = (n = 2, modelo?: ModeloFluxos): FlowRow[] => Array.from({ length: n }, () => linhaVazia(modelo));
-
-const paraTexto = (v: unknown): string =>
-  typeof v === 'number' ? formatarNumeroPtBr(v) : v == null ? '' : String(v);
 
 const PERIODICIDADES: { value: PeriodicidadeFluxo; label: string }[] = [
   { value: 'MONTHLY', label: 'Mensal' },
@@ -63,13 +61,15 @@ function GeradorPeriodicos({
   const [periodicidade, setPeriodicidade] = useState<PeriodicidadeFluxo>('MONTHLY');
   const [valor, setValor] = useState('');
   const [unidade, setUnidade] = useState<UnidadeFluxo>('R$');
+  const idValor = useId();
 
   const datas = datasPeriodicas(inicio, fim, periodicidade);
   const leitura = lerLinhaFluxo({ date: inicio || '0000-00-00', amount: valor, unit: unidade }, modelo);
+  const sinal = separarSinal(valor);
   const erro =
     inicio && fim && fim < inicio ? 'A última data deve ser igual ou posterior à primeira.'
     : datas.length > LIMITE_PERIODICOS ? `O período gera mais de ${LIMITE_PERIODICOS.toLocaleString('pt-BR')} fluxos. Reduza o intervalo ou aumente a periodicidade.`
-    : valor.trim() && leitura.tipo === 'erro' ? leitura.mensagem
+    : !semValor(valor) && leitura.tipo === 'erro' ? leitura.mensagem
     : null;
   const pronto = !erro && datas.length > 0 && leitura.tipo === 'ok';
 
@@ -100,17 +100,21 @@ function GeradorPeriodicos({
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1">
-          <label className="text-xs text-muted-foreground">Valor de cada fluxo (±)</label>
-          <div className="flex gap-1.5">
-            <Input
-              type="text" inputMode="decimal" autoComplete="off"
-              className="flex-1 min-w-[112px] font-mono tabular-nums text-base"
-              value={valor}
-              onChange={e => setValor(e.target.value)}
-              placeholder="valor (± )"
+        <div className="col-span-2 space-y-1">
+          <label htmlFor={idValor} className="text-xs text-muted-foreground">Valor de cada fluxo</label>
+          <div className="flex flex-wrap gap-2">
+            <SeletorSinal
+              aria-label="Sinal de cada fluxo" className="grow basis-[136px]" rotulos={modelo.sinais ?? SINAL_FLUXO}
+              negativo={sinal.negativo} onChange={n => setValor(juntarSinal(n, sinal.texto))}
             />
             {modelo.comUnidade && <UnidadeToggle value={unidade} onChange={setUnidade} />}
+            <Input
+              id={idValor} type="text" inputMode="decimal" autoComplete="off"
+              className="grow basis-[136px] min-w-0 font-mono tabular-nums text-base"
+              value={sinal.texto}
+              onChange={e => setValor(digitarComSinal(valor, e.target.value))}
+              placeholder="valor"
+            />
           </div>
         </div>
       </div>
@@ -134,7 +138,8 @@ function GeradorPeriodicos({
  * Editor de fluxos de caixa datados (data + valor com sinal). Com `modelo`, ganha a
  * coluna Unidade (se o modelo tiver), a planilha padrão (baixar modelo, importar,
  * exportar) e o gerador de fluxos periódicos — o mesmo cadastro em todas as telas.
- * O valor é texto lido pelas regras pt-BR ("-10.000" = −10.000).
+ * O valor é texto lido pelas regras pt-BR ("-10.000" = −10.000); o sinal aparece nos botões
+ * + e − (o teclado numérico do Android não tem menos), nunca dentro do campo.
  */
 export function FlowsEditor({
   rows,
@@ -152,6 +157,7 @@ export function FlowsEditor({
 }) {
   const [importando, setImportando] = useState(false);
   const [gerando, setGerando] = useState(false);
+  const idEditor = useId();
 
   const update = (i: number, patch: Partial<FlowRow>) =>
     onChange(rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
@@ -160,7 +166,7 @@ export function FlowsEditor({
 
   /** Linhas preenchidas (as totalmente vazias somem ao acrescentar importadas/geradas) */
   const preenchidas = () =>
-    modelo ? rows.filter(r => lerLinhaFluxo(r, modelo).tipo !== 'vazia') : rows.filter(r => r.date || paraTexto(r.amount).trim());
+    modelo ? rows.filter(r => lerLinhaFluxo(r, modelo).tipo !== 'vazia') : rows.filter(r => r.date || !semValor(r.amount));
 
   const validas = modelo ? fluxosValidos(rows, modelo).length : 0;
 
@@ -185,39 +191,53 @@ export function FlowsEditor({
         </div>
       )}
 
-      {rows.map((r, i) => (
-        <div key={i}>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex-1 min-w-[132px]">
-              <DateInputBR value={r.date || ''} onChange={iso => update(i, { date: iso })} placeholder="dd/mm/aaaa" />
+      {rows.map((r, i) => {
+        const { negativo, texto } = separarSinal(r.amount);
+        const idErro = `${idEditor}-erro-${i}`;
+        return (
+          <div key={i} role="group" aria-label={`Fluxo ${i + 1}`} className={i > 0 ? 'border-t border-border pt-2' : undefined}>
+            {/* Duas linhas: data + sinal; valor + unidade + remover. Em uma só, a data saía cortada. */}
+            <div className="flex flex-wrap gap-2">
+              <div className="grow basis-[144px]">
+                <DateInputBR value={r.date || ''} onChange={iso => update(i, { date: iso })} placeholder="dd/mm/aaaa" aria-label={`Data do fluxo ${i + 1}`} />
+              </div>
+              <SeletorSinal
+                aria-label={`Sinal do fluxo ${i + 1}`} className="grow basis-[132px]" rotulos={modelo?.sinais ?? SINAL_FLUXO}
+                negativo={negativo} onChange={n => update(i, { amount: juntarSinal(n, texto) })}
+              />
             </div>
-            {/* type="text" + leitura pt-BR: "-10.000" = −10.000 (o type="number" lia −10). */}
-            <Input
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              className="flex-1 min-w-[112px] font-mono tabular-nums text-base"
-              value={paraTexto(r.amount)}
-              onChange={e => update(i, { amount: e.target.value })}
-              onBlur={() => onBlurLinha(i)}
-              aria-invalid={erroLinha(i) ? true : undefined}
-              placeholder="valor (± )"
-            />
-            {modelo?.comUnidade && (
-              <UnidadeToggle value={r.unit === '%' ? '%' : 'R$'} onChange={unit => update(i, { unit })} />
-            )}
-            <button
-              type="button"
-              onClick={() => remove(i)}
-              className="botao-tatil botao-tatil--suave h-11 w-11 flex items-center justify-center"
-              title="Remover"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
+            <div className="mt-2 flex items-center gap-2">
+              {/* type="text" + leitura pt-BR: "10.000" = 10.000 (o type="number" lia 10). */}
+              <Input
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                aria-label={`Valor do fluxo ${i + 1}`}
+                aria-describedby={erroLinha(i) ? idErro : undefined}
+                className="flex-1 min-w-0 font-mono tabular-nums text-base"
+                value={texto}
+                onChange={e => update(i, { amount: digitarComSinal(r.amount, e.target.value) })}
+                onBlur={() => onBlurLinha(i)}
+                aria-invalid={erroLinha(i) ? true : undefined}
+                placeholder="valor"
+              />
+              {modelo?.comUnidade && (
+                <UnidadeToggle value={r.unit === '%' ? '%' : 'R$'} onChange={unit => update(i, { unit })} />
+              )}
+              <button
+                type="button"
+                onClick={() => remove(i)}
+                className="botao-tatil botao-tatil--suave h-11 w-11 shrink-0 flex items-center justify-center"
+                title="Remover"
+                aria-label={`Remover fluxo ${i + 1}`}
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+            {erroLinha(i) && <p id={idErro} className="mt-1 text-xs text-erro">{erroLinha(i)}</p>}
           </div>
-          {erroLinha(i) && <p className="mt-1 text-xs text-erro">{erroLinha(i)}</p>}
-        </div>
-      ))}
+        );
+      })}
 
       {modelo && gerando && (
         <GeradorPeriodicos
@@ -228,11 +248,11 @@ export function FlowsEditor({
       )}
 
       <div className={modelo ? 'grid grid-cols-2 gap-2' : ''}>
-        <Button type="button" variant="outline" size="sm" onClick={add} className="w-full">
+        <Button type="button" variant="outline" size="sm" onClick={add} className="w-full px-2 text-xs">
           <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar fluxo
         </Button>
         {modelo && (
-          <Button type="button" variant="outline" size="sm" onClick={() => setGerando(g => !g)} className="w-full" aria-expanded={gerando}>
+          <Button type="button" variant="outline" size="sm" onClick={() => setGerando(g => !g)} className="w-full px-2 text-xs" aria-expanded={gerando}>
             <Repeat className="h-3.5 w-3.5 mr-1" /> Gerar periódicos
           </Button>
         )}

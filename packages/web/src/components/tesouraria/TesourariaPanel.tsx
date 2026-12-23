@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import { useLevarAoResultado } from '@/hooks/useLevarAoResultado';
+import React, { useEffect, useRef, useState } from 'react';
 import { mensagemErro } from '@/lib/erros';
-import { Landmark, RefreshCw, CheckCircle2, AlertTriangle, Calculator } from 'lucide-react';
+import { Landmark, Scale, RefreshCw, CheckCircle2, AlertTriangle, Calculator } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -19,7 +20,7 @@ import {
 } from '@/lib/api';
 import { executarComoAdmin, mensagemErroAdmin } from '@/lib/adminToken';
 import { datasNoTextoBR, formatDate } from '@/lib/utils';
-import { CALCULADORES, GRUPOS, getCalcByNome } from './calcConfig';
+import { AreaCalculo, CATALOGO } from './catalogo';
 import { TesourariaForm } from './TesourariaForm';
 import { DecisionView } from './DecisionView';
 import { LinhaAcoes } from '@/components/ui/linha-acoes';
@@ -31,24 +32,37 @@ function pct(n?: number) {
   return n == null ? '—' : `${(n * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
 }
 
-export function TesourariaPanel() {
+/** Uma tela para as duas abas de cálculos: Tesouraria e Contábil e débitos. */
+export function TesourariaPanel({ area = 'tesouraria' }: { area?: AreaCalculo }) {
+  const { titulo, grupos, calculos } = CATALOGO[area];
+  const IconeArea = area === 'contabil' ? Scale : Landmark;
   const [snapshot, setSnapshot] = useState<PremissasSnapshot | null>(null);
   const [snapLoading, setSnapLoading] = useState(true);
-  const [selected, setSelected] = useState<string>('conversor');
-  /** Resultado + corpo enviado (o veredito precisa dos inputs). */
-  const [result, setResult] = useState<{ body: any; data: any } | null>(null);
+  const [selected, setSelected] = useState<string>(calculos[0].nome);
+  /** Resultado + corpo enviado (o veredito precisa dos inputs) e o cálculo a que pertence. */
+  const [ultimo, setResult] = useState<{ nome: string; body: any; valores: Record<string, any>; data: any } | null>(null);
+  // Só vale para o cálculo que o gerou: ler o resultado de um com os campos de outro derrubava a aba.
+  const result = ultimo?.nome === selected ? ultimo : null;
+  const resultadoRef = useLevarAoResultado<HTMLDivElement>(result);
   const [calcLoading, setCalcLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const calc = getCalcByNome(selected)!;
+  const calc = calculos.find(c => c.nome === selected)!;
+  /** Só interessa a quem usa taxa de mercado no formulário. */
+  const usaPremissas = area === 'tesouraria';
 
   // Limpa o resultado ao trocar de calculador (evita veredito órfão na tela).
+  // Resposta que chega depois da troca é descartada: ela é do cálculo anterior.
+  const pedido = useRef(0);
   useEffect(() => {
+    pedido.current++;
     setResult(null);
     setError(null);
+    setCalcLoading(false);
   }, [selected]);
 
   useEffect(() => {
+    if (!usaPremissas) return;
     let active = true;
     (async () => {
       try {
@@ -63,7 +77,7 @@ export function TesourariaPanel() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [usaPremissas]);
 
   // Reconstruir as premissas é operação administrativa (token pedido na hora, só em memória).
   const handleRefresh = async () => {
@@ -79,17 +93,20 @@ export function TesourariaPanel() {
     }
   };
 
-  const handleSubmit = async (body: Record<string, any>) => {
+  const handleSubmit = async (body: Record<string, any>, valores: Record<string, any>) => {
+    const meu = ++pedido.current;
     setCalcLoading(true);
     setError(null);
     try {
       const data = await runTesourariaCalc(selected, body);
-      setResult({ body, data });
+      if (meu !== pedido.current) return;
+      setResult({ nome: selected, body, valores, data });
     } catch (err: any) {
+      if (meu !== pedido.current) return;
       setError(mensagemErro(err, 'Erro no cálculo. Revise os parâmetros — taxas em %, prazos em dias.'));
       setResult(null);
     } finally {
-      setCalcLoading(false);
+      if (meu === pedido.current) setCalcLoading(false);
     }
   };
 
@@ -102,8 +119,8 @@ export function TesourariaPanel() {
       <aside className="border-r border-white/5 overflow-y-auto bg-card/20 relative glass-panel mb-0 rounded-none border-y-0 border-l-0">
         <div className="p-5 space-y-5">
           <div className="flex items-center gap-2">
-            <Landmark className="h-5 w-5 text-primary" />
-            <h2 className="text-lg font-bold tracking-tight">Tesouraria</h2>
+            <IconeArea className="h-5 w-5 text-primary" />
+            <h2 className="text-lg font-bold tracking-tight">{titulo}</h2>
           </div>
 
           <div className="space-y-1.5">
@@ -113,12 +130,12 @@ export function TesourariaPanel() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {GRUPOS.map(grupo => (
+                {grupos.map(grupo => (
                   <SelectGroup key={grupo}>
                     <SelectLabel className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                       {grupo}
                     </SelectLabel>
-                    {CALCULADORES.filter(c => c.grupo === grupo).map(c => (
+                    {calculos.filter(c => c.grupo === grupo).map(c => (
                       <SelectItem key={c.nome} value={c.nome}>
                         {c.titulo}
                       </SelectItem>
@@ -130,14 +147,14 @@ export function TesourariaPanel() {
             <p className="text-xs text-muted-foreground">{calc.descricao}</p>
           </div>
 
-          <TesourariaForm calc={calc} snapshot={snapshot} loading={calcLoading} onSubmit={handleSubmit} />
+          <TesourariaForm calc={calc} snapshot={snapshot} loading={calcLoading} onSubmit={handleSubmit} onEditar={() => setError(null)} />
         </div>
       </aside>
 
       {/* ── Main: premissas + resultado ── */}
       <section className="overflow-y-auto bg-transparent relative p-6 space-y-6">
         {/* Selo de premissas */}
-        <Card className="glass-card">
+        {usaPremissas && <Card className="glass-card">
           <CardHeader className="pb-3 border-b border-white/5">
             <LinhaAcoes
               empilhar={false}
@@ -200,7 +217,7 @@ export function TesourariaPanel() {
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">{snapLoading ? 'Carregando premissas…' : 'Premissas indisponíveis (usando seeds).'}</p>
+              <p className="text-sm text-muted-foreground">{snapLoading ? 'Carregando premissas…' : 'Premissas indisponíveis: digite as taxas.'}</p>
             )}
             {snapshot && (
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -213,18 +230,18 @@ export function TesourariaPanel() {
                   return (
                     <span key={key} className={`flex items-center gap-1 ${live ? 'text-primary' : 'text-amber-400'}`} title={datasNoTextoBR(prov?.fonte ?? '')}>
                       {live ? <CheckCircle2 className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
-                      {label} {n ? `(${n} vért.)` : ''} · {datasNoTextoBR(prov?.fonte ?? 'seed')}
+                      {label} {n ? `(${n} vért.)` : ''} · {!prov || prov.fonte.includes('(seed)') ? 'valor fixo do sistema' : datasNoTextoBR(prov.fonte).replace(' (LKG)', ', último valor disponível')}
                     </span>
                   );
                 })}
-                <span className="text-muted-foreground">Cupom cambial / UST: seed manual.</span>
+                <span className="flex items-center gap-1 text-amber-400"><AlertTriangle className="h-3 w-3" aria-hidden="true" /> Cupom cambial: valor fixo do sistema, não é cotação do dia</span>
               </div>
             )}
           </CardContent>
-        </Card>
+        </Card>}
 
         {/* Resultado */}
-        <Card className="glass-card">
+        <Card ref={resultadoRef} className="glass-card scroll-mt-28">
           <CardHeader className="pb-3 border-b border-white/5">
             <CardTitle className="text-sm font-semibold flex items-center gap-2 text-muted-foreground tracking-wide">
               <Calculator className="h-4 w-4 text-primary" />
@@ -239,7 +256,7 @@ export function TesourariaPanel() {
             )}
             {result ? (
               <div className="animate-fade-in">
-                <DecisionView nome={selected} body={result.body} result={result.data} snapshot={snapshot} />
+                <DecisionView calc={calc} valores={result.valores} body={result.body} result={result.data} snapshot={snapshot} />
               </div>
             ) : (
               <div className="py-12 text-center space-y-2">

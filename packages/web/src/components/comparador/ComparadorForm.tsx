@@ -1,4 +1,6 @@
+import { INDICES_MENSAIS, NOVOS_MENSAIS } from '@/lib/indices';
 import React, { useState } from 'react';
+import { enterCalcula } from '@/lib/enterCalcula';
 import { Plus, Trash2, BarChart3, RefreshCw } from 'lucide-react';
 import { CompareRequest, CompareScenarioInput, runComparison, CompareResult } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,6 +28,7 @@ const INDEX_OPTIONS = [
   { value: 'IPCA',       label: 'IPCA',        basis: 365 },
   { value: 'IGPM',       label: 'IGP-M',       basis: 365 },
   { value: 'INCC',       label: 'INCC',        basis: 365 },
+  ...NOVOS_MENSAIS.map(i => ({ ...i, basis: 365 })),
   { value: 'SOFR',       label: 'SOFR',        basis: 360 },
   { value: 'PREFIXADA',  label: 'Pré-fixada',  basis: 365 },
 ];
@@ -40,7 +43,7 @@ const SCENARIO_COLORS = [
 ];
 
 const DAILY_BR_INDICES = ['CDI', 'SELIC_OVER', 'SELIC_META'];
-const MONTHLY_INDICES = ['IPCA', 'IGPM', 'INCC'];
+const MONTHLY_INDICES = INDICES_MENSAIS;
 
 /**
  * Cenário no formulário. Os campos de composição guardam o que o usuário digitou
@@ -156,6 +159,9 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [premisesModal, setPremisesModal] = useState(false);
   const [pendingPremises, setPendingPremises] = useState<ScenarioPremisesInfo[]>([]);
+
+  // Mexeu nas entradas: o erro anterior deixa de valer
+  React.useEffect(() => { setError(null); }, [initialAmount, startDate, endDate, scenarios]);
 
   const scenarioColorMap = Object.fromEntries(scenarios.map((s, idx) => [s.label, SCENARIO_COLORS[idx]]));
 
@@ -283,7 +289,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
           Comparador de Cenários
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-5" onKeyDown={enterCalcula(() => { if (!loading && !premisesModal) void handleSubmit(); })}>
 
         {/* Parâmetros base */}
         <div className="space-y-3 pb-4 border-b border-white/5">

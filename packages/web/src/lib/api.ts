@@ -651,6 +651,8 @@ export interface Proveniencia {
   fonte: string;
   ts: string;
   flagDesatualizado: boolean;
+  /** Dia a que o valor se refere (aaaa-mm-dd). */
+  dataDado?: string;
 }
 
 export interface PremissasSnapshot {

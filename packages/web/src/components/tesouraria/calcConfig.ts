@@ -12,10 +12,13 @@
  */
 
 import { PremissasSnapshot, VerticeCurva } from '@/lib/api';
+import type { Veredito } from './decision';
+import { semValor } from '@/lib/sinalValor';
 import {
   LeituraNumero,
   lerNumeroPtBr,
   parseListaInteirosPtBr,
+  parseListaValoresPtBr,
   parseNumeroPtBr,
 } from '@/lib/numeroPtBr';
 
@@ -27,29 +30,62 @@ export type FieldKind =
   | 'date'
   | 'select'
   | 'flows'
-  | 'numlist';
+  | 'numlist'
+  /** Valores em dinheiro separados por ponto e vírgula. */
+  | 'valores';
 
 export interface FieldDef {
   key: string;
   label: string;
   kind: FieldKind;
+  /** Valor inicial; função quando depende do dia (datas). */
   default?: any;
   options?: { label: string; value: string }[];
   optional?: boolean;
+  /** Vazio bloqueia o cálculo com aviso no próprio campo. */
+  obrigatorio?: boolean;
   help?: string;
+  /** Aceita negativo no uso normal: ganha os botões + e −, porque o teclado numérico não tem menos. */
+  negativo?: boolean;
   /** Auto-preenchível a partir do snapshot (retorna o valor na unidade do campo). */
   premise?: (snap: PremissasSnapshot, v: Record<string, any>) => number | undefined;
+  /** Chave de `snapshot.proveniencia` do valor automático: de onde veio e de que dia é. */
+  fonte?: string | ((v: Record<string, any>) => string);
   /** Exibe o campo apenas quando a condição for verdadeira. */
   showIf?: (v: Record<string, any>) => boolean;
 }
 
+/** Selo do valor automático: fonte e data do dado, ou aviso de que é um valor fixo do sistema. */
+export function origemPremissa(f: FieldDef, s: PremissasSnapshot | null, v: Record<string, any>): { texto: string; fixo: boolean } | null {
+  if (!f.fonte || !s) return null;
+  const p = s.proveniencia[typeof f.fonte === 'function' ? f.fonte(v) : f.fonte];
+  if (!p) return null;
+  if (/\(seed\)/.test(p.fonte)) return { fixo: true, texto: 'Valor fixo do sistema, não é cotação do dia. Digite a taxa atual.' };
+  const nome = p.fonte.replace(/ \((LKG|seed)\)/, '').replace(/ · \d{2}\/\d{2}\/\d{4}$/, '');
+  const dia = p.dataDado ? p.dataDado.split('-').reverse().join('/') : / · (\d{2}\/\d{2}\/\d{4})$/.exec(p.fonte)?.[1];
+  return { fixo: false, texto: `${nome}${dia ? `, dado de ${dia}` : ''}${p.flagDesatualizado ? '. Último valor disponível: a fonte não respondeu agora.' : ''}` };
+}
+
+/** Como um valor do resultado aparece: rótulo e formato. Coluna de tabela usa a chave "tabela.coluna". */
+export type TipoSaida = 'moeda' | 'pct' | 'fator' | 'numero' | 'inteiro' | 'data' | 'texto';
+export type Saida = Record<string, [rotulo: string, tipo: TipoSaida]>;
+
 export interface CalcDef {
   nome: string;
   titulo: string;
-  grupo: (typeof GRUPOS)[number];
+  grupo: string;
   descricao: string;
   fields: FieldDef[];
   buildBody: (v: Record<string, any>) => Record<string, any>;
+  /** Rótulos e formatos do resultado. Sem isto, os números saem crus. */
+  saida?: Saida;
+  /** Chave do valor principal no relatório exportado; sem ela, o cálculo não exporta. */
+  principal?: string;
+  /** Fórmula e norma ou fonte, para auditoria. */
+  formula?: string;
+  fonte?: string;
+  /** Frase de decisão própria (os demais cálculos usam `decision.ts`). */
+  decidir?: (body: any, result: any) => Veredito;
 }
 
 // ── Leitura dos campos numéricos (pt-BR) ─────────────────────────────────────
@@ -65,7 +101,7 @@ const KINDS_NUMERICOS: ReadonlySet<FieldKind> = new Set<FieldKind>(['percent', '
  *  - int: exige inteiro ("1.260" = 1260; "252,5" → erro).
  */
 export function lerCampoNumerico(kind: FieldKind, valor: unknown): LeituraNumero {
-  return lerNumeroPtBr(valor, {
+  return lerNumeroPtBr(semValor(valor) ? '' : valor, {
     inteiro: kind === 'int',
     rejeitarAmbiguo: kind === 'percent' || kind === 'number',
   });
@@ -73,8 +109,13 @@ export function lerCampoNumerico(kind: FieldKind, valor: unknown): LeituraNumero
 
 /** Mensagem de erro de um campo (null = válido, vazio ou não numérico). */
 export function erroCampo(f: FieldDef, valor: unknown): string | null {
+  if (f.obrigatorio && semValor(valor)) return 'Preencha este campo.';
   if (f.kind === 'numlist') {
     const r = parseListaInteirosPtBr(valor);
+    return r.tipo === 'erro' ? r.mensagem : null;
+  }
+  if (f.kind === 'valores') {
+    const r = parseListaValoresPtBr(valor);
     return r.tipo === 'erro' ? r.mensagem : null;
   }
   if (!KINDS_NUMERICOS.has(f.kind)) return null; // select, date; flows → erroValorFluxo
@@ -95,15 +136,20 @@ function ler(kind: FieldKind, x: unknown): number | undefined {
   if (r.tipo === 'erro') throw new Error(`Valor inválido "${String(x)}": ${r.mensagem}`);
   return r.tipo === 'ok' ? r.valor : undefined;
 }
-const pct = (x: any): number | undefined => {
+export const pct = (x: any): number | undefined => {
   const n = ler('percent', x);
   return n === undefined ? undefined : n / 100;
 };
-const num = (x: any): number | undefined => ler('number', x);
-const money = (x: any): number | undefined => ler('money', x);
-const int = (x: any): number | undefined => ler('int', x);
+export const num = (x: any): number | undefined => ler('number', x);
+export const money = (x: any): number | undefined => ler('money', x);
+export const int = (x: any): number | undefined => ler('int', x);
 const listaInt = (x: any): number[] => {
   const r = parseListaInteirosPtBr(x);
+  if (r.tipo === 'erro') throw new Error(r.mensagem);
+  return r.tipo === 'ok' ? r.valores : [];
+};
+export const listaValores = (x: any): number[] => {
+  const r = parseListaValoresPtBr(x);
   if (r.tipo === 'erro') throw new Error(r.mensagem);
   return r.tipo === 'ok' ? r.valores : [];
 };
@@ -133,7 +179,7 @@ function interpLinear(prazo: number, vs: VerticeCurva[]): number | undefined {
  * curva do snapshot no prazo dado. Retorna o valor em % (o buildBody reconverte).
  */
 type CurvaKey = keyof PremissasSnapshot['curvas'];
-const premiseFromCurve =
+export const premiseFromCurve =
   (curva: CurvaKey | ((v: Record<string, any>) => CurvaKey), prazo: (v: Record<string, any>) => number) =>
   (s: PremissasSnapshot, v: Record<string, any>): number | undefined => {
     const key = typeof curva === 'function' ? curva(v) : curva;
@@ -158,7 +204,7 @@ export const CALCULADORES: CalcDef[] = [
     grupo: 'Conversão de taxas',
     descricao: 'Taxa efetiva equivalente por dia, mês, trimestre, semestre e ano, e ponte 252↔360.',
     fields: [
-      { key: 'iaa', label: 'Taxa a.a. (%)', kind: 'percent', default: 14.4, premise: s => s.escalares.cdiAa * 100 },
+      { key: 'iaa', label: 'Taxa a.a. (%)', kind: 'percent', default: 14.4, fonte: 'cdiAa', premise: s => s.escalares.cdiAa * 100 },
       { key: 'du', label: 'Dias úteis (ponte)', kind: 'int', default: 252, optional: true },
       { key: 'dc', label: 'Dias corridos (ponte)', kind: 'int', default: 365, optional: true },
       { key: 'm', label: 'Capitalizações (nominal↔efetiva)', kind: 'int', optional: true },
@@ -178,7 +224,7 @@ export const CALCULADORES: CalcDef[] = [
           { label: '% do CDI → Pré', value: 'cdiParaPre' },
         ],
       },
-      { key: 'cdiAa', label: 'CDI a.a. (%)', kind: 'percent', default: 14.4, premise: s => s.escalares.cdiAa * 100 },
+      { key: 'cdiAa', label: 'CDI a.a. (%)', kind: 'percent', default: 14.4, fonte: 'cdiAa', premise: s => s.escalares.cdiAa * 100 },
       { key: 'preAa', label: 'Pré a.a. (%)', kind: 'percent', default: 15, showIf: v => v.modo !== 'cdiParaPre' },
       // Digitado em % (110 = 110% do CDI); o corpo segue em fração (1,10)
       { key: 'pctCdi', label: '% do CDI (ex.: 110)', kind: 'percent', default: 110, showIf: v => v.modo === 'cdiParaPre' },
@@ -201,8 +247,8 @@ export const CALCULADORES: CalcDef[] = [
           { label: '% do CDI → CDI + spread', value: 'pctParaSpread' },
         ],
       },
-      { key: 'cdiAa', label: 'CDI a.a. (%)', kind: 'percent', default: 14.4, premise: s => s.escalares.cdiAa * 100 },
-      { key: 'spreadAa', label: 'Spread a.a. (%)', kind: 'percent', default: 2, showIf: v => v.modo !== 'pctParaSpread' },
+      { key: 'cdiAa', label: 'CDI a.a. (%)', kind: 'percent', default: 14.4, fonte: 'cdiAa', premise: s => s.escalares.cdiAa * 100 },
+      { key: 'spreadAa', label: 'Spread a.a. (%)', kind: 'percent', negativo: true, default: 2, showIf: v => v.modo !== 'pctParaSpread' },
       { key: 'pctCdi', label: '% do CDI (ex.: 110)', kind: 'percent', default: 110, showIf: v => v.modo === 'pctParaSpread' },
     ],
     buildBody: v =>
@@ -217,9 +263,9 @@ export const CALCULADORES: CalcDef[] = [
     descricao: 'Fisher: taxa real + IPCA → taxa nominal (pré), % do CDI e breakeven de inflação.',
     fields: [
       { key: 'prazoDu', label: 'Prazo (dias úteis)', kind: 'int', default: 252, help: 'Vértice para interpolar a curva real (NTN-B).' },
-      { key: 'realAa', label: 'Taxa real a.a. (%)', kind: 'percent', default: 7, premise: premiseFromCurve('real', v => prazo(v.prazoDu)) },
-      { key: 'ipcaAa', label: 'IPCA projetado a.a. (%)', kind: 'percent', default: 4.5, premise: s => s.escalares.ipcaFocus12m * 100 },
-      { key: 'cdiAa', label: 'CDI a.a. (%)', kind: 'percent', default: 14.4, premise: s => s.escalares.cdiAa * 100 },
+      { key: 'realAa', label: 'Taxa real a.a. (%)', kind: 'percent', negativo: true, default: 7, fonte: 'real', premise: premiseFromCurve('real', v => prazo(v.prazoDu)) },
+      { key: 'ipcaAa', label: 'IPCA projetado a.a. (%)', kind: 'percent', default: 4.5, fonte: 'ipcaFocus12m', premise: s => s.escalares.ipcaFocus12m * 100 },
+      { key: 'cdiAa', label: 'CDI a.a. (%)', kind: 'percent', default: 14.4, fonte: 'cdiAa', premise: s => s.escalares.cdiAa * 100 },
       { key: 'preMercadoAa', label: 'Pré de mercado a.a. (%)', kind: 'percent', optional: true, help: 'Para breakeven e veredito.' },
     ],
     buildBody: v => ({
@@ -253,14 +299,15 @@ export const CALCULADORES: CalcDef[] = [
       },
       { key: 'spreadEstrangeiroAa', label: 'Spread externo a.a. (%)', kind: 'percent', default: 8, showIf: v => v.modo !== 'cdiParaMoeda' },
       { key: 'spreadLocalAa', label: 'Spread sobre o CDI a.a. (%)', kind: 'percent', default: 2, showIf: v => v.modo === 'cdiParaMoeda', help: 'A perna local "CDI + X%" a converter em moeda.' },
-      { key: 'cdiAa', label: 'CDI a.a. (%)', kind: 'percent', default: 14.4, premise: s => s.escalares.cdiAa * 100 },
+      { key: 'cdiAa', label: 'CDI a.a. (%)', kind: 'percent', default: 14.4, fonte: 'cdiAa', premise: s => s.escalares.cdiAa * 100 },
       // Prazo da paridade (B3): CDI capitaliza em du/252; cupom e spread são lineares em dc/360.
       { key: 'prazoDu', label: 'Prazo (dias úteis)', kind: 'int', default: 504, help: 'Dias úteis do prazo: capitaliza o CDI em base 252.' },
       { key: 'prazoDc', label: 'Prazo (dias corridos)', kind: 'int', default: 720, help: 'Vértice da vida média do papel: interpola o cupom cambial e entra linear (base 360) no cupom e no spread.' },
       {
-        key: 'cupomEstrangeiroAa', label: 'Cupom cambial a.a. (%)', kind: 'percent', default: 5.481,
+        key: 'cupomEstrangeiroAa', label: 'Cupom cambial a.a. (%)', kind: 'percent', negativo: true, default: 5.481,
+        fonte: v => (v.moeda === 'EUR' ? 'cupomEur' : 'cupomUsd'),
         premise: premiseFromCurve(v => (v.moeda === 'EUR' ? 'cupomEur' : 'cupomUsd'), v => prazo(v.prazoDc)),
-        help: 'Interpolado da curva de cupom cambial no prazo (seed na Fase B).',
+        help: 'Interpolado da curva de cupom cambial no prazo.',
       },
     ],
     buildBody: v =>
@@ -360,7 +407,7 @@ export const CALCULADORES: CalcDef[] = [
       { key: 'duDecorridos', label: 'Dias úteis decorridos', kind: 'int', default: 126 },
       {
         key: 'preMercadoAa', label: 'Pré de mercado a.a. (%)', kind: 'percent', default: 13.14,
-        premise: premiseFromCurve('diPre', v => prazo(v.duTotal) - prazo(v.duDecorridos)),
+        fonte: 'diPre', premise: premiseFromCurve('diPre', v => prazo(v.duTotal) - prazo(v.duDecorridos)),
         help: 'Interpolado da curva pré no prazo remanescente (dias úteis totais − decorridos).',
       },
       { key: 'fatorCdiAcumulado', label: 'Fator CDI acumulado', kind: 'number', default: 1.048 },
@@ -387,11 +434,11 @@ export const CALCULADORES: CalcDef[] = [
           { label: 'NDF (ajuste)', value: 'ndf' },
         ],
       },
-      { key: 'spot', label: 'Spot (R$/US$)', kind: 'number', default: 5.4, premise: s => s.escalares.usdbrl, showIf: v => v.modo !== 'ndf' },
+      { key: 'spot', label: 'Spot (R$/US$)', kind: 'number', default: 5.4, fonte: 'usdbrl', premise: s => s.escalares.usdbrl, showIf: v => v.modo !== 'ndf' },
       { key: 'du', label: 'Dias úteis', kind: 'int', default: 252, showIf: v => v.modo !== 'ndf' },
-      { key: 'iBrAa', label: 'DI pré a.a. (%)', kind: 'percent', default: 14.4, premise: premiseFromCurve('diPre', v => prazo(v.du)), showIf: v => v.modo !== 'ndf' },
+      { key: 'iBrAa', label: 'DI pré a.a. (%)', kind: 'percent', default: 14.4, fonte: 'diPre', premise: premiseFromCurve('diPre', v => prazo(v.du)), showIf: v => v.modo !== 'ndf' },
       { key: 'dc', label: 'Dias corridos', kind: 'int', default: 360, showIf: v => v.modo !== 'ndf' },
-      { key: 'cupomUsdAa', label: 'Cupom USD a.a. (%)', kind: 'percent', default: 5.5909, premise: premiseFromCurve('cupomUsd', v => prazo(v.dc)), showIf: v => v.modo !== 'ndf' },
+      { key: 'cupomUsdAa', label: 'Cupom USD a.a. (%)', kind: 'percent', negativo: true, default: 5.5909, fonte: 'cupomUsd', premise: premiseFromCurve('cupomUsd', v => prazo(v.dc)), showIf: v => v.modo !== 'ndf' },
       { key: 'ptaxVencimento', label: 'PTAX no vencimento', kind: 'number', default: 5.7, showIf: v => v.modo === 'ndf' },
       { key: 'kContratado', label: 'Strike contratado', kind: 'number', default: 5.55, showIf: v => v.modo === 'ndf' },
       { key: 'notionalUsd', label: 'Notional (US$)', kind: 'money', default: 1000000, showIf: v => v.modo === 'ndf' },
@@ -421,7 +468,7 @@ export const CALCULADORES: CalcDef[] = [
       { key: 'face', label: 'Valor de face', kind: 'number', default: 100, showIf: v => v.modo === 'tbill' },
       { key: 'preco', label: 'Preço', kind: 'number', default: 98.5, showIf: v => v.modo === 'tbill' },
       { key: 'diasTbill', label: 'Dias até o vencimento', kind: 'int', default: 90, showIf: v => v.modo === 'tbill' },
-      { key: 'sofrAa', label: 'SOFR a.a. (%)', kind: 'percent', default: 4.3, premise: s => s.escalares.sofrAa * 100, showIf: v => v.modo === 'sofr' },
+      { key: 'sofrAa', label: 'SOFR a.a. (%)', kind: 'percent', default: 4.3, fonte: 'sofrAa', premise: s => s.escalares.sofrAa * 100, showIf: v => v.modo === 'sofr' },
       { key: 'spreadAa', label: 'Spread a.a. (%)', kind: 'percent', default: 1.5, showIf: v => v.modo === 'sofr' },
       { key: 'diasSofr', label: 'Dias do período', kind: 'int', default: 90, showIf: v => v.modo === 'sofr' },
       { key: 'anoEfetivo', label: 'Ano da taxa efetiva', kind: 'select', default: '365', options: [{ label: '365 dias (como o T-bill)', value: '365' }, { label: '360 dias', value: '360' }], showIf: v => v.modo === 'sofr' },

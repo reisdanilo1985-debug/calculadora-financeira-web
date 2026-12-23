@@ -45,6 +45,19 @@ import logger from '../middleware/logger';
 
 const BCB_BASE_URL = 'https://api.bcb.gov.br/dados/serie/bcdata.sgs';
 
+/**
+ * Séries que alimentam os cálculos de débitos e aplicações e não são indexador da
+ * Calculadora. Usam o mesmo cache; por isso o nome entra como se fosse IndexType.
+ */
+export const SERIE_AUXILIAR = {
+  /** 4390 = Selic acumulada no mês, em % com 2 casas: a da tabela da Receita Federal. */
+  SELIC_MES: 'SELIC_MES' as IndexType,
+  /** 29543 = taxa legal do art. 406 do Código Civil, em % ao mês com 6 casas. */
+  TAXA_LEGAL: 'TAXA_LEGAL' as IndexType,
+  /** 195 = rendimento da poupança no mês que começa na data (depósitos desde 04/05/2012). */
+  POUPANCA: 'POUPANCA' as IndexType,
+};
+
 /** Mapa de IndexType → código da série no SGS */
 const SGS_SERIES: Partial<Record<IndexType, number>> = {
   [IndexType.CDI]: 12,
@@ -60,6 +73,16 @@ const SGS_SERIES: Partial<Record<IndexType, number>> = {
   // 1,594036 contra 1,593686 do Bacen, R$ 1.049 a mais em R$ 3 milhões).
   [IndexType.IGPM]: 28655,
   [IndexType.INCC]: 192,
+  [IndexType.INPC]: 188,
+  [IndexType.IPCA_E]: 10764,
+  [IndexType.IPCA_15]: 7478,
+  [IndexType.IGP_DI]: 190,
+  [IndexType.IPC_FIPE]: 193,
+  // 7811 = TR do dia 1º de cada mês, em % ao mês.
+  [IndexType.TR]: 7811,
+  [SERIE_AUXILIAR.SELIC_MES]: 4390,
+  [SERIE_AUXILIAR.TAXA_LEGAL]: 29543,
+  [SERIE_AUXILIAR.POUPANCA]: 195,
 };
 
 /**
@@ -69,7 +92,7 @@ const SGS_SERIES: Partial<Record<IndexType, number>> = {
  * é particionada. Conferido na API real (set/2026): séries diárias → 406 para
  * 2000→2026; IGP-M 28655 e INCC 192 (mensais) → 200 na janela inteira.
  */
-const SGS_DAILY_SERIES = new Set<number>([11, 12, 432]);
+const SGS_DAILY_SERIES = new Set<number>([11, 12, 195, 432]);
 
 /**
  * Tamanho (em anos civis) de cada janela da carga de séries diárias.

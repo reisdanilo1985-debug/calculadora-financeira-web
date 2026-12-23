@@ -19,7 +19,7 @@ export function DataSourcesSection() {
           Fontes de Dados Integradas
         </p>
         <p className="text-sm text-muted-foreground mb-10">
-          Consulta direta às APIs oficiais — sem intermediários
+          As séries oficiais que alimentam os cálculos e as cotações de mercado da tela
         </p>
 
         <div className="flex flex-wrap justify-center items-stretch gap-4">

@@ -59,7 +59,7 @@ const PULSE = [
   { symbol: '^GSPC', name: 'S&P 500', price: 6021.4, change: 12.2, changePercent: 0.2, currency: 'USD', type: 'index' },
 ];
 
-const CACHE_STATUS = ['CDI', 'SELIC_META', 'SELIC_OVER', 'IPCA', 'IGPM', 'INCC', 'SOFR'].map((indexType, i) => ({
+const CACHE_STATUS = ['CDI', 'SELIC_META', 'SELIC_OVER', 'IPCA', 'IGPM', 'INCC', 'INPC', 'IPCA_E', 'IPCA_15', 'IGP_DI', 'IPC_FIPE', 'TR', 'SOFR'].map((indexType, i) => ({
   indexType, lastDate: i < 3 ? '2026-11-30' : '2026-10-01', totalRecords: 1000 + i * 137, lastUpdated: '2026-12-01 08:00:00', fetchedAt: '2026-12-01T11:00:00.000Z',
 }));
 
@@ -91,6 +91,8 @@ export async function mockarApi(page: Page, op: OpcoesMock = {}) {
   const paises = fixture('wacc-paises.json');
   const parametros = fixture('wacc-parametros.json');
   const perfis = fixture('aposentadoria-perfis.json');
+  // Cálculos que buscam série no Banco Central: resposta gravada (séries até 09/2026).
+  const comSerie = JSON.parse(fixture('calculos-com-serie.json')) as Record<string, unknown>;
 
   // Determinismo: nenhuma requisição sai da máquina (CDN, fontes, Yahoo…): só localhost passa.
   await page.route((u) => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), (route) => route.abort('blockedbyclient'));
@@ -129,6 +131,8 @@ export async function mockarApi(page: Page, op: OpcoesMock = {}) {
       return route.fulfill(json({ ...COMPARACAO, scenarios: [a, { label: b.label, indexType: b.indexType, error: 'Premissas futuras necessárias', premisesRequiredFrom: '2026-11-01', lastAvailableDate: '2026-10-01', lastAvailableRate: 0.39 }, c] }));
     }
     if (p === '/comparar/cenarios') return route.fulfill(json(COMPARACAO));
+    const calculo = p.match(/^\/tesouraria\/calc\/([\w-]+)$/)?.[1];
+    if (calculo && comSerie[calculo]) return route.fulfill(json(comSerie[calculo]));
     // cálculos puros do core: API local do e2e
     return route.fallback();
   });

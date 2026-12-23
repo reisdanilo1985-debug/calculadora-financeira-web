@@ -50,6 +50,7 @@ const ABAS: { hash: string; titulo: string; controle: (p: Page) => ReturnType<Pa
   { hash: 'cambio', titulo: 'Câmbio e conversor', controle: (p) => p.getByLabel('Valor a converter') },
   { hash: 'ptax', titulo: 'PTAX oficial do BCB', controle: (p) => p.locator('main button').first() },
   { hash: 'tesouraria', titulo: 'Tesouraria', controle: (p) => p.locator('main [role="combobox"]').first() },
+  { hash: 'contabil', titulo: 'Contábil e débitos', controle: (p) => p.locator('main [role="combobox"]').first() },
   { hash: 'opcoes', titulo: 'Opções e estratégias', controle: (p) => p.getByRole('button', { name: /Simular estratégia/ }) },
   { hash: 'wacc', titulo: 'WACC', controle: (p) => p.getByLabel('Taxa livre de risco') },
   { hash: 'aposentadoria', titulo: 'Aposentadoria', controle: (p) => p.getByLabel('Idade atual') },
@@ -129,7 +130,7 @@ test.describe('offline no aparelho', () => {
     await page.getByPlaceholder('dd/mm/aaaa').first().fill('01/01/2025');
     await page.getByLabel('Taxa de desconto').fill('12');
     await page.getByPlaceholder('dd/mm/aaaa').nth(1).fill('01/01/2026');
-    await page.getByPlaceholder('valor (± )').first().fill('1000');
+    await page.getByLabel('Valor do fluxo 1').fill('1000');
     await calcular(page);
     await expect(page.locator('[data-resultado]')).toBeVisible();
     await expect(page.locator('[data-resultado]')).toContainText(brl(Math.round(REF.vp_1fluxo_365.totalPV * 100) / 100));

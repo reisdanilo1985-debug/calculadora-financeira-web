@@ -1,5 +1,4 @@
 import React from 'react';
-import { TrendingUp } from 'lucide-react';
 
 const MODULES = [
   { label: 'Calculadora de Correção', view: 'calculadora' },
@@ -29,7 +28,7 @@ export function LandingFooter({ onNavigate }: LandingFooterProps) {
       <div className="max-w-[1200px] mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-10">
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <TrendingUp className="h-5 w-5 text-primary" />
+            <span aria-hidden="true" className="marca-logo" />
             <span className="font-bold text-foreground">Correção Financeira</span>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed max-w-xs">

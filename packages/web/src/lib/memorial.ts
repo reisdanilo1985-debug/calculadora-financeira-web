@@ -1,6 +1,7 @@
 import type { CalculationResult } from '@/lib/api';
 import type { FormSnapshot } from '@/lib/snapshot';
 import { fmtFator, fmtTaxa } from '@/lib/formatacao';
+import { ehMensal } from '@/lib/indices';
 
 /** Fonte oficial de cada indexador (CLAUDE.md, "Fontes de Dados"). */
 export const FONTE_INDICE: Record<string, string> = {
@@ -10,6 +11,12 @@ export const FONTE_INDICE: Record<string, string> = {
   IPCA: 'BCB SGS 433',
   IGPM: 'BCB SGS 28655',
   INCC: 'BCB SGS 192',
+  INPC: 'BCB SGS 188',
+  IPCA_E: 'BCB SGS 10764',
+  IPCA_15: 'BCB SGS 7478',
+  IGP_DI: 'BCB SGS 190',
+  IPC_FIPE: 'BCB SGS 193',
+  TR: 'BCB SGS 7811',
   SOFR: 'FRED · SOFR (NY Fed)',
   PREFIXADA: 'taxa informada pelo usuário',
 };
@@ -32,15 +39,15 @@ export function formulaDe(r: Pick<CalculationResult, 'thesisType' | 'indexType' 
 function formulaIndice(r: Pick<CalculationResult, 'indexType' | 'dayCountBasis'>, e?: EntradasFormula): string {
   const pct = e?.spreadMode === 'percentage' ? fmtTaxa(e.spreadValue) : null;
   const mais = e?.spreadMode === 'additive' ? fmtTaxa(e.spreadValue) : null;
+  if (ehMensal(r.indexType)) {
+    const base = r.dayCountBasis === 360 ? 360 : 365;
+    return `fator = Π (1 + índice_mês/100${pct ? ` × ${pct}` : ''})^(dias_usados/dias_do_mês)${mais ? ` × (1 + ${mais})^(dc/${base})` : ''}`;
+  }
   switch (r.indexType) {
     case 'CDI': case 'SELIC_META': case 'SELIC_OVER': {
       const dia = '(1 + taxa_a.a./100)^(1/252)';
       const comSpread = pct ? `1 + [${dia} − 1] × ${pct}` : mais ? `${dia} × (1 + ${mais})^(1/252)` : dia;
       return `fator_dia = ${comSpread}; fator = Π fator_dia`;
-    }
-    case 'IPCA': case 'IGPM': case 'INCC': {
-      const base = r.dayCountBasis === 360 ? 360 : 365;
-      return `fator = Π (1 + índice_mês/100${pct ? ` × ${pct}` : ''})^(dias_usados/dias_do_mês)${mais ? ` × (1 + ${mais})^(dc/${base})` : ''}`;
     }
     case 'SOFR':
       return `fator = Π (1 + ${pct ? `SOFR/100 × ${pct}` : mais ? `(SOFR/100 + ${mais})` : 'SOFR/100'} × n/360), n = dias corridos até a próxima publicação`;

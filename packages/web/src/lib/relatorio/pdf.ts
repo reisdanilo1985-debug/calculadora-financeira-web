@@ -137,10 +137,10 @@ export async function gerarPDF(rel: Relatorio, fontes: FontesPDF | null): Promis
   // ── Parâmetros e memorial, lado a lado ──
   let y = H + 10;
   const wCol = (larg() - 2 * M - 8) / 2;
-  const bloco = (titulo: string, itens: ParTexto[], x: number, fmtValor: string): number => {
-    rotulo(titulo, x, y, COR.ambarEscuro, 7);
-    traco(COR.linha); doc.line(x, y + 2, x + wCol, y + 2);
-    let yy = y + 6.5;
+  const bloco = (titulo: string, itens: ParTexto[], x: number, fmtValor: string, topo = y): number => {
+    rotulo(titulo, x, topo, COR.ambarEscuro, 7);
+    traco(COR.linha); doc.line(x, topo + 2, x + wCol, topo + 2);
+    let yy = topo + 6.5;
     for (const p of itens) {
       fonte('helvetica', 'normal', 7.5); tinta(COR.apagado);
       const rot = doc.splitTextToSize(textoPdf(p.rotulo), 27) as string[];
@@ -152,7 +152,12 @@ export async function gerarPDF(rel: Relatorio, fontes: FontesPDF | null): Promis
     }
     return yy;
   };
-  const y1 = bloco('Parâmetros', rel.parametros, M, mono);
+  let y1 = bloco('Parâmetros', rel.parametros, M, mono);
+  if (rel.resultadosNoPdf) {
+    const noTopo = new Set([rel.heroi.rotulo, ...rel.kpis.map(k => k.rotulo)]);
+    const demais = rel.resultados.filter(r => !noTopo.has(r.rotulo));
+    if (demais.length) y1 = bloco('Demais resultados', demais.map(r => ({ rotulo: r.rotulo, valor: textoIndicador(r, rel.moeda) })), M, mono, y1 + 5);
+  }
   const y2 = bloco('Memorial auditável', rel.memorial, M + wCol + 8, mono);
   y = Math.max(y1, y2) + 3;
 
@@ -292,7 +297,7 @@ export async function gerarPDF(rel: Relatorio, fontes: FontesPDF | null): Promis
       cheio(COR.ambar); doc.rect(0, 14, larg(), 0.5, 'F');
       marca(M, 5.2, 3.6); nomeMarca(M + 6, 8.2, 7.5);
       fonte('helvetica', 'normal', 7.5); tinta(COR.apagadoClaro);
-      escrever(`${rel.titulo}  |  ${rel.periodo}`, larg() - M, 8.2, { align: 'right' });
+      escrever([rel.titulo, rel.periodo].filter(Boolean).join('  |  '), larg() - M, 8.2, { align: 'right' });
     }
     traco(COR.linha); doc.line(M, alt() - 11, larg() - M, alt() - 11);
     fonte('helvetica', 'normal', 6.5); tinta(COR.apagado);

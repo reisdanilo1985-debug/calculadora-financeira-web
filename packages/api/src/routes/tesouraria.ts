@@ -2,7 +2,7 @@
  * Rotas de Tesouraria.
  *   GET  /api/tesouraria/premissas          → snapshot de premissas (escalares+curvas+proveniência)
  *   POST /api/tesouraria/premissas/refresh  → força reconstrução do snapshot
- *   POST /api/tesouraria/calc/:nome         → executa um dos 13 calculadores puros
+ *   POST /api/tesouraria/calc/:nome         → executa um calculador
  *
  * Convenção: taxas em FRAÇÃO decimal (0.144 = 14,40%), idêntica ao core.
  */
@@ -29,12 +29,13 @@ import {
   tbillYields,
   sofrSpreadEay,
   jurosConvencoes,
-  parseDataCivil,
 } from '@correcao/core';
 import { getPremissasSnapshot } from '../services/marketdata/snapshot';
 import { coordenarCarga } from '../services/BCBService';
 import { limitarOperacaoAdmin, requireAdmin } from '../middleware/adminAuth';
 import logger from '../middleware/logger';
+import { CALCULOS_CONTABEIS, SCHEMAS_CONTABEIS } from './calculosContabeis';
+import { dataFlexivel, inteiroNaFaixa, numeroFlexivel } from './validacao';
 
 export const tesourariaRouter = Router();
 
@@ -76,41 +77,6 @@ tesourariaRouter.post(
 
 // ─────────────────────────────── Validação (zod) ──────────────────────────────
 
-/** Aceita number ou string numérica (BR "1.234,56" ou "1234.56") e converte para number finito. */
-const numeroFlexivel = z
-  .union([z.number(), z.string()])
-  .transform((v, ctx) => {
-    const n = typeof v === 'number' ? v : Number(String(v).trim().replace(/\./g, '').replace(',', '.'));
-    if (!Number.isFinite(n)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'deve ser um número válido' });
-      return z.NEVER;
-    }
-    return n;
-  });
-
-/**
- * Data de entrada → DATA CIVIL (Date à meia-noite local), igual em qualquer fuso
- * de servidor (auditoria 2026-09-12, N02). `new Date('2026-03-01')` é meia-noite
- * UTC: num servidor em São Paulo virava 28/02 e o 30/360 contava 32 dias.
- *  - 'AAAA-MM-DD' / 'DD/MM/AAAA'  → a própria data;
- *  - datetime sem fuso            → a data escrita;
- *  - datetime com Z/deslocamento  → data civil do instante em America/Sao_Paulo.
- * Outros formatos (ex.: 'MM/DD/AAAA' lido em silêncio pelo Date) → 400.
- */
-const dataFlexivel = z
-  .union([z.string(), z.date()])
-  .transform((v, ctx) => {
-    const d = v instanceof Date ? v : parseDataCivil(v);
-    if (!d || isNaN(d.getTime())) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'data inválida (use AAAA-MM-DD ou DD/MM/AAAA)',
-      });
-      return z.NEVER;
-    }
-    return d;
-  });
-
 /**
  * Limites de domínio para calculadores com laço síncrono por período (duration,
  * amortização). Sem teto, n = 1.000.000 bloqueava o event loop por dezenas de
@@ -124,12 +90,6 @@ const MAX_PAGAMENTOS_ANO = 365;
 const MAX_DU_PRAZO = 25200;
 const MAX_DC_PRAZO = 36500;
 
-/** Inteiro em [min, max], aceitando o mesmo formato flexível de numeroFlexivel. */
-const inteiroNaFaixa = (min: number, max: number, descricao: string) => {
-  const msg = `deve ser um inteiro entre ${min} e ${max} (${descricao})`;
-  return numeroFlexivel.pipe(z.number().int(msg).min(min, msg).max(max, msg));
-};
-
 const fluxoSchema = z.object({
   date: dataFlexivel,
   amount: numeroFlexivel,
@@ -137,6 +97,7 @@ const fluxoSchema = z.object({
 
 /** Schemas por calculador — valida os campos numéricos/data que a rota manipula antes de repassar ao core. */
 const BODY_SCHEMAS: Record<string, z.ZodTypeAny> = {
+  ...SCHEMAS_CONTABEIS,
   conversor: z.object({
     iaa: numeroFlexivel,
     du: numeroFlexivel.optional(),
@@ -266,7 +227,8 @@ function parseFluxos(fluxos: { date: Date; amount: number }[]): { date: Date; am
 }
 
 /** Dispatcher: nome canônico → função do core, com adaptação de inputs. */
-const CALCULADORES: Record<string, (body: any) => unknown> = {
+const CALCULADORES: Record<string, (body: any) => unknown | Promise<unknown>> = {
+  ...CALCULOS_CONTABEIS,
   conversor: b => conversor(b),
   'cross-ccy': b => (b.modo === 'cdiParaMoeda' ? cdiToCrossCcy(b) : crossCcyToCdi(b)),
   'pre-cdi': b => (b.modo === 'cdiParaPre' ? cdiParaPre(b) : preParaCdi(b)),
@@ -292,7 +254,7 @@ const CALCULADORES: Record<string, (body: any) => unknown> = {
   },
 };
 
-tesourariaRouter.post('/calc/:nome', (req: Request, res: Response) => {
+tesourariaRouter.post('/calc/:nome', async (req: Request, res: Response) => {
   const nome = req.params.nome;
   const fn = CALCULADORES[nome];
   if (!fn) {
@@ -305,7 +267,7 @@ tesourariaRouter.post('/calc/:nome', (req: Request, res: Response) => {
   }
 
   try {
-    const result = fn(data);
+    const result = await fn(data);
     return res.json(result);
   } catch (error: any) {
     logger.warn(`[TESOURARIA] Erro em ${nome}: ${error.message}`);

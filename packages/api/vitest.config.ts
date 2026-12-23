@@ -8,5 +8,7 @@ export default defineConfig({
     testTimeout: 15000,
     hookTimeout: 15000,
     fileParallelism: false,
+    // better-sqlite3 é módulo nativo: em worker threads o processo às vezes cai com falha de segmentação (CI, código 139)
+    pool: 'forks',
   },
 });

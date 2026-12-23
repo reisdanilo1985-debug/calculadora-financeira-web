@@ -65,7 +65,8 @@ test.describe('Etapa 5: histórico', () => {
   test('persiste ao recarregar e não usa rede (IndexedDB local)', async ({ page }) => {
     await calcularPrice(page);
     // o salvamento é assíncrono (não atrasa o resultado): espera a gravação antes de recarregar
-    await expect(page.getByTestId('historico-contagem')).toHaveText('(1)');
+    // (com 15 s: no CI, desenhar as 360 parcelas às vezes segura a página por mais de 5 s)
+    await expect(page.getByTestId('historico-contagem')).toHaveText('(1)', { timeout: 15_000 });
     const externas: string[] = [];
     page.on('request', r => { if (!/localhost/.test(r.url()) && !r.url().startsWith('data:')) externas.push(r.url()); });
     await page.reload();
@@ -156,7 +157,7 @@ test.describe('Etapa 5: compartilhar', () => {
   });
 });
 
-const ABAS = ['calculadora', 'comparador', 'cambio', 'ptax', 'tesouraria', 'opcoes', 'wacc', 'aposentadoria', 'indices'];
+const ABAS = ['calculadora', 'comparador', 'cambio', 'ptax', 'tesouraria', 'contabil', 'opcoes', 'wacc', 'aposentadoria', 'indices'];
 test.describe('Etapa 5: nenhuma aba regride (390)', () => {
   for (const aba of ABAS) {
     test(`${aba}: sem overflow e sem erro de console`, async ({ page }) => {
