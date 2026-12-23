@@ -1,5 +1,5 @@
 import { useLevarAoResultado } from '@/hooks/useLevarAoResultado';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { mensagemErro } from '@/lib/erros';
 import { Landmark, Scale, RefreshCw, CheckCircle2, AlertTriangle, Calculator } from 'lucide-react';
 import {
@@ -50,9 +50,13 @@ export function TesourariaPanel({ area = 'tesouraria' }: { area?: AreaCalculo })
   const usaPremissas = area === 'tesouraria';
 
   // Limpa o resultado ao trocar de calculador (evita veredito órfão na tela).
+  // Resposta que chega depois da troca é descartada: ela é do cálculo anterior.
+  const pedido = useRef(0);
   useEffect(() => {
+    pedido.current++;
     setResult(null);
     setError(null);
+    setCalcLoading(false);
   }, [selected]);
 
   useEffect(() => {
@@ -88,16 +92,19 @@ export function TesourariaPanel({ area = 'tesouraria' }: { area?: AreaCalculo })
   };
 
   const handleSubmit = async (body: Record<string, any>, valores: Record<string, any>) => {
+    const meu = ++pedido.current;
     setCalcLoading(true);
     setError(null);
     try {
       const data = await runTesourariaCalc(selected, body);
+      if (meu !== pedido.current) return;
       setResult({ body, valores, data });
     } catch (err: any) {
+      if (meu !== pedido.current) return;
       setError(mensagemErro(err, 'Erro no cálculo. Revise os parâmetros — taxas em %, prazos em dias.'));
       setResult(null);
     } finally {
-      setCalcLoading(false);
+      if (meu === pedido.current) setCalcLoading(false);
     }
   };
 
