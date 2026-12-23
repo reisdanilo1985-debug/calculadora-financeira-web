@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { enterCalcula } from '@/lib/enterCalcula';
 import { Plus, Trash2, BarChart3, RefreshCw } from 'lucide-react';
 import { CompareRequest, CompareScenarioInput, runComparison, CompareResult } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -157,6 +158,9 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
   const [premisesModal, setPremisesModal] = useState(false);
   const [pendingPremises, setPendingPremises] = useState<ScenarioPremisesInfo[]>([]);
 
+  // Mexeu nas entradas: o erro anterior deixa de valer
+  React.useEffect(() => { setError(null); }, [initialAmount, startDate, endDate, scenarios]);
+
   const scenarioColorMap = Object.fromEntries(scenarios.map((s, idx) => [s.label, SCENARIO_COLORS[idx]]));
 
   const addScenario = () => {
@@ -283,7 +287,7 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
           Comparador de Cenários
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-5" onKeyDown={enterCalcula(() => { if (!loading && !premisesModal) void handleSubmit(); })}>
 
         {/* Parâmetros base */}
         <div className="space-y-3 pb-4 border-b border-white/5">

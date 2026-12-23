@@ -1,4 +1,4 @@
-import { fmtTaxa } from '@/lib/formatacao';
+import { fmtNum, fmtTaxa } from '@/lib/formatacao';
 import React, { useState } from 'react';
 import { AlertTriangle, Plus, Trash2, Copy } from 'lucide-react';
 import {
@@ -102,7 +102,7 @@ export function FuturePremisesModal({
                 Replicar último índice disponível
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Usar <span className="font-semibold text-primary">{lastAvailableRate}{rateUnit}</span>
+                Usar <span className="font-semibold text-primary">{fmtNum(lastAvailableRate!)}{rateUnit}</span>
                 {lastAvailableDate && (
                   <> de {formatDate(new Date(lastAvailableDate))}</>
                 )}

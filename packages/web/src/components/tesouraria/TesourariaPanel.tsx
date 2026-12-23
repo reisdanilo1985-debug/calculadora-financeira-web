@@ -1,3 +1,4 @@
+import { useLevarAoResultado } from '@/hooks/useLevarAoResultado';
 import React, { useEffect, useState } from 'react';
 import { mensagemErro } from '@/lib/erros';
 import { Landmark, RefreshCw, CheckCircle2, AlertTriangle, Calculator } from 'lucide-react';
@@ -37,6 +38,7 @@ export function TesourariaPanel() {
   const [selected, setSelected] = useState<string>('conversor');
   /** Resultado + corpo enviado (o veredito precisa dos inputs). */
   const [result, setResult] = useState<{ body: any; data: any } | null>(null);
+  const resultadoRef = useLevarAoResultado<HTMLDivElement>(result);
   const [calcLoading, setCalcLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -130,7 +132,7 @@ export function TesourariaPanel() {
             <p className="text-xs text-muted-foreground">{calc.descricao}</p>
           </div>
 
-          <TesourariaForm calc={calc} snapshot={snapshot} loading={calcLoading} onSubmit={handleSubmit} />
+          <TesourariaForm calc={calc} snapshot={snapshot} loading={calcLoading} onSubmit={handleSubmit} onEditar={() => setError(null)} />
         </div>
       </aside>
 
@@ -200,7 +202,7 @@ export function TesourariaPanel() {
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">{snapLoading ? 'Carregando premissas…' : 'Premissas indisponíveis (usando seeds).'}</p>
+              <p className="text-sm text-muted-foreground">{snapLoading ? 'Carregando premissas…' : 'Premissas indisponíveis: digite as taxas.'}</p>
             )}
             {snapshot && (
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -213,18 +215,18 @@ export function TesourariaPanel() {
                   return (
                     <span key={key} className={`flex items-center gap-1 ${live ? 'text-primary' : 'text-amber-400'}`} title={datasNoTextoBR(prov?.fonte ?? '')}>
                       {live ? <CheckCircle2 className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
-                      {label} {n ? `(${n} vért.)` : ''} · {datasNoTextoBR(prov?.fonte ?? 'seed')}
+                      {label} {n ? `(${n} vért.)` : ''} · {!prov || prov.fonte.includes('(seed)') ? 'valor fixo do sistema' : datasNoTextoBR(prov.fonte).replace(' (LKG)', ', último valor disponível')}
                     </span>
                   );
                 })}
-                <span className="text-muted-foreground">Cupom cambial / UST: seed manual.</span>
+                <span className="flex items-center gap-1 text-amber-400"><AlertTriangle className="h-3 w-3" aria-hidden="true" /> Cupom cambial: valor fixo do sistema, não é cotação do dia</span>
               </div>
             )}
           </CardContent>
         </Card>
 
         {/* Resultado */}
-        <Card className="glass-card">
+        <Card ref={resultadoRef} className="glass-card scroll-mt-28">
           <CardHeader className="pb-3 border-b border-white/5">
             <CardTitle className="text-sm font-semibold flex items-center gap-2 text-muted-foreground tracking-wide">
               <Calculator className="h-4 w-4 text-primary" />

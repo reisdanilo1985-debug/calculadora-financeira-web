@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Wand2, Pencil } from 'lucide-react';
+import { enterCalcula } from '@/lib/enterCalcula';
+import { AlertTriangle, Wand2, Pencil } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,7 @@ import {
 } from '@/components/ui/select';
 import { PremissasSnapshot } from '@/lib/api';
 import { formatarNumeroPtBr } from '@/lib/numeroPtBr';
-import { CalcDef, FieldDef, erroCampo, erroValorFluxo } from './calcConfig';
+import { CalcDef, FieldDef, erroCampo, erroValorFluxo, origemPremissa } from './calcConfig';
 
 /**
  * Estado do campo → texto exibido. Números (defaults, premissas) saem em pt-BR
@@ -29,6 +30,8 @@ interface Props {
   snapshot: PremissasSnapshot | null;
   loading: boolean;
   onSubmit: (body: Record<string, any>) => void;
+  /** Entradas mudaram: o erro anterior deixa de valer. */
+  onEditar?: () => void;
 }
 
 function initialValues(calc: CalcDef): Record<string, any> {
@@ -46,7 +49,7 @@ function initialAuto(calc: CalcDef): Record<string, boolean> {
   return a;
 }
 
-export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
+export function TesourariaForm({ calc, snapshot, loading, onSubmit, onEditar }: Props) {
   const [values, setValues] = useState<Record<string, any>>(() => initialValues(calc));
   const [auto, setAuto] = useState<Record<string, boolean>>(() => initialAuto(calc));
   /** Campos que já perderam o foco (o erro só aparece depois disso ou ao calcular). */
@@ -61,14 +64,14 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
     setTentouEnviar(false);
   }, [calc.nome]);
 
-  const setVal = (key: string, val: any) => setValues(prev => ({ ...prev, [key]: val }));
+  const setVal = (key: string, val: any) => { onEditar?.(); setValues(prev => ({ ...prev, [key]: val })); };
   const tocar = (key: string) => setTocados(prev => (prev[key] ? prev : { ...prev, [key]: true }));
 
   /** Valor a exibir num campo (considera auto-fill da premissa). */
   const displayVal = (f: FieldDef): any => {
     if (f.premise && auto[f.key] && snapshot) {
       const p = f.premise(snapshot, values);
-      if (p != null && isFinite(p)) return Number(p.toFixed(6));
+      if (p != null && isFinite(p)) return Number(p.toFixed(4)); // só a exibição; a conta usa o valor inteiro
     }
     return values[f.key];
   };
@@ -134,7 +137,7 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" onKeyDown={enterCalcula(() => { if (!loading) handleSubmit(); })}>
       {visibleFields.map(f => (
         <div key={f.key} className="space-y-1.5">
           <div className="flex items-center justify-between">
@@ -200,6 +203,15 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
               placeholder={f.help}
             />
           )}
+          {f.premise && auto[f.key] && (() => {
+            const o = origemPremissa(f, snapshot, values);
+            return o && (
+              <p data-origem={o.fixo ? 'fixo' : 'cotacao'} className={`text-xs flex items-start gap-1 ${o.fixo ? 'text-amber-400' : 'text-muted-foreground'}`}>
+                {o.fixo && <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5 mt-px shrink-0" />}
+                <span>{o.texto}</span>
+              </p>
+            );
+          })()}
           {f.kind !== 'flows' && erroVisivel(f.key) && (
             <p id={`tes-${f.key}-erro`} className="text-xs text-erro">{erroVisivel(f.key)}</p>
           )}

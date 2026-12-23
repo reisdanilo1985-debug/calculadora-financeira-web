@@ -1,4 +1,4 @@
-import { fmtTaxa } from '@/lib/formatacao';
+import { fmtNum, fmtTaxa } from '@/lib/formatacao';
 import React, { useState } from 'react';
 import { AlertTriangle, Plus, Trash2, Copy } from 'lucide-react';
 import {
@@ -76,7 +76,7 @@ function ScenarioPremisesSection({ info, calcEndDate, onUpdate }: ScenarioPremis
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-foreground">Replicar último índice disponível</p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Usar <span className="font-semibold text-primary">{info.lastAvailableRate}{rateUnit}</span>
+              Usar <span className="font-semibold text-primary">{fmtNum(info.lastAvailableRate!)}{rateUnit}</span>
               {info.lastAvailableDate && <> de {formatDate(new Date(info.lastAvailableDate))}</>}
               {' '}para todo o período restante
             </p>

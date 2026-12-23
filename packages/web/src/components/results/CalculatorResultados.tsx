@@ -2,6 +2,7 @@ import React from 'react';
 import { BarChart3 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ResultsSummary } from '@/components/results/ResultsSummary';
+import { ConferirBacen } from '@/components/results/ConferirBacen';
 import { GraficoLazy } from '@/components/results/GraficoLazy';
 import { MemoryTable } from '@/components/results/MemoryTable';
 import { LinhaAcoes } from '@/components/ui/linha-acoes';
@@ -27,7 +28,8 @@ export default function CalculatorResultados({ result, calculadoEm, snapshot, ac
   const quando = React.useMemo(() => calculadoEm ?? new Date(), [calculadoEm]);
   return (
     <>
-      <ResultsSummary result={result} />
+      <ResultsSummary result={result} snapshot={snapshot} />
+      <ConferirBacen result={result} snapshot={snapshot} />
       {acoes}
       <Panel titulo="Memorial auditável" data-memorial>
         <dl className="memorial num">

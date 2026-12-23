@@ -3,21 +3,20 @@ import { TrendingUp } from 'lucide-react';
 import { useInView } from '@/hooks/useInView';
 
 /** Pontos do mini-gráfico de evolução (SVG puro, sem dependências). */
-const CHART_POINTS = '0,58 40,55 80,50 120,52 160,44 200,40 240,36 280,30 320,26 360,18 400,12';
+const CHART_POINTS = '0,58 50,52.6 100,47.1 150,41.5 200,35.7 250,29.9 300,24 350,18 400,12';
 
-const TICKER_ITEMS = [
-  { label: 'CDI', value: '14,90%', up: true },
-  { label: 'IPCA 12M', value: '5,32%', up: false },
-  { label: 'USD/BRL', value: '5,43', up: true },
-  { label: 'SELIC', value: '15,00%', up: true },
-  { label: 'IGP-M', value: '4,11%', up: false },
+/** Exemplo real: R$ 1 milhão a 100% do CDI. Fator e saldo final conferem com a Calculadora do Cidadão do Bacen. */
+const RESUMO = [
+  { label: 'Índice', value: '100% do CDI' },
+  { label: 'Período', value: '02/01/2025 a 02/01/2026' },
+  { label: 'Fator', value: '1,14324227' },
 ];
 
 const MEMORY_ROWS = [
-  { date: '02/01/2025', rate: '11,15', factor: '1,00041956', balance: 'R$ 1.000.419,56' },
-  { date: '03/01/2025', rate: '11,15', factor: '1,00083930', balance: 'R$ 1.000.839,30' },
-  { date: '06/01/2025', rate: '11,15', factor: '1,00125921', balance: 'R$ 1.001.259,21' },
-  { date: '07/01/2025', rate: '11,15', factor: '1,00167930', balance: 'R$ 1.001.679,30' },
+  { date: '02/01/2025', rate: '12,15', balance: 'R$ 1.000.455,13' },
+  { date: '03/01/2025', rate: '12,15', balance: 'R$ 1.000.910,47' },
+  { date: '06/01/2025', rate: '12,15', balance: 'R$ 1.001.366,01' },
+  { date: '07/01/2025', rate: '12,15', balance: 'R$ 1.001.821,76' },
 ];
 
 /**
@@ -41,13 +40,13 @@ export function TerminalPreview() {
             </span>
           </div>
 
-          {/* Ticker estático */}
+          {/* Resumo do exemplo */}
           {/* flex-wrap: no celular os índices descem para a linha de baixo em vez de serem recortados */}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 bg-black/20 border-b border-white/5 whitespace-nowrap">
-            {TICKER_ITEMS.map(t => (
+            {RESUMO.map(t => (
               <span key={t.label} className="inline-flex items-center gap-1.5 text-xs font-mono tabular-nums shrink-0">
                 <span className="text-muted-foreground">{t.label}</span>
-                <span className={t.up ? 'text-emerald-400' : 'text-rose-400'}>{t.value}</span>
+                <span className="text-foreground">{t.value}</span>
               </span>
             ))}
           </div>
@@ -74,7 +73,7 @@ export function TerminalPreview() {
               </svg>
               <div className="flex items-baseline justify-between mt-3">
                 <span className="text-xs text-muted-foreground font-mono">R$ 1.000.000,00</span>
-                <span className="text-sm font-bold text-emerald-400 font-mono tabular-nums">R$ 1.149.033,17</span>
+                <span className="text-sm font-bold text-emerald-400 font-mono tabular-nums">R$ 1.143.242,27</span>
               </div>
             </div>
 

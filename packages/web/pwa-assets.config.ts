@@ -10,10 +10,10 @@ export default defineConfig({
   headLinkOptions: { preset: '2023' },
   preset: {
     ...minimal2023Preset,
-    // Maskable: fundo navy sólido e padding para o símbolo ficar na zona segura (80% central)
-    maskable: { sizes: [512], padding: 0.3, resizeOptions: { background: '#0b1326' } },
+    // Maskable: fundo grafite sólido e padding para o símbolo ficar na zona segura (80% central)
+    maskable: { sizes: [512], padding: 0.3, resizeOptions: { background: '#0a0c0d' } },
     // iOS não aceita transparência no ícone da tela inicial
-    apple: { sizes: [180], padding: 0.3, resizeOptions: { background: '#0b1326' } },
+    apple: { sizes: [180], padding: 0.3, resizeOptions: { background: '#0a0c0d' } },
   },
   images: ['public/icon.svg'],
 });

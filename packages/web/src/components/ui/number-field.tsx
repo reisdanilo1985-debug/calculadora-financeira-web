@@ -57,6 +57,18 @@ export const NumberField = React.forwardRef<HTMLInputElement, NumberFieldProps>(
   const idAuto = React.useId();
   const idErro = `${id ?? idAuto}-erro`;
 
+  // Ao entrar no campo, seleciona tudo: digitar substitui o valor em vez de juntar números.
+  // Depois da troca do texto formatado pelo editável (o React reposiciona o cursor no fim).
+  const campo = React.useRef<HTMLInputElement | null>(null);
+  const selecionar = React.useRef(false);
+  /** O foco veio de um clique: o soltar do mouse não pode desfazer a seleção. */
+  const viaMouse = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (!focado || !selecionar.current) return;
+    selecionar.current = false;
+    if (campo.current?.value) campo.current.select();
+  }, [focado]);
+
   const leitura = lerCampo(rascunho, cfg);
   const lido = leitura.tipo === 'ok' ? leitura.valor : undefined;
 
@@ -86,7 +98,11 @@ export const NumberField = React.forwardRef<HTMLInputElement, NumberFieldProps>(
     <div className={cn('min-w-0', wrapperClassName)}>
       <Input
         {...resto}
-        ref={ref}
+        ref={(el) => {
+          campo.current = el;
+          if (typeof ref === 'function') ref(el);
+          else if (ref) ref.current = el;
+        }}
         id={id}
         type="text"
         inputMode={tipo === 'inteiro' ? (negativo ? 'text' : 'numeric') : negativo ? 'text' : 'decimal'}
@@ -99,7 +115,16 @@ export const NumberField = React.forwardRef<HTMLInputElement, NumberFieldProps>(
         className={cn('text-base', mostrarErro && 'border-erro-borda', className)}
         onFocus={(e) => {
           setFocado(true);
+          selecionar.current = true;
           onFocus?.(e);
+        }}
+        onMouseDown={(e) => {
+          viaMouse.current = !focado;
+          resto.onMouseDown?.(e);
+        }}
+        onMouseUp={(e) => {
+          if (viaMouse.current) { viaMouse.current = false; e.preventDefault(); }
+          resto.onMouseUp?.(e);
         }}
         onChange={(e) => {
           const texto = e.target.value;
@@ -109,6 +134,7 @@ export const NumberField = React.forwardRef<HTMLInputElement, NumberFieldProps>(
         }}
         onBlur={(e) => {
           setFocado(false);
+          viaMouse.current = false;
           setTocado(true);
           onBlur?.(e);
         }}

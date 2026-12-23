@@ -1,3 +1,4 @@
+import { useLevarAoResultado } from '@/hooks/useLevarAoResultado';
 import React, { useState } from 'react';
 import { mensagemErro } from '@/lib/erros';
 import { WaccForm } from './WaccForm';
@@ -31,6 +32,7 @@ import {
 export function WaccPanel() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<WaccResultType | null>(null);
+  const resultadoRef = useLevarAoResultado(result);
   const [lastRequest, setLastRequest] = useState<WaccRequest | null>(null);
   const [activeSubTab, setActiveSubTab] = useState('resultado');
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +66,7 @@ export function WaccPanel() {
       </aside>
 
       {/* ── Main: Resultados e Memorial ── */}
-      <section className="overflow-y-auto bg-transparent relative p-6">
+      <section ref={resultadoRef} className="scroll-mt-28 overflow-y-auto bg-transparent relative p-6">
         {error && (
           <div role="alert" className="mb-4 p-3 rounded-lg border border-destructive/20 bg-destructive/10 text-erro text-sm">
             {error}
@@ -103,7 +105,7 @@ export function WaccPanel() {
             </Tabs>
           </div>
         ) : (
-          <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
+          <div data-vazio className="h-full hidden lg:flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
             <div className="rounded-full bg-primary/10 border border-primary/20 p-6">
               <Calculator className="h-12 w-12 text-primary" />
             </div>
