@@ -107,6 +107,14 @@ describe('POST /api/wacc/calcular', () => {
     expect(res.body.error).toBeDefined();
   });
 
+  it('retorna 400 com dívida e sem Market Cap (D/E infinito), em vez de WACC vazio', async () => {
+    const res = await request(app)
+      .post('/api/wacc/calcular')
+      .send({ ...payloadValido, marketCap: 0, dividaBruta: 1000 });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain('Market Cap');
+  });
+
   it('retorna 400 quando aliquotaIR está fora do intervalo [0, 100]', async () => {
     const res = await request(app)
       .post('/api/wacc/calcular')

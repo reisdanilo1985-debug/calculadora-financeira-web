@@ -12,11 +12,13 @@ import { fmtTaxa } from '@/lib/formatacao';
 interface MemoryTableProps {
   rows: CalculationMemoryRow[];
   indexType: string;
+  /** Moeda do resultado: a SOFR é em dólar. */
+  currency?: string;
 }
 
 const isMonthly = (indexType: string) => ['IPCA', 'IGPM', 'INCC'].includes(indexType);
 
-export function MemoryTable({ rows, indexType }: MemoryTableProps) {
+export function MemoryTable({ rows, indexType, currency = 'BRL' }: MemoryTableProps) {
   const [pageSize, setPageSize] = useState(25);
   const monthly = isMonthly(indexType);
 
@@ -63,10 +65,10 @@ export function MemoryTable({ rows, indexType }: MemoryTableProps) {
     },
     {
       accessorKey: 'balance',
-      header: 'Saldo (R$)',
+      header: currency === 'USD' ? 'Saldo (US$)' : 'Saldo (R$)',
       cell: ({ getValue }) => (
         <span className="font-mono text-xs text-right block font-medium">
-          {formatCurrency(getValue() as number)}
+          {formatCurrency(getValue() as number, currency)}
         </span>
       ),
       size: 130,
@@ -79,7 +81,7 @@ export function MemoryTable({ rows, indexType }: MemoryTableProps) {
         if (!v) return <span className="text-muted-foreground text-xs">—</span>;
         return (
           <span className="font-mono text-xs text-right block text-primary">
-            {formatCurrency(v)}
+            {formatCurrency(v, currency)}
           </span>
         );
       },
@@ -95,7 +97,7 @@ export function MemoryTable({ rows, indexType }: MemoryTableProps) {
       },
       size: 160,
     },
-  ], [monthly]);
+  ], [monthly, currency]);
 
   const table = useReactTable({
     data: rows,

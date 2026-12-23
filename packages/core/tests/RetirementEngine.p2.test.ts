@@ -322,3 +322,17 @@ describe('E05 — Monte Carlo com semente, mediana por ano e esgotamento sobre t
     expect(nan.numeroSimulacoes).toBe(1000);
   });
 });
+
+describe('Gasto com saúde sem o crescimento de 3% a.a.', () => {
+  it('desmarcar "+3% a.a." mantém o gasto no plano, corrigido só pelo IPCA', () => {
+    const gastos = (incluirInflacaoMedica: boolean) =>
+      simularAposentadoria(R({ gastoMensalDesejado: 10000, gastoMensalSaude: 2000, incluirInflacaoMedica, numeroSimulacoes: 10 }))
+        .projecaoAnualP50.map(l => l.gastoAno);
+    const sem = gastos(false);
+    const com = gastos(true);
+    // Aos 65 anos o gasto geral cai 10% (10.000 → 9.000); a saúde entra inteira.
+    expect(sem[0]).toBeCloseTo(12 * (9000 + 2000), 6);
+    expect(sem[5]).toBeCloseTo(sem[0], 6);
+    expect(com[5] - sem[5]).toBeCloseTo(24000 * (1.03 ** 5 - 1), 6);
+  });
+});

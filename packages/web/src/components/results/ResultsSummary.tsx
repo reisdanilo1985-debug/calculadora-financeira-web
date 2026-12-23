@@ -379,11 +379,11 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
             <StatCard
               icon={Calendar}
               label={result.totalAmortized > 0 ? 'Ganho / Amortizado' : 'Ganho Bruto'}
-              value={formatCurrency(gain)}
+              value={formatCurrency(gain, result.currency)}
               sub={result.totalAmortized > 0 || totalContributed > 0
                 ? [
-                    result.totalAmortized > 0 ? `Amortizado: ${formatCurrency(result.totalAmortized)}` : '',
-                    totalContributed > 0 ? `Aportado: ${formatCurrency(totalContributed)}` : '',
+                    result.totalAmortized > 0 ? `Amortizado: ${formatCurrency(result.totalAmortized, result.currency)}` : '',
+                    totalContributed > 0 ? `Aportado: ${formatCurrency(totalContributed, result.currency)}` : '',
                   ].filter(Boolean).join(' · ')
                 : undefined}
               valueColor={gainColor}
@@ -403,10 +403,10 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
       {result.gracePeriodInfo && (
         <div className="flex flex-wrap gap-4 px-1 text-xs text-orange-400">
           {result.gracePeriodInfo.deferredInterest > 0 && (
-            <span>Juros diferidos na carência: <strong>{formatCurrency(result.gracePeriodInfo.deferredInterest)}</strong></span>
+            <span>Juros diferidos na carência: <strong>{formatCurrency(result.gracePeriodInfo.deferredInterest, result.currency)}</strong></span>
           )}
           {result.gracePeriodInfo.interestPayments > 0 && (
-            <span>Juros pagos na carência: <strong>{formatCurrency(result.gracePeriodInfo.interestPayments)}</strong></span>
+            <span>Juros pagos na carência: <strong>{formatCurrency(result.gracePeriodInfo.interestPayments, result.currency)}</strong></span>
           )}
         </div>
       )}

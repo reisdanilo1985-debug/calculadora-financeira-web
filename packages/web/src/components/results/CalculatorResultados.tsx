@@ -63,7 +63,7 @@ export default function CalculatorResultados({ result, calculadoEm, snapshot, ac
             <LinhaAcoes titulo={<CardTitle className="lbl">Memória de Cálculo</CardTitle>} acoes={!obsoleto && <ExportButtons result={result} snapshot={snapshot} calculadoEm={quando} />} />
           </CardHeader>
           <CardContent className="p-4 pt-3">
-            <MemoryTable rows={result.memoryRows} indexType={result.indexType} />
+            <MemoryTable rows={result.memoryRows} indexType={result.indexType} currency={result.currency} />
           </CardContent>
         </Card>
       )}
