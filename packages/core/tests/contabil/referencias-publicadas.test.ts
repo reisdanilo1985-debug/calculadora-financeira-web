@@ -181,9 +181,15 @@ describe('Arrendamento (CPC 06)', () => {
     const r = arrendamento({ parcela: 50000, periodos: 10, porAno: 1, taxaAa: 0.05, pagamento: 'inicio', custosDiretos: 20000, incentivos: 5000 });
     expect(Math.round(r.passivoInicial)).toBe(355391);
     expect(Math.round(r.direitoDeUso)).toBe(420391);
-    expect(r.tabela.slice(0, 6).map(l => Math.round(l.juros))).toEqual([17770, 16158, 14466, 12689, 10824, 8865]); // a norma arredonda o saldo a cada ano: 10.823 e 227.297 no 5º
-    expect(r.tabela.slice(0, 6).map(l => Math.round(l.passivoFinal))).toEqual([373161, 339319, 303785, 266474, 227298, 186162]);
-    expect(r.tabela.slice(0, 6).map(l => Math.round(l.direitoDeUsoFinal))).toEqual([378352, 336313, 294274, 252235, 210196, 168157]);
+    // A norma arredonda os saldos em unidades a cada ano: a tabela dela pode diferir em 1.
+    const norma = {
+      juros: [17770, 16158, 14466, 12689, 10823, 8865],
+      passivoFinal: [373161, 339319, 303785, 266474, 227297, 186162],
+      direitoDeUsoFinal: [378352, 336313, 294274, 252235, 210196, 168157],
+    };
+    for (const [coluna, valores] of Object.entries(norma)) {
+      valores.forEach((v, k) => expect(Math.abs(r.tabela[k][coluna as keyof typeof norma] - v), `${coluna}, ano ${k + 1}`).toBeLessThanOrEqual(1));
+    }
     expect(r.tabela.at(-1)).toMatchObject({ passivoFinal: 0, direitoDeUsoFinal: 0 });
   });
   it('postecipado: juros + passivo inicial = pagamentos; circulante + não circulante = passivo', () => {
