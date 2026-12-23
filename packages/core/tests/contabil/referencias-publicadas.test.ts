@@ -209,6 +209,20 @@ describe('Arrendamento (CPC 06)', () => {
     expect(r.passivoCirculante + r.passivoNaoCirculante).toBeCloseTo(r.passivoInicial, 2);
     expect(r.passivoNaoCirculante).toBe(r.tabela[11].passivoFinal);
   });
+  it('antecipado: o circulante inclui a parcela que vence em 12 meses e nunca fica negativo', () => {
+    // Exemplo 13 da IFRS 16: depois da 2ª parcela restam 8, e o valor presente delas no ano 1 é 323.160,64.
+    const anual = arrendamento({ parcela: 50000, periodos: 10, porAno: 1, taxaAa: 0.05, pagamento: 'inicio' });
+    expect(anual.passivoNaoCirculante).toBeCloseTo((50000 * (1 - 1.05 ** -8)) / 0.05, 2);
+    expect(anual.passivoCirculante).toBeCloseTo(355391.08 - 323160.64, 2);
+    for (const [periodos, porAno] of [[1, 1], [2, 1], [3, 1], [12, 12], [13, 12], [14, 12], [36, 12], [8, 4]]) {
+      const r = arrendamento({ parcela: 1000, periodos, porAno, taxaAa: 0.13, pagamento: 'inicio' });
+      const i = 1.13 ** (1 / porAno) - 1;
+      const restantes = Math.max(0, periodos - 1 - porAno);
+      expect(r.passivoNaoCirculante, `${periodos}/${porAno}`).toBeCloseTo((1000 * (1 - (1 + i) ** -restantes)) / i, 2);
+      expect(r.passivoCirculante, `${periodos}/${porAno}`).toBeGreaterThanOrEqual(0);
+      expect(r.passivoCirculante + r.passivoNaoCirculante).toBeCloseTo(r.passivoInicial, 2);
+    }
+  });
 });
 
 describe('Poupança', () => {
