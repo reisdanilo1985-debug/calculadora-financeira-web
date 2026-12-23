@@ -63,15 +63,20 @@ async function extrairPtax(page: Page) {
 async function tesouraria(page: Page, titulo: string) {
   await page.locator('#tes-calculo').click();
   await page.getByRole('option', { name: titulo, exact: true }).click();
+  // Preço em reais pede o VNA do dia, que não tem valor inicial.
+  const vna = page.getByLabel(/VNA na liquidação/);
+  if (await vna.count()) await vna.fill('4.700,12');
   await page.getByRole('button', { name: 'Calcular', exact: true }).click();
   // resultado ou mensagem de erro do cálculo: ambos são estados reais da tela
   await expect(page.locator('main [role=alert], main .animate-fade-in').first()).toBeVisible({ timeout: 15_000 });
 }
 
-/** Cálculos da Tesouraria declarados em calcConfig.ts (nome → título), lidos do código. */
-export function calculosTesouraria(): { nome: string; titulo: string }[] {
-  const src = ler('components/tesouraria/calcConfig.ts');
-  return [...src.matchAll(/nome:\s*'([^']+)',\s*\n\s*titulo:\s*'([^']+)'/g)].map((m) => ({ nome: m[1], titulo: m[2] }));
+/** Cálculos declarados em calcConfig.ts e calcContabil.ts (nome → título e aba), lidos do código. */
+export function calculosTesouraria(): { nome: string; titulo: string; aba: 'tesouraria' | 'contabil' }[] {
+  const listar = (src: string, aba: 'tesouraria' | 'contabil') =>
+    [...src.matchAll(/nome:\s*'([^']+)',\s*\n\s*titulo:\s*'([^']+)'/g)].map((m) => ({ nome: m[1], titulo: m[2], aba }));
+  const [contabil, credito] = ler('components/tesouraria/calcContabil.ts').split('export const CALCULADORES_CREDITO');
+  return [...listar(ler('components/tesouraria/calcConfig.ts'), 'tesouraria'), ...listar(credito, 'tesouraria'), ...listar(contabil, 'contabil')];
 }
 
 const MOBILE: Grupo[] = ['celular'];
@@ -131,8 +136,9 @@ export const TELAS: Tela[] = [
 
   // ── Tesouraria ──
   { id: 'tesouraria-vazio', aba: 'tesouraria', descricao: 'Tesouraria, estado vazio' },
-  ...calculosTesouraria().map(({ nome, titulo }): Tela => ({
-    id: `tesouraria-${nome}`, aba: 'tesouraria', descricao: `Tesouraria · ${titulo} (resultado)`, preparar: (p) => tesouraria(p, titulo),
+  { id: 'contabil-vazio', aba: 'contabil', descricao: 'Contábil e débitos, estado vazio' },
+  ...calculosTesouraria().map(({ nome, titulo, aba }): Tela => ({
+    id: `tesouraria-${nome}`, aba, descricao: `${aba === 'contabil' ? 'Contábil' : 'Tesouraria'} · ${titulo} (resultado)`, preparar: (p) => tesouraria(p, titulo),
   })),
 
   // ── 12C ──

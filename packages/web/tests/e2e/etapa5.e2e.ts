@@ -156,7 +156,7 @@ test.describe('Etapa 5: compartilhar', () => {
   });
 });
 
-const ABAS = ['calculadora', 'comparador', 'cambio', 'ptax', 'tesouraria', 'opcoes', 'wacc', 'aposentadoria', 'indices'];
+const ABAS = ['calculadora', 'comparador', 'cambio', 'ptax', 'tesouraria', 'contabil', 'opcoes', 'wacc', 'aposentadoria', 'indices'];
 test.describe('Etapa 5: nenhuma aba regride (390)', () => {
   for (const aba of ABAS) {
     test(`${aba}: sem overflow e sem erro de console`, async ({ page }) => {
