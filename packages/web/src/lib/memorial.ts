@@ -17,7 +17,7 @@ export const FONTE_INDICE: Record<string, string> = {
 export interface LinhaMemorial { rotulo: string; valor: string }
 
 /** Entradas que entram na conta e não vêm no resultado da API. */
-export type EntradasFormula = Pick<FormSnapshot, 'spreadMode' | 'spreadValue' | 'interestRate' | 'interestRateMode' | 'interestType' | 'gracePeriodType' | 'gracePeriodEndDate'>;
+export type EntradasFormula = Pick<FormSnapshot, 'spreadMode' | 'spreadValue' | 'interestRate' | 'interestRateMode' | 'interestType' | 'simpleInterestBase' | 'gracePeriodType' | 'gracePeriodEndDate'>;
 
 /**
  * Fórmula do fator por tese/indexador/base, com o percentual do índice, o spread e os juros informados:
@@ -57,14 +57,14 @@ function formulaJuros(r: Pick<CalculationResult, 'thesisType' | 'dayCountBasis'>
   // Taxa ao mês é convertida para a taxa anual equivalente antes do cálculo
   const anual = e.interestRateMode === 'am' ? (Math.pow(1 + e.interestRate / 100, 12) - 1) * 100 : e.interestRate;
   return e.interestType === 'SIMPLES'
-    ? `saldo = principal corrigido + principal × ${fmtTaxa(anual)} × ${t}`
+    ? `saldo = principal corrigido + principal${e.simpleInterestBase === 'CORRIGIDO' ? ' corrigido' : ''} × ${fmtTaxa(anual)} × ${t}`
     : `saldo = principal corrigido × (1 + ${fmtTaxa(anual)})^(${t})`;
 }
 
 function formulaCarencia(r: Pick<CalculationResult, 'thesisType'>, e?: EntradasFormula): string {
   if (r.thesisType !== 'CORRECAO_COM_CARENCIA' || !e?.gracePeriodEndDate || !'BC'.includes(e.gracePeriodType)) return '';
   const fim = e.gracePeriodEndDate.split('-').reverse().join('/');
-  return `saldo parado até ${fim}, com os juros da carência ${e.gracePeriodType === 'B' ? 'diferidos' : 'pagos'} à parte`;
+  return `saldo parado até ${fim}, com os juros da carência ${e.gracePeriodType === 'B' ? 'diferidos, sem render e fora do valor final' : 'pagos à parte'}`;
 }
 
 /** Linhas do memorial auditável: fórmula, fonte, precisão e hora do cálculo (sem valores inventados). */

@@ -21,6 +21,11 @@ export interface OptionsMarketAssumptions {
   spot: number;
   valuationDate: string;
   riskFreeRate: number;
+  /**
+   * Como ler `riskFreeRate`. EFETIVA_252: taxa anual efetiva em base 252, como a pré da B3
+   * (r = ln(1 + taxa), prazo em dias úteis/252). CONTINUA (padrão): taxa contínua, dias corridos/365.
+   */
+  rateConvention?: 'EFETIVA_252' | 'CONTINUA';
   dividendYield: number;
   currency: 'BRL';
 }

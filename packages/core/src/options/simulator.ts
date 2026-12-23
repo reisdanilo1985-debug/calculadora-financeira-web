@@ -2,8 +2,9 @@ import Decimal from 'decimal.js';
 import { blackScholes, impliedVolatility, intrinsicValue } from './blackScholes';
 import {
   OptionGreeks, OptionLeg, OptionsCostSide, OptionsCurvePoint, OptionsSimulationInput,
-  OptionsSimulationResult,
+  OptionsMarketAssumptions, OptionsSimulationResult,
 } from './types';
+import { countBusinessDays } from '../utils/businessDays';
 
 const D = (v: Decimal.Value) => new Decimal(v);
 const sign = (leg: OptionLeg) => D(leg.side === 'LONG' ? 1 : -1);
@@ -13,6 +14,15 @@ const isoTime = (value: string) => {
   return ms;
 };
 const yearsBetween = (from: string, to: string) => Math.max(0, (isoTime(to) - isoTime(from)) / 86_400_000 / 365);
+const civil = (iso: string) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d); };
+/** Prazo em anos e taxa contínua, conforme a convenção da taxa informada. */
+function prazoETaxa(market: OptionsMarketAssumptions, from: string, to: string): { timeYears: number; riskFreeRate: number } {
+  if (market.rateConvention !== 'EFETIVA_252') return { timeYears: yearsBetween(from, to), riskFreeRate: market.riskFreeRate };
+  if (!(market.riskFreeRate > -1)) throw new Error('A taxa de juros deve ser maior que −100% ao ano.');
+  // Vencimento depois da data-base com zero dia útil no meio ainda tem valor no tempo: conta 1.
+  const du = isoTime(to) > isoTime(from) ? Math.max(1, countBusinessDays(civil(from), civil(to))) : 0;
+  return { timeYears: du / 252, riskFreeRate: D(1).plus(market.riskFreeRate).ln().toNumber() };
+}
 const round = (n: Decimal.Value, dp = 8) => D(n).toDecimalPlaces(dp).toNumber();
 
 function addDays(iso: string, days: number): string {
@@ -57,8 +67,7 @@ function legVolatility(leg: OptionLeg, input: OptionsSimulationInput): number {
   return impliedVolatility({
     spot: input.market.spot,
     strike: leg.strike!,
-    timeYears: yearsBetween(input.market.valuationDate, leg.expiry!),
-    riskFreeRate: input.market.riskFreeRate,
+    ...prazoETaxa(input.market, input.market.valuationDate, leg.expiry!),
     dividendYield: input.market.dividendYield,
     optionType: leg.optionType!,
   }, leg.premium);
@@ -73,11 +82,13 @@ function valueLeg(leg: OptionLeg, spot: number, date: string, volatility: number
     return { price: intrinsicValue(spot, leg.strike!, leg.optionType!).toNumber(), expired: true, greeks: { delta: 0, gamma: 0, theta: 0, vega: 0, rho: 0 } };
   }
   const valuation = blackScholes({
-    spot, strike: leg.strike!, timeYears: yearsBetween(date, leg.expiry!),
-    riskFreeRate: input.market.riskFreeRate, dividendYield: input.market.dividendYield,
+    spot, strike: leg.strike!, ...prazoETaxa(input.market, date, leg.expiry!),
+    dividendYield: input.market.dividendYield,
     volatility: Math.max(0.000001, volatility + input.grid.volatilityShift), optionType: leg.optionType!,
   });
-  return { price: valuation.price, expired: false, greeks: valuation };
+  // Theta é a perda por dia: por dia útil quando o ano tem 252 dias, por dia corrido quando tem 365.
+  const greeks = input.market.rateConvention === 'EFETIVA_252' ? { ...valuation, theta: D(valuation.theta).mul(365).div(252).toNumber() } : valuation;
+  return { price: valuation.price, expired: false, greeks };
 }
 
 export function simulateOptionsStrategy(input: OptionsSimulationInput): OptionsSimulationResult {

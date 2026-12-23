@@ -98,7 +98,7 @@ export function WaccPanel() {
               </TabsContent>
 
               <TabsContent value="memorial" className="mt-0 focus-visible:outline-none">
-                <WaccMemory steps={result.memorial} />
+                <WaccMemory steps={result.memorial} request={lastRequest} />
               </TabsContent>
             </Tabs>
           </div>

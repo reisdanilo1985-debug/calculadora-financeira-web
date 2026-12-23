@@ -39,7 +39,7 @@ function id() { return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Mat
 function defaultInput(): OptionsSimulationInput {
   return {
     strategyName: 'Compra de call',
-    market: { symbol: 'PETR4', spot: 40, valuationDate: today(), riskFreeRate: .12, dividendYield: .05, currency: 'BRL' },
+    market: { symbol: 'PETR4', spot: 40, valuationDate: today(), riskFreeRate: .12, rateConvention: 'EFETIVA_252', dividendYield: .05, currency: 'BRL' },
     legs: OPTION_STRATEGIES.find(s => s.id === 'long-call')!.build(40, futureDate()).map(l => ({ ...l, symbol: l.instrument === 'OPTION' ? 'PETRA40' : 'PETR4', premium: l.instrument === 'OPTION' ? 2 : 40 })),
     costs: {
       entry: { fixedPerOrder: 0, perContract: 0, percentNotional: 0 },
@@ -178,6 +178,7 @@ export function OptionsPanel() {
               <label className={labelClass}>Spot (R$)<NumberField className={fieldNumClass} tipo="monetario" aria-label="Spot (R$)" value={input.market.spot} onValueChange={v => updateMarket('spot', n(v))} /></label>
               <label className={labelClass}>Data-base<DateInputBR className="h-9 text-sm" value={input.market.valuationDate} onChange={iso => updateMarket('valuationDate', iso)} /></label>
               <label className={labelClass}>Juros a.a. (%)<NumberField className={fieldNumClass} tipo="taxa" aria-label="Juros a.a. (%)" value={pct(input.market.riskFreeRate)} onValueChange={v => updateMarket('riskFreeRate', n(v) / 100)} /></label>
+              <label className={labelClass}>Convenção dos juros<select className={fieldClass} value={input.market.rateConvention ?? 'CONTINUA'} onChange={e => updateMarket('rateConvention', e.target.value)}><option value="EFETIVA_252">Efetiva ao ano, 252 dias úteis</option><option value="CONTINUA">Contínua, 365 dias corridos</option></select></label>
               <label className={labelClass}>Dividend yield (%)<NumberField className={fieldNumClass} tipo="taxa" aria-label="Dividend yield (%)" value={pct(input.market.dividendYield)} onValueChange={v => updateMarket('dividendYield', n(v) / 100)} /></label>
               <label className={labelClass}>Choque de vol. (p.p.)<NumberField className={fieldNumClass} tipo="taxa" negativo aria-label="Choque de vol. (p.p.)" value={pct(input.grid.volatilityShift)} onValueChange={v => updateGrid('volatilityShift', n(v) / 100)} /></label>
             </div>

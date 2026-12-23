@@ -224,6 +224,7 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
   const [interestRate, setInterestRate] = useState<number>(0);
   const [interestRateMode, setInterestRateMode] = useState<RateMode>('aa');
   const [interestType, setInterestType] = useState<'SIMPLES' | 'COMPOSTA'>('COMPOSTA');
+  const [simpleInterestBase, setSimpleInterestBase] = useState<'ORIGINAL' | 'CORRIGIDO'>('ORIGINAL');
 
   // T4 – Full flow
   const [amortizationSystem, setAmortizationSystem] = useState<AmortizationSystem>('SAC');
@@ -345,7 +346,7 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
     basis: basis as FormSnapshot['basis'], spreadMode, spreadValue, prefixedRate, prefixedRateMode,
     amortRows, premises, dcfRows, discountRate, discountRateMode, referenceDate, hasPerpetuity,
     perpGrowth, perpGrowthMode, perpPeriodicity, perpBase, gracePeriodType, gracePeriodEndDate,
-    interestRate, interestRateMode, interestType, amortizationSystem, remunerationRate,
+    interestRate, interestRateMode, interestType, simpleInterestBase, amortizationSystem, remunerationRate,
     remunerationRateMode, numberOfPeriods, installmentPeriodicity, hasGracePeriod,
     ffGracePeriodType, ffGracePeriodMonths,
   });
@@ -377,7 +378,7 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
     setPerpGrowth(n.perpGrowth); setPerpGrowthMode(n.perpGrowthMode);
     setPerpPeriodicity(n.perpPeriodicity); setPerpBase(n.perpBase);
     setGracePeriodType(n.gracePeriodType); setGracePeriodEndDate(n.gracePeriodEndDate);
-    setInterestRate(n.interestRate); setInterestRateMode(n.interestRateMode); setInterestType(n.interestType);
+    setInterestRate(n.interestRate); setInterestRateMode(n.interestRateMode); setInterestType(n.interestType); setSimpleInterestBase(n.simpleInterestBase ?? 'ORIGINAL');
     setAmortizationSystem(n.amortizationSystem);
     setRemunerationRate(n.remunerationRate); setRemunerationRateMode(n.remunerationRateMode);
     setNumberOfPeriods(n.numberOfPeriods); setInstallmentPeriodicity(n.installmentPeriodicity);
@@ -488,6 +489,7 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
     if (thesis === 'CORRECAO_COM_JUROS') {
       req.interestRate = toAnnual(interestRate, interestRateMode);
       req.interestType = interestType;
+      if (interestType === 'SIMPLES') req.simpleInterestBase = simpleInterestBase;
     }
 
     return req;
@@ -1157,6 +1159,20 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
                       ]}
                     />
                   </div>
+                  {interestType === 'SIMPLES' && (
+                    <div className="space-y-1.5">
+                      <Label className="text-sm">Juros sobre</Label>
+                      <Segmented
+                        aria-label="Base dos juros simples"
+                        value={simpleInterestBase}
+                        onChange={(v: 'ORIGINAL' | 'CORRIGIDO') => setSimpleInterestBase(v)}
+                        options={[
+                          { value: 'ORIGINAL', label: 'Valor original' },
+                          { value: 'CORRIGIDO', label: 'Valor corrigido' },
+                        ]}
+                      />
+                    </div>
+                  )}
                 </Section>
             )}
 

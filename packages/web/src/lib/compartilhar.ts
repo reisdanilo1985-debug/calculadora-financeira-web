@@ -118,7 +118,7 @@ export function entradasLegiveis(bruto: FormSnapshot, maxLinhas = Infinity): Ite
   if (s.indexType === 'PREFIXADA') it.push({ rotulo: 'Taxa pré-fixada', valor: taxa(s.prefixedRate, s.prefixedRateMode) });
   if (s.spreadMode !== 'none') it.push({ rotulo: 'Spread', valor: s.spreadMode === 'percentage' ? `${fmtTaxa(s.spreadValue)} do índice` : `+ ${fmtTaxa(s.spreadValue)} a.a.` });
   if (s.thesis === 'CORRECAO_COM_CARENCIA') it.push({ rotulo: 'Carência', valor: `tipo ${s.gracePeriodType} até ${data(s.gracePeriodEndDate)}` });
-  if (s.thesis === 'CORRECAO_COM_JUROS') it.push({ rotulo: 'Juros', valor: `${taxa(s.interestRate, s.interestRateMode)} · ${s.interestType === 'SIMPLES' ? 'simples' : 'composta'}` });
+  if (s.thesis === 'CORRECAO_COM_JUROS') it.push({ rotulo: 'Juros', valor: `${taxa(s.interestRate, s.interestRateMode)} · ${s.interestType === 'SIMPLES' ? `simples sobre o valor ${s.simpleInterestBase === 'CORRIGIDO' ? 'corrigido' : 'original'}` : 'composta'}` });
   it.push(...listar('Lançamento', s.amortRows));
   s.premises.slice(0, maxLinhas).forEach((p, k) => it.push({ rotulo: `Premissa ${k + 1}`, valor: `${data(p.startDate)} → ${data(p.endDate)} · ${fmtTaxa(p.rate)}` }));
   return it;

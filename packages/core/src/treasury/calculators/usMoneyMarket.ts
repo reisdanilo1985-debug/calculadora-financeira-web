@@ -61,6 +61,8 @@ export interface SofrSpreadInput {
   spreadAa: number;
   /** Dias do período. */
   dias: number;
+  /** Dias do ano da taxa efetiva: 365 (como o T-bill) ou 360 (padrão). O juro do período é sempre ACT/360. */
+  anoEfetivo?: number;
 }
 
 export interface SofrSpreadResult {
@@ -70,11 +72,11 @@ export interface SofrSpreadResult {
 }
 
 export function sofrSpreadEay(input: SofrSpreadInput): SofrSpreadResult {
-  const { sofrAa, spreadAa, dias } = input;
+  const { sofrAa, spreadAa, dias, anoEfetivo = 360 } = input;
   if (dias <= 0) throw new Error('sofrSpreadEay: dias deve ser > 0.');
   const allInAa = D(sofrAa).plus(spreadAa);
   const juroPeriodo = allInAa.mul(D(dias).div(360));
-  const eay = D(1).plus(juroPeriodo).pow(D(360).div(dias)).minus(1);
+  const eay = D(1).plus(juroPeriodo).pow(D(anoEfetivo).div(dias)).minus(1);
   return {
     allInAa: allInAa.toNumber(),
     juroPeriodo: juroPeriodo.toNumber(),

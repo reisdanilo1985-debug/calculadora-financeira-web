@@ -424,6 +424,7 @@ export const CALCULADORES: CalcDef[] = [
       { key: 'sofrAa', label: 'SOFR a.a. (%)', kind: 'percent', default: 4.3, premise: s => s.escalares.sofrAa * 100, showIf: v => v.modo === 'sofr' },
       { key: 'spreadAa', label: 'Spread a.a. (%)', kind: 'percent', default: 1.5, showIf: v => v.modo === 'sofr' },
       { key: 'diasSofr', label: 'Dias do período', kind: 'int', default: 90, showIf: v => v.modo === 'sofr' },
+      { key: 'anoEfetivo', label: 'Ano da taxa efetiva', kind: 'select', default: '365', options: [{ label: '365 dias (como o T-bill)', value: '365' }, { label: '360 dias', value: '360' }], showIf: v => v.modo === 'sofr' },
       { key: 'notional', label: 'Notional (US$)', kind: 'money', default: 1000000, showIf: v => v.modo === 'juros' },
       { key: 'taxa', label: 'Taxa a.a. (%)', kind: 'percent', default: 5, showIf: v => v.modo === 'juros' },
       { key: 'd0', label: 'Data inicial', kind: 'date', default: '2026-01-15', showIf: v => v.modo === 'juros' },
@@ -431,7 +432,7 @@ export const CALCULADORES: CalcDef[] = [
     ],
     buildBody: v => {
       if (v.modo === 'sofr') {
-        return { modo: 'sofr', sofrAa: pct(v.sofrAa), spreadAa: pct(v.spreadAa), dias: int(v.diasSofr) };
+        return { modo: 'sofr', sofrAa: pct(v.sofrAa), spreadAa: pct(v.spreadAa), dias: int(v.diasSofr), anoEfetivo: int(v.anoEfetivo) };
       }
       if (v.modo === 'juros') {
         return { modo: 'juros', notional: money(v.notional), taxa: pct(v.taxa), d0: v.d0, d1: v.d1 };

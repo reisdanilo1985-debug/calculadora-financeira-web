@@ -236,6 +236,7 @@ const BODY_SCHEMAS: Record<string, z.ZodTypeAny> = {
       preco: numeroFlexivel.optional(),
       dias: numeroFlexivel.optional(),
       sofrAa: numeroFlexivel.optional(),
+      anoEfetivo: numeroFlexivel.pipe(z.number().refine(n => n === 360 || n === 365, 'deve ser 360 ou 365')).optional(),
       spreadAa: numeroFlexivel.optional(),
       notional: numeroFlexivel.optional(),
       taxa: numeroFlexivel.optional(),

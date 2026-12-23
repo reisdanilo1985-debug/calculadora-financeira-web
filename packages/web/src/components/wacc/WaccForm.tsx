@@ -41,6 +41,8 @@ interface ReferenciaMercado {
   fonte: string;
   dataBase?: string;
   observacao?: string;
+  /** Inflação esperada da moeda, % a.a. (meta oficial). */
+  inflacaoEsperada?: number;
 }
 
 /** Resposta da API: referência padrão (BRL nominal) + tabela por moeda e regime. */
@@ -49,6 +51,11 @@ type ParametrosMercadoResposta = ReferenciaMercado & {
 };
 
 type PaisComDataBase = WaccPais & { dataBase?: string; moeda?: string };
+
+/** Taxa livre de risco do dólar levada para outra moeda pelo diferencial de inflação, em % com 2 casas. */
+export function rfPelaInflacao(rfUSD: number, inflacaoMoeda: number, inflacaoUSD: number): number {
+  return Math.round((((1 + rfUSD / 100) * (1 + inflacaoMoeda / 100)) / (1 + inflacaoUSD / 100) - 1) * 10000) / 100;
+}
 
 export function WaccForm({ onCalculate, loading }: WaccFormProps) {
   const [setores, setSetores] = useState<WaccSetor[]>([]);
@@ -61,6 +68,15 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
     if (m.porMoeda?.[moeda]) return m.porMoeda[moeda]!.nominal;
     return moeda === 'BRL' ? m : null;
   };
+
+  const refUSD = marketParams?.porMoeda?.USD?.nominal;
+  /** Rf, prêmio e inflações de referência da moeda. No dólar não há ajuste de inflação. */
+  const valoresDaReferencia = (ref: ReferenciaMercado, usd: ReferenciaMercado | undefined, moeda: MoedaWacc): Partial<WaccRequest> => ({
+    taxaLivreDeRisco: ref.rf,
+    premioRiscoMercado: ref.erp,
+    inflacaoEsperada: moeda === 'USD' ? undefined : ref.inflacaoEsperada,
+    inflacaoUSD: moeda === 'USD' ? undefined : usd?.inflacaoEsperada,
+  });
 
   const [formData, setFormData] = useState<WaccRequest>({
     setor: '',
@@ -96,8 +112,7 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
           const ref = referenciaDaMoeda(parametros, prev.moeda);
           return {
             ...prev,
-            taxaLivreDeRisco: ref ? ref.rf : prev.taxaLivreDeRisco,
-            premioRiscoMercado: ref ? ref.erp : prev.premioRiscoMercado,
+            ...(ref && valoresDaReferencia(ref, parametros.porMoeda?.USD?.nominal, prev.moeda)),
             premioRiscoPais: brasil?.crp || 0
           };
         });
@@ -124,8 +139,7 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
     return {
       ...prev,
       moeda,
-      taxaLivreDeRisco: ref ? ref.rf : prev.taxaLivreDeRisco,
-      premioRiscoMercado: ref ? ref.erp : prev.premioRiscoMercado,
+      ...(ref ? valoresDaReferencia(ref, refUSD, moeda) : { inflacaoEsperada: undefined, inflacaoUSD: undefined }),
     };
   };
 
@@ -255,13 +269,37 @@ export function WaccForm({ onCalculate, loading }: WaccFormProps) {
                 tipo="taxa" negativo aria-label="Taxa livre de risco"
                 className="pr-8"
                 value={valorCampo(formData.taxaLivreDeRisco)}
-                onValueChange={(v) => setFormData(prev => ({ ...prev, taxaLivreDeRisco: v ?? 0 }))}
+                onValueChange={(v) => setFormData(prev => ({ ...prev, taxaLivreDeRisco: v ?? 0, inflacaoEsperada: undefined, inflacaoUSD: undefined }))}
                 placeholder="ex: 4,20"
                 required
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium uppercase">% a.a.</span>
             </div>
           </div>
+
+          {formData.moeda !== 'USD' && refUSD?.inflacaoEsperada !== undefined && (
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Inflação esperada ({formData.moeda})</Label>
+              <div className="relative">
+                <NumberField
+                  bloquearInvalido
+                  tipo="taxa" negativo aria-label="Inflação esperada"
+                  className="pr-8"
+                  value={formData.inflacaoEsperada ?? null}
+                  onValueChange={(v) => setFormData(prev => v == null || !(v > -100)
+                    ? { ...prev, inflacaoEsperada: undefined, inflacaoUSD: undefined }
+                    : { ...prev, inflacaoEsperada: v, inflacaoUSD: refUSD.inflacaoEsperada, taxaLivreDeRisco: rfPelaInflacao(refUSD.rf, v, refUSD.inflacaoEsperada!) })}
+                  placeholder="não usada"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium uppercase">% a.a.</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {formData.inflacaoEsperada !== undefined
+                  ? `Recalcula a Rf: ${fmtPct(refUSD.rf)} em dólar, inflação de ${fmtPct(refUSD.inflacaoEsperada)} nos EUA.`
+                  : 'Rf digitada: a inflação não entra na conta.'}
+              </p>
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground flex items-center gap-1.5">

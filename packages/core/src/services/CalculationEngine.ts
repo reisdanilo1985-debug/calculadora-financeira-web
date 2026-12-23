@@ -399,7 +399,8 @@ export function calculate(input: CalculationInput): CalculationResult {
       input.startDate,
       input.dayCountBasis,
       input.endDate,
-      rowsDatedAtAccrualEnd
+      rowsDatedAtAccrualEnd,
+      input.simpleInterestBase
     );
   }
 
