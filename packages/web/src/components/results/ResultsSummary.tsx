@@ -3,8 +3,12 @@ import { TrendingUp, Calendar, DollarSign, Percent, AlertTriangle, WifiOff, Cloc
 import { Badge } from '@/components/ui/badge';
 import { Contador } from '@/components/ui/contador';
 import { Panel, Readout, ReadoutStrip } from '@/components/ui/instrumento';
+import { LinhaAcoes } from '@/components/ui/linha-acoes';
 import { montarCronograma } from '@/lib/cronograma';
 import { CalculationResult } from '@/lib/api';
+import type { FormSnapshot } from '@/lib/snapshot';
+import { descreverIndice, textoCopiar } from '@/lib/entradaResumo';
+import { CopiarResultado } from '@/components/results/CopiarResultado';
 import {
   formatCurrency, formatFactor, formatDate,
   INDEX_LABELS, BASIS_LABELS,
@@ -13,6 +17,8 @@ import { fmtNum, fmtPct, fmtTaxa, fmtTaxaNum, fmtFator, fmtAnos, fmtQtd } from '
 
 interface ResultsSummaryProps {
   result: CalculationResult;
+  /** Entradas do cálculo: percentual, spread e taxa digitada não voltam no resultado. */
+  snapshot?: FormSnapshot;
 }
 
 const THESIS_LABELS: Record<string, string> = {
@@ -298,7 +304,7 @@ function FluxoCompletoSummary({ result }: { result: CalculationResult }) {
   );
 }
 
-export function ResultsSummary({ result }: ResultsSummaryProps) {
+export function ResultsSummary({ result, snapshot }: ResultsSummaryProps) {
   const thesis = result.thesisType ?? 'CORRECAO_SIMPLES';
   const isT2 = thesis === 'VALOR_PRESENTE';
   const isT4 = thesis === 'FLUXO_COMPLETO';
@@ -363,6 +369,15 @@ export function ResultsSummary({ result }: ResultsSummaryProps) {
               prefixo={result.currency === 'USD' ? 'USD' : 'R$'}
               valor={<><Contador texto={fmtNum(result.finalAmount)} /><span className="cursor-bloco" aria-hidden="true" /></>}
               data-testid="valor-heroi"
+            />
+            <LinhaAcoes
+              titulo={
+                <p data-testid="resumo-entrada" className="text-sm text-muted-foreground">
+                  <span className="num text-foreground">{formatCurrency(result.initialAmount, result.currency)}</span> por{' '}
+                  <span className="text-foreground">{descreverIndice(result, snapshot)}</span>, de {formatDate(new Date(result.startDate))} a {formatDate(new Date(result.endDate))}
+                </p>
+              }
+              acoes={<CopiarResultado texto={textoCopiar(result, snapshot)} />}
             />
             <ReadoutStrip>
               <Readout rotulo="Fator acum." valor={formatFactor(result.accumulatedFactor)} />

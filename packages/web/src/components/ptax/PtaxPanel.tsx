@@ -1,3 +1,4 @@
+import { useLevarAoResultado } from '@/hooks/useLevarAoResultado';
 import React, { useEffect, useState, useMemo } from 'react';
 import { mensagemErro } from '@/lib/erros';
 import { fmtNum } from '@/lib/formatacao';
@@ -149,6 +150,7 @@ export function PtaxPanel() {
   const [error, setError] = useState('');
   const [podeRepetir, setPodeRepetir] = useState(false);
   const [summary, setSummary] = useState<PtaxSummaryData | null>(null);
+  const resultadoRef = useLevarAoResultado(summary);
   const [conversionAmount, setConversionAmount] = useState<number | undefined>(undefined);
 
   const handleFetch = async () => {
@@ -337,9 +339,9 @@ export function PtaxPanel() {
       </aside>
 
       {/* Main Content: Results */}
-      <section className="overflow-y-auto p-6 space-y-6">
+      <section ref={resultadoRef} className="scroll-mt-28 overflow-y-auto p-6 space-y-6">
         {!summary ? (
-          <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
+          <div data-vazio className="h-full hidden lg:flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
             <div className="rounded-full bg-primary/10 border border-primary/20 p-5">
               <Landmark className="h-10 w-10 text-primary" />
             </div>
@@ -475,86 +477,26 @@ export function PtaxPanel() {
               </CardContent>
             </Card>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card className="glass-card ring-1 ring-primary/20">
-                <CardHeader className="py-3 pb-0">
-                  <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Último Valor</CardTitle>
-                </CardHeader>
-                <CardContent className="py-3">
-                  <div className="space-y-1">
-                    <p className="text-xs text-muted-foreground">{dataBR(summary.lastQuoteDate)}</p>
-                    <div className="flex justify-between items-baseline pt-1">
-                      <span className="text-xs text-muted-foreground">Compra:</span>
-                      <span className="font-mono text-base font-medium">R$ {fmtNum(summary.lastQuoteBuy, 4)}</span>
-                    </div>
-                    <div className="flex justify-between items-baseline">
-                      <span className="text-xs text-muted-foreground">Venda:</span>
-                      <span className="font-mono text-base font-medium text-primary">R$ {fmtNum(summary.lastQuoteSell, 4)}</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="glass-card">
-                <CardHeader className="py-3 pb-0">
-                  <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Média no Período</CardTitle>
-                </CardHeader>
-                <CardContent className="py-3">
-                  <div className="space-y-1 pt-4">
-                    <div className="flex justify-between items-baseline pt-1">
-                      <span className="text-xs text-muted-foreground">Média Compra:</span>
-                      <span className="font-mono text-sm">R$ {fmtNum(summary.averageBuyRate, 4)}</span>
-                    </div>
-                    <div className="flex justify-between items-baseline">
-                      <span className="text-xs text-muted-foreground">Média Venda:</span>
-                      <span className="font-mono text-sm">R$ {fmtNum(summary.averageSellRate, 4)}</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="glass-card">
-                <CardHeader className="py-3 pb-0">
-                  <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Extremos</CardTitle>
-                </CardHeader>
-                <CardContent className="py-3">
-                  <div className="space-y-1 pt-4">
-                    <div className="flex justify-between items-baseline pt-1 group" title={dataBR(summary.minSellDate)}>
-                      <span className="text-xs text-muted-foreground">Mínima (V):</span>
-                      <span className="font-mono text-sm">R$ {fmtNum(summary.minSellRate, 4)}</span>
-                    </div>
-                    <div className="flex justify-between items-baseline group" title={dataBR(summary.maxSellDate)}>
-                      <span className="text-xs text-muted-foreground">Máxima (V):</span>
-                      <span className="font-mono text-sm text-rose-500">R$ {fmtNum(summary.maxSellRate, 4)}</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="glass-card">
-                <CardHeader className="py-3 pb-0">
-                  <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Volume e Base</CardTitle>
-                </CardHeader>
-                <CardContent className="py-3">
-                  <div className="space-y-1 pt-4">
-                    <div className="flex justify-between items-baseline pt-1">
-                      <span className="text-xs text-muted-foreground">Dias Comerciais:</span>
-                      <span className="font-mono text-sm font-medium text-emerald-400">{summary.businessDays}</span>
-                    </div>
-                    <div className="flex justify-between items-baseline">
-                      <span className="text-xs text-muted-foreground">Qtd. Registros:</span>
-                      <span className="font-mono text-sm">{summary.quotes.length}</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+            {/* Último valor e média já estão nos cartões de BP e DRE: aqui só o que eles não mostram */}
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-3 gap-px rounded border border-border bg-border overflow-hidden" data-testid="ptax-extremos">
+              {([
+                ['Mínima (venda)', `R$ ${fmtNum(summary.minSellRate, 4)}`, dataBR(summary.minSellDate)],
+                ['Máxima (venda)', `R$ ${fmtNum(summary.maxSellRate, 4)}`, dataBR(summary.maxSellDate)],
+                ['Dias com cotação', String(summary.businessDays), `${summary.quotes.length} registro(s)`],
+              ] as const).map(([rotulo, valor, sub]) => (
+                <div key={rotulo} data-kpi className="grid content-start gap-2 min-w-0 bg-card p-3.5">
+                  <span className="lbl">{rotulo}</span>
+                  <div className="num text-lg font-medium leading-tight">{valor}</div>
+                  <div className="tag">{sub}</div>
+                </div>
+              ))}
             </div>
 
             {chartData.length > 0 && (
               <Card className="glass-card">
                 <CardHeader>
                   <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                    Gráfico Comparativo PTAX (Compra x Venda)
+                    PTAX de compra e venda, em R$
                   </CardTitle>
                 </CardHeader>
                 <CardContent>

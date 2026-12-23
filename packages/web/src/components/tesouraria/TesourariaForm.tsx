@@ -30,6 +30,8 @@ interface Props {
   snapshot: PremissasSnapshot | null;
   loading: boolean;
   onSubmit: (body: Record<string, any>) => void;
+  /** Entradas mudaram: o erro anterior deixa de valer. */
+  onEditar?: () => void;
 }
 
 function initialValues(calc: CalcDef): Record<string, any> {
@@ -47,7 +49,7 @@ function initialAuto(calc: CalcDef): Record<string, boolean> {
   return a;
 }
 
-export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
+export function TesourariaForm({ calc, snapshot, loading, onSubmit, onEditar }: Props) {
   const [values, setValues] = useState<Record<string, any>>(() => initialValues(calc));
   const [auto, setAuto] = useState<Record<string, boolean>>(() => initialAuto(calc));
   /** Campos que já perderam o foco (o erro só aparece depois disso ou ao calcular). */
@@ -62,7 +64,7 @@ export function TesourariaForm({ calc, snapshot, loading, onSubmit }: Props) {
     setTentouEnviar(false);
   }, [calc.nome]);
 
-  const setVal = (key: string, val: any) => setValues(prev => ({ ...prev, [key]: val }));
+  const setVal = (key: string, val: any) => { onEditar?.(); setValues(prev => ({ ...prev, [key]: val })); };
   const tocar = (key: string) => setTocados(prev => (prev[key] ? prev : { ...prev, [key]: true }));
 
   /** Valor a exibir num campo (considera auto-fill da premissa). */

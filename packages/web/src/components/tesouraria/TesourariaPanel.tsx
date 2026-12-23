@@ -1,3 +1,4 @@
+import { useLevarAoResultado } from '@/hooks/useLevarAoResultado';
 import React, { useEffect, useState } from 'react';
 import { mensagemErro } from '@/lib/erros';
 import { Landmark, RefreshCw, CheckCircle2, AlertTriangle, Calculator } from 'lucide-react';
@@ -37,6 +38,7 @@ export function TesourariaPanel() {
   const [selected, setSelected] = useState<string>('conversor');
   /** Resultado + corpo enviado (o veredito precisa dos inputs). */
   const [result, setResult] = useState<{ body: any; data: any } | null>(null);
+  const resultadoRef = useLevarAoResultado<HTMLDivElement>(result);
   const [calcLoading, setCalcLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -130,7 +132,7 @@ export function TesourariaPanel() {
             <p className="text-xs text-muted-foreground">{calc.descricao}</p>
           </div>
 
-          <TesourariaForm calc={calc} snapshot={snapshot} loading={calcLoading} onSubmit={handleSubmit} />
+          <TesourariaForm calc={calc} snapshot={snapshot} loading={calcLoading} onSubmit={handleSubmit} onEditar={() => setError(null)} />
         </div>
       </aside>
 
@@ -224,7 +226,7 @@ export function TesourariaPanel() {
         </Card>
 
         {/* Resultado */}
-        <Card className="glass-card">
+        <Card ref={resultadoRef} className="glass-card scroll-mt-28">
           <CardHeader className="pb-3 border-b border-white/5">
             <CardTitle className="text-sm font-semibold flex items-center gap-2 text-muted-foreground tracking-wide">
               <Calculator className="h-4 w-4 text-primary" />

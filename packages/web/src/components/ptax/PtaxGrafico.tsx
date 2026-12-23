@@ -7,7 +7,7 @@ import { fmtNum } from '@/lib/formatacao';
 export default function PtaxGrafico({ chartData }: { chartData: Record<string, any>[] }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <LineChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border/50" vertical={false} />
                         <XAxis 
                           dataKey="date" 
@@ -22,7 +22,8 @@ export default function PtaxGrafico({ chartData }: { chartData: Record<string, a
                           className="text-muted-foreground text-xs" 
                           tickLine={false} 
                           axisLine={false}
-                          tickFormatter={(val) => `R$ ${fmtNum(val, 2)}`}
+                          width={56}
+                          tickFormatter={(val) => fmtNum(val, 2)}
                           domain={['auto', 'auto']}
                         />
                         <Tooltip 

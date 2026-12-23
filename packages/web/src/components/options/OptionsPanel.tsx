@@ -1,3 +1,4 @@
+import { useLevarAoResultado } from '@/hooks/useLevarAoResultado';
 import { NumberField } from '@/components/ui/number-field';
 import { mensagemErro } from '@/lib/erros';
 import React, { useMemo, useRef, useState } from 'react';
@@ -84,6 +85,7 @@ export function OptionsPanel() {
   const [input, setInput] = useState<OptionsSimulationInput>(defaultInput);
   const [selectedTemplate, setSelectedTemplate] = useState('long-call');
   const [result, setResult] = useState<OptionsSimulationResult | null>(null);
+  const resultadoRef = useLevarAoResultado(result);
   const [loading, setLoading] = useState(false);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -226,8 +228,8 @@ export function OptionsPanel() {
         </div>
       </aside>
 
-      <section className="overflow-y-auto p-4 sm:p-6 space-y-5">
-        {!result ? <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-20"><CandlestickChart className="h-12 w-12 text-primary" /><h3 className="font-semibold">Monte e simule sua estratégia</h3><p className="text-sm text-muted-foreground max-w-md">O resultado mostrará payoff, efeito do tempo, sensibilidade à volatilidade e gregas consolidadas.</p></div> : <>
+      <section ref={resultadoRef} className="scroll-mt-28 overflow-y-auto p-4 sm:p-6 space-y-5">
+        {!result ? <div data-vazio className="h-full hidden lg:flex flex-col items-center justify-center text-center gap-3 py-20"><CandlestickChart className="h-12 w-12 text-primary" /><h3 className="font-semibold">Monte e simule sua estratégia</h3><p className="text-sm text-muted-foreground max-w-md">O resultado mostrará payoff, efeito do tempo, sensibilidade à volatilidade e gregas consolidadas.</p></div> : <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[['Prêmio líquido', money(result.summary.netPremium)], ['Valor teórico', money(result.summary.currentValue)], ['Lucro máximo', result.summary.profitUnlimited ? 'Ilimitado' : money(result.summary.maxProfit)], ['Perda máxima', result.summary.lossUnlimited ? 'Ilimitada' : money(result.summary.maxLoss)]].map(([label, value]) => <Card key={label}><CardContent className="p-4"><div className="text-xs text-muted-foreground">{label}</div><div className="text-lg font-bold tabular-nums mt-1">{value}</div></CardContent></Card>)}
           </div>

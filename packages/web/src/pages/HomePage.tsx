@@ -15,6 +15,7 @@ import type { FormSnapshot } from '@/lib/snapshot';
 import type { CalculationResult, CompareResult } from '@/lib/api';
 import { hapticoToque } from '@/lib/haptico';
 import { useToqueTatil } from '@/lib/useToqueTatil';
+import { useLevarAoResultado } from '@/hooks/useLevarAoResultado';
 import { useArmadilhaFoco } from '@/lib/armadilhaFoco';
 import { modoPaisagemGlobal, MODO_MODAL } from '@/lib/modoPaisagem';
 import { LiveTickerBar } from '@/components/dashboard/LiveTickerBar';
@@ -66,7 +67,7 @@ const TITULOS_ABA: Record<string, string> = {
 
 function EmptyResultsPanel({ onHelp }: { onHelp: () => void }) {
   return (
-    <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
+    <div data-vazio className="h-full hidden lg:flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
       <div className="rounded-full bg-primary/10 border border-primary/20 p-5">
         <BarChart2 className="h-10 w-10 text-primary" />
       </div>
@@ -156,6 +157,7 @@ export function HomePage({ initialTab }: HomePageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [compareResult, setCompareResult] = useState<CompareResult | null>(null);
+  const comparacaoRef = useLevarAoResultado<HTMLDivElement>(compareResult);
   const [activeTab, setActiveTab] = useState(initialTab ?? 'calculadora');
   const [showHelp, setShowHelp] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -417,7 +419,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                 </aside>
                 <section className="overflow-y-auto bg-transparent relative">
                   {compareResult ? (
-                    <div className="p-6 space-y-6 animate-slide-in-right">
+                    <div ref={comparacaoRef} className="p-6 space-y-6 animate-slide-in-right scroll-mt-28">
                       <div className="flex items-center justify-between">
                         <div>
                           <h2 className="text-base font-semibold">Comparação de Cenários</h2>
@@ -430,7 +432,7 @@ export function HomePage({ initialTab }: HomePageProps) {
                       <Suspense fallback={<AbaSkeleton />}><ComparadorResult result={compareResult} /></Suspense>
                     </div>
                   ) : (
-                    <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
+                    <div data-vazio className="h-full hidden lg:flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
                       <div className="rounded-full bg-primary/10 border border-primary/20 p-5">
                         <GitCompare className="h-10 w-10 text-primary" />
                       </div>

@@ -359,6 +359,8 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
   // Resultado desatualizado: entradas atuais diferem das usadas no último cálculo exibido
   const retratoCalculado = React.useRef<string | null>(null);
   const chaveEntradas = JSON.stringify(tirarSnapshot());
+  // Mexeu nas entradas: o erro anterior deixa de valer
+  React.useEffect(() => { setError(null); }, [chaveEntradas]);
   React.useEffect(() => {
     onObsoleto?.(retratoCalculado.current !== null && retratoCalculado.current !== chaveEntradas);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -518,6 +520,13 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
     return lista.filter(c => typeof c.v === 'number' && Number.isNaN(c.v));
   };
 
+  /** "Preencha: montante inicial e data final." (null quando nada falta). */
+  const faltando = (campos: [nome: string, preenchido: boolean][]): string | null => {
+    const nomes = campos.filter(([, ok]) => !ok).map(([nome]) => nome);
+    if (!nomes.length) return null;
+    return `Preencha: ${nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}` : nomes[0]}.`;
+  };
+
   const validate = (): string | null => {
     // Entrada inválida NUNCA vira 0: bloqueia mesmo com a seção recolhida (abre a seção com o erro)
     const invalidos = camposInvalidos();
@@ -549,13 +558,11 @@ export function CalculatorForm({ onResult, onClear, onObsoleto, onCalculando, re
     }
     // T1, T3, T5: lançamentos de amortizações e aportes com erro bloqueiam o cálculo
     if (amortRows.some((_, i) => erroLinhaAmort(i))) return 'Corrija os lançamentos de amortizações e aportes destacados.';
+    const basicos: [string, boolean][] = [['montante inicial', amount > 0], ['data inicial', !!startDate], ['data final', !!endDate]];
     if (thesis === 'CORRECAO_COM_JUROS') {
-      if (!amount || !startDate || !endDate) return 'Preencha todos os campos obrigatórios.';
-      if (!interestRate || interestRate <= 0) return 'Informe a taxa de juros.';
-      return null;
+      return faltando([...basicos, ['taxa de juros', interestRate > 0]]);
     }
-    if (!amount || !startDate || !endDate) return 'Preencha todos os campos obrigatórios.';
-    return null;
+    return faltando(basicos);
   };
 
   const submit = async (withPremises: FuturePremise[] = premises) => {

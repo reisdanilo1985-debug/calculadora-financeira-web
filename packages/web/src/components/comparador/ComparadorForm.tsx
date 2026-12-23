@@ -158,6 +158,9 @@ export function ComparadorForm({ onResult }: ComparadorFormProps) {
   const [premisesModal, setPremisesModal] = useState(false);
   const [pendingPremises, setPendingPremises] = useState<ScenarioPremisesInfo[]>([]);
 
+  // Mexeu nas entradas: o erro anterior deixa de valer
+  React.useEffect(() => { setError(null); }, [initialAmount, startDate, endDate, scenarios]);
+
   const scenarioColorMap = Object.fromEntries(scenarios.map((s, idx) => [s.label, SCENARIO_COLORS[idx]]));
 
   const addScenario = () => {

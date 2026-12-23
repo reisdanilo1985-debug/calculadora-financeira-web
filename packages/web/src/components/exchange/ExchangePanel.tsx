@@ -1,3 +1,4 @@
+import { useLevarAoResultado } from '@/hooks/useLevarAoResultado';
 import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import { mensagemErro } from '@/lib/erros';
 import { Download, TrendingUp, Globe, BarChart3, AlertCircle, ArrowLeftRight } from 'lucide-react';
@@ -157,6 +158,7 @@ export function ExchangePanel() {
   const [podeRepetir, setPodeRepetir] = useState(false);
   
   const [rates, setRates] = useState<ExchangeRateData[] | null>(null);
+  const resultadoRef = useLevarAoResultado(rates);
   const [summaries, setSummaries] = useState<ExchangeSummaryData[] | null>(null);
 
   const toggleCurrency = (c: string) => {
@@ -321,9 +323,9 @@ export function ExchangePanel() {
       </aside>
 
       {/* Main Content: Results */}
-      <section className="overflow-y-auto p-6 space-y-6">
+      <section ref={resultadoRef} className="scroll-mt-28 overflow-y-auto p-6 space-y-6">
         {!summaries ? (
-          <div className="h-full flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
+          <div data-vazio className="h-full hidden lg:flex flex-col items-center justify-center py-20 px-8 text-center gap-5">
             <div className="rounded-full bg-primary/10 border border-primary/20 p-5">
               <BarChart3 className="h-10 w-10 text-primary" />
             </div>
