@@ -156,8 +156,16 @@ function dataCivilValida(y: number, m: number, d: number): boolean {
   return y >= 1900 && y <= 2200 && t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
 }
 
-/** Célula de data (série do Excel) ou texto dd/mm/aaaa → 'AAAA-MM-DD'; null se inválida */
+/** Célula de data (série do Excel, objeto Date em UTC ou texto dd/mm/aaaa) → 'AAAA-MM-DD'; null se inválida */
 function lerDataCelula(valor: unknown): string | null {
+  if (valor instanceof Date) {
+    if (Number.isNaN(valor.getTime())) return null;
+    // ExcelJS devolve células de data em UTC (meia-noite do dia civil); componentes locais deslocariam o dia no Brasil.
+    const y = valor.getUTCFullYear();
+    const m = valor.getUTCMonth() + 1;
+    const d = valor.getUTCDate();
+    return dataCivilValida(y, m, d) ? iso(y, m, d) : null;
+  }
   if (typeof valor === 'number') {
     if (!Number.isFinite(valor) || valor < 1) return null;
     const t = new Date(EPOCA_EXCEL_UTC + Math.floor(valor) * DIA_MS);
@@ -191,19 +199,48 @@ const letraColuna = (c: number) => String.fromCharCode(65 + c);
 
 const vazio = (v: unknown) => v === null || v === undefined || String(v).trim() === '';
 
-const textoOriginal = (v: unknown) => (typeof v === 'number' ? String(v) : String(v ?? '').trim());
+const textoOriginal = (v: unknown) => {
+  if (typeof v === 'number') return String(v);
+  if (v instanceof Date) {
+    const isoData = lerDataCelula(v);
+    if (!isoData) return String(v);
+    const [y, m, d] = isoData.split('-');
+    return `${d}/${m}/${y}`;
+  }
+  return String(v ?? '').trim();
+};
+
+async function carregarExcelJS() {
+  const mod: any = await import('exceljs');
+  return mod.Workbook ? mod : mod.default;
+}
+
+/** Valor bruto da célula: data, número, texto; fórmula devolve o resultado; rich text vira string. */
+function valorCelula(cell: { value: unknown; type?: number }): unknown {
+  const v = cell.value;
+  if (v == null) return '';
+  if (v instanceof Date) return v;
+  if (typeof v === 'object') {
+    const o = v as { result?: unknown; text?: unknown; richText?: { text: string }[]; formula?: unknown };
+    if (o.result !== undefined) return o.result ?? '';
+    if (Array.isArray(o.richText)) return o.richText.map(t => t.text).join('');
+    if (o.text !== undefined) return o.text;
+    if (o.formula !== undefined) return '';
+  }
+  return v;
+}
 
 export async function lerPlanilhaFluxos(conteudo: ArrayBuffer, modelo: ModeloFluxos): Promise<ResultadoImportacao> {
-  const XLSX = await import('xlsx');
   const foraDoModelo = (detalhe: string): ResultadoImportacao => ({
     tipo: 'fora-do-modelo',
     mensagem: `O arquivo não segue o modelo padrão de "${modelo.titulo}": ${detalhe} ` +
       'Baixe o modelo pelo botão "Baixar modelo", preencha sem alterar a estrutura e importe novamente.',
   });
 
-  let wb;
+  const ExcelJS = await carregarExcelJS();
+  const wb = new ExcelJS.Workbook();
   try {
-    wb = XLSX.read(new Uint8Array(conteudo), { type: 'array', cellDates: false });
+    await wb.xlsx.load(conteudo);
   } catch {
     return {
       tipo: 'fora-do-modelo',
@@ -211,25 +248,18 @@ export async function lerPlanilhaFluxos(conteudo: ArrayBuffer, modelo: ModeloFlu
     };
   }
 
-  const ws = wb.Sheets[modelo.aba];
+  const ws = wb.getWorksheet(modelo.aba);
   if (!ws) {
-    return foraDoModelo(`a aba "${modelo.aba}" não foi encontrada (abas no arquivo: ${wb.SheetNames.map(n => `"${n}"`).join(', ') || 'nenhuma'}).`);
+    const nomes = wb.worksheets.map((s: { name: string }) => `"${s.name}"`).join(', ') || 'nenhuma';
+    return foraDoModelo(`a aba "${modelo.aba}" não foi encontrada (abas no arquivo: ${nomes}).`);
   }
 
   const esperado = modelo.colunas.join(' | ');
-  if (!ws['!ref']) return foraDoModelo(`a aba "${modelo.aba}" está vazia; a linha 1 deve conter o cabeçalho "${esperado}".`);
-  const faixa = XLSX.utils.decode_range(ws['!ref']);
-  const matriz: unknown[][] = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: true });
-  // sheet_to_json começa na primeira célula usada: desloca para contar a partir de A1
-  const linhaInicial = faixa.s.r;
-  const colunaInicial = faixa.s.c;
-  const celula = (r: number, c: number): unknown => {
-    const rr = r - linhaInicial;
-    const cc = c - colunaInicial;
-    return rr >= 0 && cc >= 0 ? matriz[rr]?.[cc] : '';
-  };
+  if (ws.rowCount === 0) return foraDoModelo(`a aba "${modelo.aba}" está vazia; a linha 1 deve conter o cabeçalho "${esperado}".`);
 
-  const ultimaColuna = faixa.e.c;
+  const celula = (r: number, c: number): unknown => valorCelula(ws.getCell(r + 1, c + 1));
+
+  const ultimaColuna = ws.columnCount - 1;
   const cabecalho: string[] = [];
   for (let c = 0; c <= Math.max(ultimaColuna, modelo.colunas.length - 1); c++) cabecalho.push(textoOriginal(celula(0, c)));
   while (cabecalho.length > modelo.colunas.length && cabecalho[cabecalho.length - 1] === '') cabecalho.pop();
@@ -244,8 +274,8 @@ export async function lerPlanilhaFluxos(conteudo: ArrayBuffer, modelo: ModeloFlu
     );
   }
 
-  // Conteúdo fora das colunas do modelo
-  for (let r = 1; r <= faixa.e.r; r++) {
+  const ultimaLinha = ws.rowCount - 1;
+  for (let r = 1; r <= ultimaLinha; r++) {
     for (let c = modelo.colunas.length; c <= ultimaColuna; c++) {
       if (!vazio(celula(r, c))) {
         return foraDoModelo(`há conteúdo fora das colunas do modelo (célula ${letraColuna(c)}${r + 1}).`);
@@ -255,7 +285,7 @@ export async function lerPlanilhaFluxos(conteudo: ArrayBuffer, modelo: ModeloFlu
 
   const linhas: LinhaFluxo[] = [];
   const erros: ErroLinhaPlanilha[] = [];
-  for (let r = 1; r <= faixa.e.r; r++) {
+  for (let r = 1; r <= ultimaLinha; r++) {
     const valores = modelo.colunas.map((_, c) => celula(r, c));
     if (valores.every(vazio)) continue;
     const linhaPlanilha = r + 1;
@@ -316,22 +346,31 @@ export async function lerPlanilhaFluxos(conteudo: ArrayBuffer, modelo: ModeloFlu
 
 // ── Modelo e exportação ──────────────────────────────────────────────────────
 
+const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+async function baixarWorkbook(wb: { xlsx: { writeBuffer: () => Promise<ArrayBuffer> } }, nome: string) {
+  const buffer = await wb.xlsx.writeBuffer();
+  const url = URL.createObjectURL(new Blob([buffer], { type: TIPO_XLSX }));
+  const a = document.createElement('a');
+  a.href = url; a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 /** Monta a planilha no layout do modelo; com `linhas`, é a exportação (reimportável). */
 export async function montarPlanilhaFluxos(modelo: ModeloFluxos, linhas: LinhaFluxo[] = []) {
-  const XLSX = await import('xlsx');
+  const ExcelJS = await carregarExcelJS();
+  const wb = new ExcelJS.Workbook();
   const validas = fluxosValidos(linhas, modelo);
 
-  const dados: (string | number)[][] = [
-    [...modelo.colunas],
-    ...validas.map(f => (modelo.comUnidade ? [isoParaSerialExcel(f.date), f.valor, f.unit] : [isoParaSerialExcel(f.date), f.valor])),
-  ];
-  const wsFluxos = XLSX.utils.aoa_to_sheet(dados);
-  validas.forEach((_, i) => {
-    const r = i + 2;
-    if (wsFluxos[`A${r}`]) wsFluxos[`A${r}`].z = 'dd/mm/yyyy';
-    if (wsFluxos[`B${r}`]) wsFluxos[`B${r}`].z = '#,##0.00';
-  });
-  wsFluxos['!cols'] = modelo.colunas.map((_, i) => ({ wch: i === 0 ? 14 : 18 }));
+  const wsFluxos = wb.addWorksheet(modelo.aba);
+  wsFluxos.columns = modelo.colunas.map((_, i) => ({ width: i === 0 ? 14 : 18 }));
+  wsFluxos.addRow([...modelo.colunas]);
+  for (const f of validas) {
+    const row = wsFluxos.addRow(modelo.comUnidade ? [isoParaSerialExcel(f.date), f.valor, f.unit] : [isoParaSerialExcel(f.date), f.valor]);
+    row.getCell(1).numFmt = 'dd/mm/yyyy';
+    row.getCell(2).numFmt = '#,##0.00';
+  }
 
   const esperado = modelo.colunas.join(' | ');
   const instrucoes: (string | number)[][] = [
@@ -356,23 +395,21 @@ export async function montarPlanilhaFluxos(modelo: ModeloFluxos, linhas: LinhaFl
     ['-', 'Arquivos fora do modelo (aba, cabeçalho ou colunas diferentes) são recusados.'],
     ['-', `Limite de ${LIMITE_FLUXOS.toLocaleString('pt-BR')} fluxos por arquivo.`],
   ];
-  const wsInstrucoes = XLSX.utils.aoa_to_sheet(instrucoes);
-  wsInstrucoes['!cols'] = [{ wch: 14 }, { wch: 90 }, { wch: 12 }, { wch: 40 }];
+  const wsInstrucoes = wb.addWorksheet('Instruções');
+  wsInstrucoes.columns = [{ width: 14 }, { width: 90 }, { width: 12 }, { width: 40 }];
+  for (const row of instrucoes) wsInstrucoes.addRow(row);
 
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, wsFluxos, modelo.aba);
-  XLSX.utils.book_append_sheet(wb, wsInstrucoes, 'Instruções');
-  return { XLSX, wb, quantidade: validas.length };
+  return { wb, quantidade: validas.length };
 }
 
 /** Baixa o modelo em branco */
 export async function baixarModeloFluxos(modelo: ModeloFluxos) {
-  const { XLSX, wb } = await montarPlanilhaFluxos(modelo);
-  XLSX.writeFile(wb, `${modelo.arquivo}-modelo.xlsx`);
+  const { wb } = await montarPlanilhaFluxos(modelo);
+  await baixarWorkbook(wb, `${modelo.arquivo}-modelo.xlsx`);
 }
 
 /** Exporta as linhas válidas no layout do modelo (pode ser editada e reimportada) */
 export async function exportarFluxos(modelo: ModeloFluxos, linhas: LinhaFluxo[]) {
-  const { XLSX, wb } = await montarPlanilhaFluxos(modelo, linhas);
-  XLSX.writeFile(wb, `${modelo.arquivo}-${hojeISO()}.xlsx`);
+  const { wb } = await montarPlanilhaFluxos(modelo, linhas);
+  await baixarWorkbook(wb, `${modelo.arquivo}-${hojeISO()}.xlsx`);
 }

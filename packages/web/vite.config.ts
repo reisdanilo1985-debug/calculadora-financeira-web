@@ -20,7 +20,7 @@ function cabecalhosSegurancaVercel(): Record<string, string> {
 }
 
 /** Chunks (prefixo do nome) carregados sob demanda e fora do precache. */
-const PESADOS = ['xlsx', 'excel*', 'jszip*', 'pdf', 'jspdf*', 'html2canvas*', 'purify*', 'index.es', 'generateCategoricalChart', 'LineChart'];
+const PESADOS = ['excel*', 'jszip*', 'pdf', 'jspdf*', 'html2canvas*', 'purify*', 'index.es', 'generateCategoricalChart', 'LineChart'];
 
 /**
  * Emite `warm.json` com os chunks do recharts (fora do precache, mas usados por 4 abas).
@@ -113,7 +113,7 @@ export default defineConfig({
             },
           },
           {
-            // Chunks JS fora do precache (xlsx, jspdf, recharts...): imutáveis (hash no nome) → CacheFirst.
+            // Chunks JS fora do precache (exceljs, jspdf, recharts...): imutáveis (hash no nome) → CacheFirst.
             urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/.+\.js$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
