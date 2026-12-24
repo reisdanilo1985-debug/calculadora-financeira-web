@@ -83,13 +83,13 @@ test.describe('offline no aparelho', () => {
       const c = await caches.open('chunks-sob-demanda');
       return (await c.keys()).map((r) => r.url).filter((u) => /generateCategoricalChart|LineChart/.test(u)).length;
     }), { timeout: 40_000 }).toBeGreaterThanOrEqual(2);
-    // xlsx / jspdf NÃO foram baixados nem precacheados
+    // exceljs / jspdf NÃO foram baixados nem precacheados
     const todas = await page.evaluate(async () => {
       const urls: string[] = [];
       for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) urls.push(r.url);
       return urls;
     });
-    expect(todas.filter((u) => /xlsx|jspdf|html2canvas/.test(u))).toEqual([]);
+    expect(todas.filter((u) => /exceljs|jspdf|html2canvas/.test(u))).toEqual([]);
 
     // ── offline ──
     await context.setOffline(true);

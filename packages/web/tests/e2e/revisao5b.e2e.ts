@@ -154,20 +154,20 @@ test.describe('item 10: histórico entre abas', () => {
 test.describe('item 17: conteúdo das exportações', () => {
   test('Excel traz 12 linhas, Σ amortização = principal, saldo final 0 e total = tela; PDF é um PDF', async ({ page }) => {
     const fs = await import('node:fs');
-    const XLSX = (await import('xlsx')).default ?? (await import('xlsx'));
+    const { abrirExcel, linhasComoObjetos, matriz } = await import('../lerExcel');
     await abrirFluxo(page);
     await fluxoValido(page);
     await calcular(page);
     await expect(page.locator('[data-resultado]')).toBeVisible();
     const [xls] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Exportar Excel' }).click()]);
-    const wb = XLSX.read(fs.readFileSync((await xls.path())!));
-    const linhas = XLSX.utils.sheet_to_json<Record<string, any>>(wb.Sheets['Cronograma']);
+    const wb = await abrirExcel(fs.readFileSync((await xls.path())!));
+    const linhas = linhasComoObjetos(wb.getWorksheet('Cronograma')!);
     expect(linhas).toHaveLength(12);
     const soma = (k: string) => Math.round(linhas.reduce((s, l) => s + Number(l[k]), 0) * 100) / 100;
     expect(soma('Amortização (R$)')).toBe(100000);
     expect(Number(linhas[11]['Saldo final (R$)'])).toBe(0);
     expect(linhas.every((l) => Number(l['Parcela (R$)']) >= 0 && Number(l['Saldo final (R$)']) >= 0)).toBe(true);
-    const resumo = XLSX.utils.sheet_to_json<any[]>(wb.Sheets['Resumo'], { header: 1 });
+    const resumo = matriz(wb.getWorksheet('Resumo')!);
     const totalPago = Number(resumo.find((r) => r[0] === 'Total pago')![1]);
     expect(soma('Parcela (R$)')).toBe(totalPago);
     await expect(page.locator('[data-kpi]').filter({ hasText: 'Total Pago' }).first()).toContainText(

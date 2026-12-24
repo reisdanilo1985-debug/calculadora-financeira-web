@@ -3,7 +3,7 @@
  * rótulos da tela → leitura → PDF e Excel. Falha se um campo do resultado ficar sem rótulo.
  */
 import { describe, it, expect, vi } from 'vitest';
-import * as XLSX from 'xlsx';
+import { abrirExcel, textoPlanilha } from './lerExcel';
 import { CATALOGO, TODOS_CALCULOS } from '../src/components/tesouraria/catalogo';
 import type { CalcDef } from '../src/components/tesouraria/calcConfig';
 import { relatorioDeCalculo } from '../src/lib/relatorio/calculo';
@@ -75,12 +75,12 @@ describe.each(NOVOS.map(c => [c.nome, c] as const))('%s', (_nome, c) => {
     const rel = relatorioDeCalculo(c, valores, body, result, new Date('2026-12-23T12:00:00Z'));
     expect(rel.parametros.length).toBeGreaterThan(1);
     expect(texto(rel)).not.toMatch(/NaN|undefined/);
-    const wb = XLSX.read(await gerarExcel(rel), { type: 'array' });
-    const tudo = wb.SheetNames.map(n => XLSX.utils.sheet_to_json<any[]>(wb.Sheets[n], { header: 1 }).flat().join('\n')).join('\n');
+    const wb = await abrirExcel(await gerarExcel(rel));
+    const tudo = textoPlanilha(wb);
     expect(tudo).toContain(c.titulo);
     expect(tudo).toContain(c.fonte!.slice(0, 30));
     expect(tudo).toContain(c.formula!.slice(0, 20));
-    expect(wb.SheetNames.length).toBeGreaterThan(rel.tabelas.length);
+    expect(wb.worksheets.length).toBeGreaterThan(rel.tabelas.length);
     expect((await gerarPDF(rel)).output('arraybuffer').byteLength).toBeGreaterThan(3000);
   }, 20_000);
 });

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import * as XLSX from 'xlsx';
 import JSZip from 'jszip';
+import { abrirExcel, formulaCelula, letraParaColuna, linhasComoObjetos, valorCelula } from './lerExcel';
 import { calcularLocal } from '../src/lib/calculoLocal';
 import { linhasMemorial } from '../src/lib/memorial';
 import { montarRelatorio, observacaoBR } from '../src/lib/relatorio/modelo';
@@ -38,7 +38,7 @@ function correcao(n: number, extra: Partial<CalculationResult> = {}): Calculatio
 }
 const ler = async (r: CalculationResult, snapshot?: FormSnapshot) => {
   const pacote = await gerarExcel(montarRelatorio(r, { snapshot }));
-  return { pacote, wb: XLSX.read(pacote, { cellFormula: true, cellDates: true, cellNF: true }) };
+  return { pacote, wb: await abrirExcel(pacote) };
 };
 
 describe('relatório exportado: conteúdo', () => {
@@ -127,27 +127,37 @@ describe('Excel', () => {
   it('cronograma: cabeçalho na linha 1, uma linha por parcela, números e datas de verdade', async () => {
     const r = await price();
     const { wb } = await ler(r);
-    const linhas = XLSX.utils.sheet_to_json<Record<string, any>>(wb.Sheets.Cronograma);
+    const linhas = linhasComoObjetos(wb.getWorksheet('Cronograma')!);
     expect(linhas).toHaveLength(12);
     expect(linhas[0].Data).toBeInstanceOf(Date);
-    expect(linhas.reduce((s, l) => s + Math.round(l['Amortização (R$)'] * 100), 0)).toBe(100000_00);
+    expect(linhas.reduce((s, l) => s + Math.round(Number(l['Amortização (R$)']) * 100), 0)).toBe(100000_00);
     expect(linhas[11]['Saldo final (R$)']).toBe(0);
   });
 
   it('totais do Resumo são fórmulas que batem com o valor gravado', async () => {
     const { wb } = await ler(await price());
-    const resumo = wb.Sheets.Resumo;
-    const linha = Object.keys(resumo).find(k => /^A\d+$/.test(k) && resumo[k].v === 'Total pago' && resumo[`B${k.slice(1)}`]?.f)!;
-    const cel = resumo[`B${linha.slice(1)}`];
-    const col = /SUM\('Cronograma'!([A-Z])2:\1(\d+)\)/.exec(cel.f!)!;
+    const resumo = wb.getWorksheet('Resumo')!;
+    let linha = 0;
+    for (let r = 1; r <= resumo.rowCount; r++) {
+      if (valorCelula(resumo.getCell(r, 1).value) === 'Total pago' && formulaCelula(resumo.getCell(r, 2).value)) {
+        linha = r;
+        break;
+      }
+    }
+    expect(linha).toBeGreaterThan(0);
+    const cel = resumo.getCell(linha, 2).value;
+    const formula = formulaCelula(cel)!;
+    const col = /SUM\('Cronograma'!([A-Z])2:\1(\d+)\)/.exec(formula)!;
+    const cronograma = wb.getWorksheet('Cronograma')!;
+    const coluna = letraParaColuna(col[1]);
     let soma = 0;
-    for (let i = 2; i <= Number(col[2]); i++) soma += wb.Sheets.Cronograma[`${col[1]}${i}`].v;
-    expect(soma).toBeCloseTo(cel.v as number, 2);
+    for (let i = 2; i <= Number(col[2]); i++) soma += Number(valorCelula(cronograma.getCell(i, coluna).value));
+    expect(soma).toBeCloseTo(Number(valorCelula(cel)), 2);
   });
 
   it('leva todas as linhas, a marca e um gráfico nativo ligado aos dados', async () => {
     const { pacote, wb } = await ler(correcao(700));
-    expect(XLSX.utils.sheet_to_json(wb.Sheets['Memória de Cálculo'])).toHaveLength(700);
+    expect(linhasComoObjetos(wb.getWorksheet('Memória de Cálculo')!)).toHaveLength(700);
     const zip = await JSZip.loadAsync(pacote);
     expect(Object.keys(zip.files).some(f => /xl\/media\/.+\.png$/.test(f))).toBe(true);
     const grafico = await zip.file('xl/charts/chart1.xml')!.async('string');

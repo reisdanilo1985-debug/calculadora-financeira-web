@@ -3,7 +3,7 @@
  * do modelo, erros por linha (nada é importado) e datas dos fluxos periódicos.
  */
 import { describe, it, expect } from 'vitest';
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import {
   LIMITE_FLUXOS,
   MODELO_AMORTIZACOES,
@@ -15,15 +15,18 @@ import {
   montarPlanilhaFluxos,
 } from '@/lib/planilhaFluxos';
 
-const arquivo = (abas: Record<string, unknown[][]>): ArrayBuffer => {
-  const wb = XLSX.utils.book_new();
-  for (const [nome, aoa] of Object.entries(abas)) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), nome);
-  return XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+const arquivo = async (abas: Record<string, unknown[][]>): Promise<ArrayBuffer> => {
+  const wb = new ExcelJS.Workbook();
+  for (const [nome, aoa] of Object.entries(abas)) {
+    const ws = wb.addWorksheet(nome);
+    for (const row of aoa) ws.addRow(row);
+  }
+  return (await wb.xlsx.writeBuffer()) as ArrayBuffer;
 };
 
 const exportado = async (modelo = MODELO_VALOR_PRESENTE, linhas: any[] = []) => {
   const { wb } = await montarPlanilhaFluxos(modelo, linhas);
-  return XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+  return (await wb.xlsx.writeBuffer()) as ArrayBuffer;
 };
 
 describe('ida e volta', () => {
@@ -66,9 +69,19 @@ describe('ida e volta', () => {
   });
 
   it('aceita datas em texto dd/mm/aaaa, valores pt-BR e ignora linhas em branco', async () => {
-    const buf = arquivo({ Fluxos: [['Data', 'Valor'], ['15/03/2026', '-1.234,56'], ['', ''], [isoParaSerialExcel('2026-12-31'), 10]] });
+    const buf = await arquivo({ Fluxos: [['Data', 'Valor'], ['15/03/2026', '-1.234,56'], ['', ''], [isoParaSerialExcel('2026-12-31'), 10]] });
     const r = await lerPlanilhaFluxos(buf, MODELO_VALOR_PRESENTE);
     expect(r).toEqual({ tipo: 'ok', linhas: [{ date: '2026-03-15', amount: -1234.56 }, { date: '2026-12-31', amount: 10 }] });
+  });
+
+  it('célula de data do Excel (serial com formato dd/mm/yyyy) mantém o dia civil', async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Fluxos');
+    ws.addRow(['Data', 'Valor']);
+    ws.addRow([isoParaSerialExcel('2026-01-01'), -1000]);
+    ws.getCell('A2').numFmt = 'dd/mm/yyyy';
+    const r = await lerPlanilhaFluxos(await wb.xlsx.writeBuffer() as ArrayBuffer, MODELO_VALOR_PRESENTE);
+    expect(r).toEqual({ tipo: 'ok', linhas: [{ date: '2026-01-01', amount: -1000 }] });
   });
 });
 
@@ -80,25 +93,25 @@ describe('arquivo fora do modelo padrão', () => {
   };
 
   it('aba renomeada', async () => {
-    expect(await recusa(arquivo({ Planilha1: [['Data', 'Valor'], ['01/01/2026', 1]] }))).toMatch(/aba "Fluxos" não foi encontrada/);
+    expect(await recusa(await arquivo({ Planilha1: [['Data', 'Valor'], ['01/01/2026', 1]] }))).toMatch(/aba "Fluxos" não foi encontrada/);
   });
 
   it('coluna renomeada', async () => {
-    const msg = await recusa(arquivo({ Fluxos: [['Data', 'Valor (R$)'], ['01/01/2026', 1]] }));
+    const msg = await recusa(await arquivo({ Fluxos: [['Data', 'Valor (R$)'], ['01/01/2026', 1]] }));
     expect(msg).toMatch(/exatamente as colunas "Data \| Valor", nessa ordem/);
     expect(msg).toMatch(/encontrado: "Data \| Valor \(R\$\)"/);
   });
 
   it('colunas reordenadas', async () => {
-    await recusa(arquivo({ Fluxos: [['Valor', 'Data'], [1, '01/01/2026']] }));
+    await recusa(await arquivo({ Fluxos: [['Valor', 'Data'], [1, '01/01/2026']] }));
   });
 
   it('coluna incluída no cabeçalho', async () => {
-    await recusa(arquivo({ Fluxos: [['Data', 'Valor', 'Descrição'], ['01/01/2026', 1, 'x']] }));
+    await recusa(await arquivo({ Fluxos: [['Data', 'Valor', 'Descrição'], ['01/01/2026', 1, 'x']] }));
   });
 
   it('conteúdo fora das colunas do modelo', async () => {
-    const msg = await recusa(arquivo({ Fluxos: [['Data', 'Valor'], ['01/01/2026', 1], ['01/02/2026', 2, 'anotação']] }));
+    const msg = await recusa(await arquivo({ Fluxos: [['Data', 'Valor'], ['01/01/2026', 1], ['01/02/2026', 2, 'anotação']] }));
     expect(msg).toMatch(/célula C3/);
   });
 
@@ -112,14 +125,14 @@ describe('arquivo fora do modelo padrão', () => {
   });
 
   it('diferença só de maiúsculas e espaços no cabeçalho é aceita', async () => {
-    const r = await lerPlanilhaFluxos(arquivo({ Fluxos: [[' data ', 'VALOR'], ['01/01/2026', 1]] }), MODELO_VALOR_PRESENTE);
+    const r = await lerPlanilhaFluxos(await arquivo({ Fluxos: [[' data ', 'VALOR'], ['01/01/2026', 1]] }), MODELO_VALOR_PRESENTE);
     expect(r.tipo).toBe('ok');
   });
 });
 
 describe('erros por linha: nada é importado', () => {
   it('lista cada linha com erro e não devolve fluxos', async () => {
-    const buf = arquivo({
+    const buf = await arquivo({
       Fluxos: [
         ['Data', 'Valor'],
         ['31/02/2026', 100],
@@ -139,7 +152,7 @@ describe('erros por linha: nada é importado', () => {
   });
 
   it('amortizações: valor zero, percentual acima de 100% e unidade inválida', async () => {
-    const buf = arquivo({
+    const buf = await arquivo({
       Fluxos: [
         ['Data', 'Valor', 'Unidade'],
         ['01/01/2026', 0, 'R$'],
@@ -162,7 +175,7 @@ describe('erros por linha: nada é importado', () => {
   it(`mais de ${LIMITE_FLUXOS} fluxos`, async () => {
     const aoa: unknown[][] = [['Data', 'Valor']];
     for (let i = 0; i <= LIMITE_FLUXOS; i++) aoa.push([isoParaSerialExcel('2026-01-01') + i, 1]);
-    const r = await lerPlanilhaFluxos(arquivo({ Fluxos: aoa }), MODELO_VALOR_PRESENTE);
+    const r = await lerPlanilhaFluxos(await arquivo({ Fluxos: aoa }), MODELO_VALOR_PRESENTE);
     expect(r.tipo).toBe('erros');
     if (r.tipo === 'erros') expect(r.erros[0].mensagem).toMatch(/o limite é 2\.000/);
   });
